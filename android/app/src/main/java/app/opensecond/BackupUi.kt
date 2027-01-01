@@ -116,7 +116,7 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
             trailingIcon = { androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = menu) },
             modifier = Modifier.fillMaxWidth().menuAnchor(androidx.compose.material3.MenuAnchorType.PrimaryNotEditable),
         )
-        androidx.compose.material3.ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+        ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             BackupMethod.ALL.forEach { m ->
                 androidx.compose.material3.DropdownMenuItem(text = { Text(BackupMethod.label(m)) }, onClick = {
                     method = m; BackupMethod.set(context, m); menu = false; message = null; conflicts = emptyList()
