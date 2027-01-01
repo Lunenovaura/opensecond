@@ -1,157 +1,65 @@
+<p align="center">
+  <img src="docs/identite/banniere-github-1280x640.png" alt="OpenSecond — One second a day. Yours forever." width="720">
+</p>
+
+<p align="center">
+  <b>English</b> · <a href="README.fr.md">Français</a>
+</p>
+
 # OpenSecond
 
-> One second a day. Yours forever.
+**Film one second of your day, every day — and watch your year as a film.**
 
-*(nom de code : « Une seconde »)*
+OpenSecond is a free and open-source Android app for the "one second a day" video diary. Pick a second from a video (or a photo), day after day, and OpenSecond turns them into a movie of your year, your summer, your trip or your baby's first months.
 
-💛 Le projet te plaît ? [Soutiens-le sur Ko-fi](https://ko-fi.com/opensecond)
+No account, no ads, no tracking, no Google services required. Your memories stay **on your phone**, in an open format you can read without the app — and you choose where they are backed up.
 
-Un journal vidéo **auto-hébergé** : une seconde (ou 1,5 / 2 / 3 s) par jour, un agenda, des flammes 🔥 pour la série, des alertes, et des films de ton année dans le format que tu veux. Tes vidéos restent chez toi, sur ton serveur ou ton NAS.
+💛 Enjoying it? [Support the project on Ko-fi](https://ko-fi.com/opensecond)
 
-Pensé pour tourner **à la maison**, sans exposer le serveur sur Internet, et pour être utilisable par des gens qui ne sont pas à l'aise avec l'informatique.
+## Features
 
-## Fonctions
+- 📅 **Calendar** of your seconds, with thumbnails, your 🔥 streak and your record
+- 🎥 **Film right away** or **pick from your gallery**, for today or for any past day
+- ✂️ **Choose the exact second** with a slider, add a caption
+- 🖼️ **Photos welcome** too (shown with a gentle zoom in the film)
+- 🔒 **Private by design**: everything stays on the phone, GPS data removed from your seconds
+- 🎨 Light and dark theme, themed (monochrome) icon on Android 13+
+- 📂 **Open format**: one folder per year, one file per day — [the format is documented](docs/FORMAT-JOURNAL.md)
 
-- **Agenda** : miniature de chaque jour, coche verte quand la séquence est bien sur le serveur.
-- **Motivation** : série en cours 🔥, record, paliers (3, 7, 14, 30… 365 jours), bandeau « série en danger ».
-- **Une seconde par jour** : bouton caméra pour filmer tout de suite, ou toucher un jour pour choisir une vidéo ou une photo de la galerie. Une nouvelle seconde remplace l'ancienne (qui reste 30 jours dans la corbeille).
-- **Ajout** : aperçu au format du film, bande d'images pour choisir le moment, rotation, « son mis en avant », légende.
-- **Mon film** : durée des secondes et format du film réglés une fois pour toutes, avec la possibilité de changer de format à une date donnée (« à partir du 1er janvier, portrait »).
-- **Export** à tout moment, avec **aperçu en direct** :
-  - période : année, mois ou dates libres ;
-  - format : paysage 16:9, portrait 9:16 (Reels, TikTok, Stories), carré 1:1, vertical 4:5 ;
-  - qualité : 720p, 1080p ou 4K, en H.264 ou H.265 ;
-  - fond flouté, recadrage ou bandes noires ;
-  - texte : date, légende ou les deux, avec position, police, taille, couleur et format au choix ;
-  - photos avec léger zoom animé ;
-  - musique : importée, mixée avec le son des vidéos ou seule, fondus réglables, et **la musique baisse sur les séquences au son mis en avant** (un rire, une blague…).
-- **Multi-utilisateur** : comptes créés **sur invitation** (lien à usage unique), rôles utilisateur et administrateur, administration dans l'appli.
-- **Sauvegarde automatique** chaque nuit, avec son état visible dans l'appli. Chacun peut aussi télécharger toutes ses secondes en `.zip`.
-- **Téléphones connectés** par QR code, pour la future appli Android (hors ligne, synchronisation à la maison, voir `docs/API-SYNCHRO.md`).
-- **Alertes** facultatives via [ntfy](https://ntfy.sh), autant que tu veux par jour, seulement si la seconde du jour manque.
-- **Format ouvert** : tes secondes sont rangées en dossiers par année et fichiers par date (voir `docs/FORMAT-JOURNAL.md`), lisibles sans l'appli, faciles à synchroniser.
+### Coming next
 
-## Installation
+- Video **projects** on any period: a full year (default), a summer, a trip, a birth…
+- **Film export** on the phone: 16:9, 9:16, 1:1, 4:5, music, date and caption overlay
+- **Backups** of your choice, on Wi-Fi only:
+  - on your **Google Drive** (works without Google Play services),
+  - on your **own server** (the optional OpenSecond server, or any WebDAV NAS),
+  - or in a phone folder synced by another app (Syncthing, FolderSync…)
+- Widgets, reminders, English and other languages in the app
+- Release on **F-Droid**
 
-Il te faut un serveur (Linux, NAS, mini-PC…) avec Docker.
+## Download
 
-```bash
-git clone <ce dépôt> une-seconde && cd une-seconde
-# adapte docker-compose.yml (volumes, LOCAL_URL), puis :
-docker compose up -d --build
-docker compose logs une-seconde | grep -A1 "PREMIÈRE"   # le code d'installation
-```
+OpenSecond is in early testing (version 0.1).
 
-Ouvre `http://IP-du-serveur:8095`, saisis le code d'installation et crée le compte administrateur. Tu inviteras ensuite les autres personnes depuis **Réglages > Administration**.
+- **Test APK**: open the [Actions tab](../../actions/workflows/android.yml), pick the latest successful run, and download **OpenSecond-test-apk**. Unzip it and install the `.apk` on your phone (Android 10 or later). New test builds install over the previous one.
+- F-Droid and GitHub Releases: coming with version 1.0.
 
-> Sans assistant : `ADMIN_USER` et `ADMIN_PASSWORD` dans le compose créent l'administrateur au premier démarrage.
+## Optional: your own server 🖥️
 
-## Où sont stockés les fichiers
+For those who want it, OpenSecond also comes with a small **Docker server**: a home backup space for several people (invite-only accounts) and a **web app** to edit and export your films from a computer. It is designed to stay on your home network, never exposed to the Internet.
 
-Trois volumes indépendants, à placer où tu veux :
+→ [Server documentation](server/README.md)
 
-| Volume | Contenu | Où le mettre |
-| --- | --- | --- |
-| `/data` | base de données, réglages, polices, fichiers temporaires | **disque local du serveur** (SQLite ne supporte pas bien les partages réseau) |
-| `/media` | le journal de chaque utilisateur (`/media/<utilisateur>/Une seconde/`) : secondes, réserve, originaux, musiques, exports | local **ou** partage NAS (SMB/NFS) monté sur le serveur |
-| `/backups` | sauvegardes | un **autre disque** que `/media` |
+## Project
 
-Exemple : appli sur un mini-PC, vidéos et sauvegardes sur le NAS :
+| Folder | Content |
+| --- | --- |
+| [`android/`](android/) | The Android app (Kotlin, Jetpack Compose, Media3) |
+| [`server/`](server/) | The optional Docker server and web app (Python, FastAPI, FFmpeg) |
+| [`docs/`](docs/) | Open file format, sync API, specifications, brand guidelines |
 
-```yaml
-    volumes:
-      - /opt/une-seconde:/data
-      - /mnt/nas/videos/une-seconde:/media
-      - /mnt/nas/sauvegardes/une-seconde:/backups
-```
+The app is built automatically by GitHub Actions on every change — no Android Studio needed.
 
-Si `/media` est sur un NAS, règle `PUID` et `PGID` sur le propriétaire des fichiers du partage. Au démarrage, l'appli vérifie qu'elle peut écrire et affiche un message clair sinon.
+## License
 
-## Sauvegarde et restauration
-
-Chaque nuit (`BACKUP_TIME`, 03:30 par défaut), l'appli :
-
-1. fait une copie cohérente de la base, la vérifie, et garde les `BACKUP_KEEP` dernières (14 par défaut) ;
-2. copie les nouveaux fichiers des journaux (secondes, réserve, originaux, musiques) et les polices. Rien n'est jamais effacé dans la sauvegarde, sauf quand un compte est supprimé.
-
-Les éléments supprimés dans l'appli passent d'abord **30 jours dans la corbeille** du journal (`Une seconde/corbeille/`).
-
-Les exports ne sont pas sauvegardés par défaut, puisqu'on peut les refaire. Pour les inclure : `BACKUP_FILMS=1`. L'état de la dernière sauvegarde est affiché à tous les utilisateurs dans les Réglages, avec le détail et un bouton « Sauvegarder maintenant » pour l'administrateur.
-
-**Restaurer** :
-
-```bash
-docker compose down
-cp sauvegardes/base/db-AAAAMMJJ-HHMMSS.sqlite donnees/db.sqlite
-cp sauvegardes/base/secret donnees/.secret
-rsync -a sauvegardes/medias/ medias/
-docker compose up -d
-```
-
-> Pense aussi à une copie **hors de chez toi** du dossier de sauvegarde (Backblaze, Hyper Backup, rclone…) pour une vraie règle 3-2-1.
-
-## Utilisation sur le téléphone
-
-- **À la maison** : ouvre `http://IP-du-serveur:8095` dans le navigateur, puis « Ajouter à l'écran d'accueil ».
-- **Hors de chez toi** : la future appli Android gardera les vidéos sur le téléphone et se synchronisera en rentrant. En attendant, tu peux filmer avec l'appareil photo et ajouter la vidéo plus tard en choisissant le bon jour : l'appli accepte les jours passés.
-
-> Une web app ne peut pas fonctionner hors ligne sur une adresse locale en `http://` : Android l'exige en HTTPS. C'est pour ça que le mode hors ligne arrivera avec l'appli Android.
-
-## Sécurité
-
-- **Aucun identifiant par défaut.** Le premier compte se crée avec un code à usage unique affiché dans les logs.
-- **Comptes et mots de passe** : uniquement sur invitation ; mots de passe chiffrés (scrypt, 10 caractères minimum) ; blocage de 15 minutes après 5 échecs.
-- **Administration** réservée au rôle administrateur, vérifié côté serveur. Pas de page `/admin` cachée, pas de documentation d'API publique.
-- **Protection par défaut** : toutes les routes `/api` et `/media` exigent une session ou un jeton d'appareil valide.
-- **Cloisonnement** : chacun ne voit que ses propres données.
-- **Fichiers vérifiés** d'après leur contenu (les fichiers piégés sont refusés) ; protections CSRF et XSS, CSP stricte.
-- **Conteneur durci** : pas de root, système en lecture seule, capacités retirées.
-
-N'ouvre pas le port sur ta box. Pour un accès depuis l'extérieur, préfère Tailscale ou un tunnel Cloudflare protégé par Cloudflare Access.
-
-## Variables du compose
-
-| Variable | Rôle | Défaut |
-| --- | --- | --- |
-| `PUID` / `PGID` | propriétaire des fichiers créés | 1000 |
-| `LOCAL_URL` | adresse sur le réseau de la maison (QR code des téléphones) | adresse utilisée dans le navigateur |
-| `APP_URL` | adresse publique éventuelle (lien des alertes) | vide |
-| `BACKUP_DIR` / `BACKUP_TIME` / `BACKUP_KEEP` | sauvegarde automatique | `/backups`, 03:30, 14 |
-| `BACKUP_MEDIA` / `BACKUP_FILMS` | inclure les vidéos / les exports | 1 / 0 |
-| `MAX_VIDEO_MB` / `MAX_MUSIC_MB` | taille maximale d'un envoi | 500 / 100 |
-| `TRUSTED_PROXIES` | reverse proxy autorisé à transmettre l'IP des visiteurs | 127.0.0.1 |
-| `ALLOW_PRIVATE_NTFY` | autoriser un serveur ntfy sur le réseau local | 0 |
-| `ADMIN_USER` / `ADMIN_PASSWORD` | créer l'administrateur sans assistant | vide |
-
-## Polices personnalisées
-
-Dans **Réglages → Polices**, bouton « Importer une police » (.ttf ou .otf, 20 Mo max, le fichier est vérifié). Les polices sont partagées entre les comptes, apparaissent avec une ★ dans l'export, et seul un administrateur peut les supprimer. On peut aussi les déposer directement dans `donnees/fonts/`.
-
-## Tester sans Docker (Windows, macOS, Linux)
-
-Installe Python 3.12 et FFmpeg, puis :
-
-```bash
-python -m venv .venv
-.venv/bin/pip install -r requirements.txt          # Windows : .venv\Scripts\pip
-DATA_DIR=./donnees MEDIA_DIR=./medias .venv/bin/uvicorn main:app --app-dir app --host 0.0.0.0 --port 8095
-```
-
-Sous Windows (PowerShell) : `$env:DATA_DIR="donnees"; $env:MEDIA_DIR="medias"`, puis `.venv\Scripts\uvicorn main:app --app-dir app --host 0.0.0.0 --port 8095`.
-
-
-## Appli Android
-
-Le code est dans `android/` (Kotlin, Jetpack Compose, Media3). Pas besoin d'Android Studio :
-à chaque modification, GitHub construit l'APK tout seul (onglet **Actions** → dernière
-construction → **OpenSecond-test-apk**). Installe-le sur le téléphone ; les versions de test
-s'appellent « OpenSecond » avec l'identifiant `app.opensecond.test` et se mettent à jour
-par-dessus l'ancienne.
-
-Version 0.1 : agenda, série, ajout depuis la caméra ou la galerie, choix du passage d'une
-seconde, légende. Tout reste sur le téléphone, au format ouvert (`docs/FORMAT-JOURNAL.md`),
-dans `Android/data/app.opensecond.test/files/Une seconde/`.
-
-## Licence
-
-AGPL-3.0-or-later — voir `LICENSE`. Logo et charte : `docs/identite/`.
+[AGPL-3.0-or-later](LICENSE). The name, logo and brand guidelines are in [`docs/identite/`](docs/identite/).
