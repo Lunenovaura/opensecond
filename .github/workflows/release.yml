@@ -31,12 +31,15 @@ jobs:
           V=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
           echo "TAG=v$V" >> "$GITHUB_ENV"
           if gh release view "v$V" -R "${{ github.repository }}" >/dev/null 2>&1; then
-            echo "::error::La version v$V existe déjà : augmente versionName avant de publier."; exit 1
+            # Version déjà publiée : on met seulement à jour ses notes (notes/v<numéro>.md), sans reconstruire
+            [ -f "notes/v$V.md" ] && gh release edit "v$V" -R "${{ github.repository }}" --notes-file "notes/v$V.md"
+            echo "EXISTS=1" >> "$GITHUB_ENV"
           fi
         env:
           GH_TOKEN: ${{ github.token }}
 
       - name: Récupérer la clé de signature
+        if: env.EXISTS != '1'
         env:
           KS: ${{ secrets.RELEASE_KEYSTORE_B64 }}
           PW: ${{ secrets.RELEASE_PASSWORD }}
@@ -49,16 +52,19 @@ jobs:
           echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
 
       - name: Construire l'APK public
+        if: env.EXISTS != '1'
         env:
           RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
         run: gradle --no-daemon -p android assembleRelease
 
       - name: Vérifier la signature
+        if: env.EXISTS != '1'
         run: |
           APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
           "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -i "SHA-1"
 
       - name: Publier la version
+        if: env.EXISTS != '1'
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
