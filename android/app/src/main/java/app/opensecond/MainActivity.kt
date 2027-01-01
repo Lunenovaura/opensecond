@@ -39,6 +39,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         preferFastestRefreshRate()
         Reminder.schedule(applicationContext)
+        val app = applicationContext
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Sync.runAll(app, Journal.open(app), auto = true) } }
         setContent { Root() }
     }
 
@@ -51,6 +53,7 @@ class MainActivity : ComponentActivity() {
                 val seg = if (prefs.dynamicIcon) Projects.progress(Journal.open(app), Projects.active(app)).segments else 0
                 Projects.applyIcon(app, prefs.dynamicIcon, seg)
             }
+            runCatching { Sync.runAll(app, Journal.open(app), auto = true) }   // sauvegarde en partant, si configurée
         }
     }
 
@@ -71,9 +74,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Root() {
     val context = LocalContext.current
-    var prefs by remember { mutableStateOf(Prefs.load(context)) }
+    var prefs by remember { mutableStateOf(Prefs.load(context)) }   // réglages de l'appli
     var journal by remember { mutableStateOf(Journal.open(context)) }
-    fun update(p: Prefs) { prefs = p; Prefs.save(context, p); Reminder.schedule(context, p) }
+    // Le projet choisi apporte ses propres réglages de film (format, durée, texte, musique) et sa couleur.
+    val pv = Projects.version
+    val project = remember(pv) { Projects.active(context) }
+    val effective = prefs.withFilm(project.film)
+    fun saveGlobal(p: Prefs) { prefs = p; Prefs.save(context, p); Reminder.schedule(context, p) }
+    fun update(p: Prefs) {
+        val film = p.filmJson()
+        if (film != effective.filmJson()) Projects.upsert(context, Projects.active(context).copy(film = film))
+        saveGlobal(p.withFilm(prefs.filmJson()))   // les réglages de l'appli gardent leurs propres valeurs de film
+    }
     var guide by remember { mutableStateOf(!prefs.onboarded) }
     val scope = rememberCoroutineScope()
 
@@ -86,7 +98,7 @@ private fun Root() {
                     Journal.move(journal.root, to)
                 }.exceptionOrNull()?.let { "Le déplacement a échoué : ${it.message}. Rien n'a été effacé." }
             }
-            if (err == null) { update(prefs.copy(storage = target)); journal = Journal.open(context) }
+            if (err == null) { saveGlobal(prefs.copy(storage = target)); journal = Journal.open(context) }
             done(err)
         }
     }
@@ -100,20 +112,20 @@ private fun Root() {
             if (old.exists() && (old.listFiles()?.isNotEmpty() == true)) {
                 migrating = true
                 moveStorage("documents") { migrating = false }
-            } else update(prefs.copy(storage = "documents")).also { journal = Journal.open(context) }
+            } else { saveGlobal(prefs.copy(storage = "documents")); journal = Journal.open(context) }
         }
     }
 
-    OpenSecondTheme(prefs.theme) {
+    OpenSecondTheme(prefs.theme, accent = project.accent) {
         if (migrating) {
             androidx.compose.material3.AlertDialog(onDismissRequest = {}, confirmButton = {},
                 title = { Text("Rangement de tes secondes") },
                 text = { Text("OpenSecond les déplace dans Documents/OpenSecond. Chaque fichier est vérifié. Ne ferme pas l'appli.") })
         }
         if (guide) {
-            Onboarding(prefs, onFinish = { p -> update(p.copy(onboarded = true)); guide = false })
+            Onboarding(effective, onFinish = { p -> saveGlobal(p.copy(onboarded = true)); update(p.copy(onboarded = true)); guide = false })
         } else {
-            MainScreens(journal, prefs, ::update, onReplayGuide = { guide = true })
+            MainScreens(journal, effective, ::update, onReplayGuide = { guide = true })
         }
     }
 }

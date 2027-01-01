@@ -1,0 +1,289 @@
+package app.opensecond
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
+import android.os.Build
+import android.util.Base64
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.io.File
+import java.io.IOException
+import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.MultipartBody
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody
+import okhttp3.RequestBody.Companion.asRequestBody
+import okhttp3.RequestBody.Companion.toRequestBody
+import okhttp3.Response
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.format.DateTimeFormatter
+import java.util.UUID
+
+/** Réglages de sauvegarde, gardés dans l'espace privé de l'appli (jamais dans Documents). */
+data class BackupConfig(
+    val serverUrl: String = "", val serverToken: String = "", val serverUser: String = "",
+    val davUrl: String = "", val davUser: String = "", val davPassword: String = "",
+    val wifiOnly: Boolean = true,
+    val lastRun: String = "", val lastResult: String = "",
+) {
+    val serverOn get() = serverUrl.isNotEmpty() && serverToken.isNotEmpty()
+    val davOn get() = davUrl.isNotEmpty()
+
+    companion object {
+        private const val FILE = "sauvegarde"
+        fun load(c: Context): BackupConfig {
+            val p = c.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+            return BackupConfig(
+                p.getString("serveur", "") ?: "", p.getString("jeton", "") ?: "", p.getString("compte", "") ?: "",
+                p.getString("dav", "") ?: "", p.getString("dav_user", "") ?: "", p.getString("dav_mdp", "") ?: "",
+                p.getBoolean("wifi", true), p.getString("dernier", "") ?: "", p.getString("resultat", "") ?: "",
+            )
+        }
+        fun save(c: Context, v: BackupConfig) {
+            c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                .putString("serveur", v.serverUrl).putString("jeton", v.serverToken).putString("compte", v.serverUser)
+                .putString("dav", v.davUrl).putString("dav_user", v.davUser).putString("dav_mdp", v.davPassword)
+                .putBoolean("wifi", v.wifiOnly).putString("dernier", v.lastRun).putString("resultat", v.lastResult)
+                .apply()
+        }
+    }
+}
+
+/** Résultat d'une sauvegarde, à montrer à l'utilisateur. */
+data class SyncReport(val sent: Int = 0, val received: Int = 0, val conflicts: List<LocalDate> = emptyList(), val errors: List<String> = emptyList()) {
+    fun text(): String = buildList {
+        if (sent > 0) add("$sent envoyée${if (sent > 1) "s" else ""}")
+        if (received > 0) add("$received récupérée${if (received > 1) "s" else ""}")
+        if (conflicts.isNotEmpty()) add("${conflicts.size} jour${if (conflicts.size > 1) "s" else ""} différent${if (conflicts.size > 1) "s" else ""} sur le serveur")
+        if (errors.isNotEmpty()) add("erreur : ${errors.first()}")
+        if (isEmpty()) add("tout est déjà à jour")
+    }.joinToString(" · ").replaceFirstChar { it.titlecase() }
+}
+
+class HttpError(val code: Int, message: String) : IOException(message)
+
+/** Petit client HTTP : uniquement vers les adresses que tu as saisies. */
+private object Http {
+    private val client = OkHttpClient.Builder()
+        .connectTimeout(15, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).writeTimeout(120, TimeUnit.SECONDS)
+        .followRedirects(false).build()
+    private val quick = client.newBuilder().connectTimeout(3, TimeUnit.SECONDS).readTimeout(5, TimeUnit.SECONDS).build()
+
+    fun call(url: String, method: String, headers: Map<String, String> = emptyMap(), body: RequestBody? = null, fast: Boolean = false): Response {
+        val b = Request.Builder().url(url)
+        headers.forEach { (k, v) -> b.header(k, v) }
+        b.method(method, body ?: if (method in listOf("POST", "PUT", "MKCOL", "PROPFIND")) ByteArray(0).toRequestBody(null) else null)
+        return (if (fast) quick else client).newCall(b.build()).execute()
+    }
+
+    /** Lève une erreur lisible si la réponse est un échec ; sinon renvoie le texte. */
+    fun text(r: Response): String = r.use {
+        val body = it.body?.string() ?: ""
+        if (!it.isSuccessful) {
+            val msg = runCatching { JSONObject(body).optString("detail") }.getOrNull()?.takeIf { m -> m.isNotEmpty() } ?: "erreur ${it.code}"
+            throw HttpError(it.code, msg)
+        }
+        body
+    }
+}
+
+object Sync {
+    private val ts = DateTimeFormatter.ofPattern("d MMM à HH:mm", FR)
+
+    fun onAllowedNetwork(c: Context, cfg: BackupConfig): Boolean {
+        val cm = c.getSystemService(ConnectivityManager::class.java) ?: return false
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return false
+        return !cfg.wifiOnly || caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+    }
+
+    /** Adresse propre : http:// ajouté si absent, sans « / » final. */
+    fun cleanUrl(u: String): String {
+        val t = u.trim().trimEnd('/')
+        return if (t.startsWith("http://") || t.startsWith("https://")) t else "http://$t"
+    }
+
+    // ------------------------------------------------------------------ serveur OpenSecond
+
+    /** Échange le code du QR (ou copié depuis l'appli web) contre un jeton propre à ce téléphone. */
+    suspend fun pair(server: String, code: String): BackupConfig = withContext(Dispatchers.IO) {
+        val url = cleanUrl(server)
+        val json = JSONObject().put("code", code.trim()).put("name", "${Build.MANUFACTURER} ${Build.MODEL}".trim()).toString()
+        val r = JSONObject(Http.text(Http.call("$url/api/devices/claim", "POST", body = json.toRequestBody("application/json".toMediaType()))))
+        BackupConfig(serverUrl = url, serverToken = r.getString("token"), serverUser = r.optString("user"))
+    }
+
+    /** Le contenu d'un QR code d'appairage : {"server": "...", "code": "..."}. */
+    fun parseQr(text: String): Pair<String, String>? = runCatching {
+        val o = JSONObject(text)
+        if (o.optString("app") !in listOf("une-seconde", "opensecond")) null else o.getString("server") to o.getString("code")
+    }.getOrNull()
+
+    private fun auth(cfg: BackupConfig) = mapOf("Authorization" to "Bearer ${cfg.serverToken}")
+
+    suspend fun reachable(cfg: BackupConfig): Boolean = withContext(Dispatchers.IO) {
+        runCatching { Http.text(Http.call("${cfg.serverUrl}/api/ping", "GET", fast = true)); true }.getOrDefault(false)
+    }
+
+    private fun upload(cfg: BackupConfig, e: DayEntry, item: JSONObject, force: Boolean): String {
+        val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+            .addFormDataPart("day", e.date.toString()).addFormDataPart("start", "0")
+            .addFormDataPart("duration", e.duration.toString()).addFormDataPart("rotation", "0")
+            .addFormDataPart("keep_audio", "true").addFormDataPart("client_id", item.optString("client_id"))
+            .addFormDataPart("if_absent", (!force).toString()).addFormDataPart("caption", e.caption)
+            .addFormDataPart("forward", e.forward.toString())
+        e.crop?.let { form.addFormDataPart("crop", JSONObject().put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("zoom", it.zoom.toDouble()).toString()) }
+        e.fit?.let { form.addFormDataPart("fit", it) }
+        val mime = (if (e.type == "photo") "image/jpeg" else "video/mp4").toMediaType()
+        form.addFormDataPart("file", e.file.name, e.file.asRequestBody(mime))
+        val r = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/clips", "POST", auth(cfg), form.build())))
+        return r.optJSONObject("chosen")?.optString("sha256")?.takeIf { it.isNotEmpty() } ?: r.optString("sha256")
+    }
+
+    private fun download(context: Context, cfg: BackupConfig, journal: Journal, day: JSONObject) {
+        val date = LocalDate.parse(day.getString("day"))
+        val ch = day.getJSONObject("chosen")
+        val isPhoto = ch.optString("type") == "photo"
+        val tmp = File(context.cacheDir, "recu-$date." + if (isPhoto) "jpg" else "mp4")
+        Http.call("${cfg.serverUrl}/media/clip/$date.${if (isPhoto) "photo" else "mp4"}", "GET", auth(cfg)).use { r ->
+            if (!r.isSuccessful) throw HttpError(r.code, "erreur ${r.code}")
+            r.body!!.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+        }
+        val crop = ch.optJSONObject("crop")?.let { Crop(it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat(), it.optDouble("zoom", 1.0).toFloat()) }
+        journal.save(date, tmp, if (isPhoto) "photo" else "video", ch.optDouble("duration", 1.0), 0.0, day.optString("caption"),
+            ch.optBoolean("forward"), 0, ch.optString("fit").takeIf { it.isNotEmpty() && it != "null" }, crop, "",
+            clientId = ch.optString("client_id").takeIf { it.isNotEmpty() }, serverSha = ch.optString("sha256"))
+    }
+
+    /**
+     * Sauvegarde vers le serveur OpenSecond :
+     * - les secondes du téléphone absentes du serveur y sont envoyées ;
+     * - celles du serveur absentes du téléphone sont récupérées ;
+     * - si un jour a une seconde différente des deux côtés, rien n'est écrasé : c'est un « conflit » à trancher.
+     * resolve : "telephone" ou "serveur" pour trancher les conflits passés en paramètre.
+     */
+    suspend fun syncServer(context: Context, journal: Journal, cfg: BackupConfig,
+                           resolve: String? = null, only: Set<LocalDate> = emptySet()): SyncReport = withContext(Dispatchers.IO) {
+        val state = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/sync", "GET", auth(cfg))))
+        val remote = mutableMapOf<LocalDate, JSONObject>()
+        state.optJSONArray("days")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { d ->
+            if (d.optJSONObject("chosen") != null) remote[LocalDate.parse(d.getString("day"))] = d } } }
+        var sent = 0; var received = 0
+        val conflicts = mutableListOf<LocalDate>(); val errors = mutableListOf<String>()
+        val localDays = journal.allDays()
+        for (date in localDays.sorted()) {
+            if (only.isNotEmpty() && date !in only) continue
+            val e = journal.load(date) ?: continue
+            val item = journal.chosenJson(date) ?: continue
+            val r = remote[date]?.getJSONObject("chosen")
+            val same = r != null && (r.optString("client_id").let { it.isNotEmpty() && it == item.optString("client_id") } ||
+                r.optString("sha256").let { it.isNotEmpty() && it == item.optString("sha256_serveur") })
+            if (same) continue
+            try {
+                if (r == null || resolve == "telephone") {
+                    if (item.optString("client_id").isEmpty()) continue
+                    journal.markSynced(date, upload(cfg, e, item, force = resolve == "telephone")); sent++
+                } else if (resolve == "serveur") {
+                    download(context, cfg, journal, remote.getValue(date)); received++
+                } else conflicts += date
+            } catch (x: HttpError) {
+                if (x.code == 409) conflicts += date else errors += "${date} : ${x.message}"
+                if (x.code == 401) throw x
+            } catch (x: Exception) { errors += "${date} : ${x.message}" }
+        }
+        if (resolve == null) for ((date, d) in remote) {
+            if (date in localDays || (only.isNotEmpty() && date !in only)) continue
+            try { download(context, cfg, journal, d); received++ } catch (x: Exception) { errors += "$date : ${x.message}" }
+        }
+        SyncReport(sent, received, conflicts, errors)
+    }
+
+    // ------------------------------------------------------------------ NAS en WebDAV
+
+    private fun davAuth(cfg: BackupConfig): Map<String, String> =
+        if (cfg.davUser.isEmpty()) emptyMap()
+        else mapOf("Authorization" to "Basic " + Base64.encodeToString("${cfg.davUser}:${cfg.davPassword}".toByteArray(), Base64.NO_WRAP))
+
+    private fun enc(path: String) = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+
+    suspend fun testDav(cfg: BackupConfig) = withContext(Dispatchers.IO) {
+        val code = Http.call(cfg.davUrl.trimEnd('/') + "/", "PROPFIND", davAuth(cfg) + ("Depth" to "0")).use { it.code }
+        when {
+            code == 404 -> Http.text(Http.call(cfg.davUrl.trimEnd('/') + "/", "MKCOL", davAuth(cfg)))   // dossier créé
+            code == 401 || code == 403 -> throw HttpError(code, "identifiant ou mot de passe refusé")
+            code >= 400 -> throw HttpError(code, "erreur $code")
+        }
+    }
+
+    /**
+     * Copie le dossier du journal vers le NAS (WebDAV), en gardant la même organisation (2027/2027-01-01.mp4…).
+     * Seuls les fichiers nouveaux ou modifiés sont envoyés. Rien n'est jamais supprimé sur le NAS.
+     */
+    suspend fun syncDav(context: Context, journal: Journal, cfg: BackupConfig): SyncReport = withContext(Dispatchers.IO) {
+        testDav(cfg)
+        val index = context.getSharedPreferences("sauvegarde_dav", Context.MODE_PRIVATE)
+        val base = cfg.davUrl.trimEnd('/')
+        val made = mutableSetOf<String>()
+        var sent = 0; val errors = mutableListOf<String>()
+        val files = journal.root.walkTopDown().filter { it.isFile }
+            .map { it to it.relativeTo(journal.root).invariantSeparatorsPath }
+            .filter { (_, rel) -> !rel.startsWith(".cache") && !rel.startsWith("corbeille") && !rel.endsWith(".partiel") && rel != ".nomedia" }
+            .toList()
+        for ((f, rel) in files) {
+            val stamp = "${f.length()}:${f.lastModified()}:$base"
+            if (index.getString(rel, null) == stamp) continue
+            try {
+                val dir = rel.substringBeforeLast('/', "")
+                if (dir.isNotEmpty()) {
+                    var acc = ""
+                    for (part in dir.split("/")) {
+                        acc = if (acc.isEmpty()) part else "$acc/$part"
+                        if (made.add(acc)) Http.call("$base/${enc(acc)}/", "MKCOL", davAuth(cfg)).close()  // 405 = existe déjà
+                    }
+                }
+                Http.text(Http.call("$base/${enc(rel)}", "PUT", davAuth(cfg), f.asRequestBody("application/octet-stream".toMediaType())))
+                index.edit().putString(rel, stamp).apply()
+                if (rel.endsWith(".mp4") || rel.endsWith(".jpg")) sent++
+            } catch (x: Exception) {
+                errors += "$rel : ${x.message}"
+                if (x is HttpError && (x.code == 401 || x.code == 403)) break
+            }
+        }
+        SyncReport(sent = sent, errors = errors)
+    }
+
+    // ------------------------------------------------------------------ tout
+
+    /** Lance les sauvegardes configurées. auto = lancée toute seule (ouverture ou fermeture de l'appli). */
+    private val running = kotlinx.coroutines.sync.Mutex()
+
+    suspend fun runAll(context: Context, journal: Journal, auto: Boolean): SyncReport? {
+        if (!running.tryLock()) return if (auto) null else SyncReport(errors = listOf("une sauvegarde est déjà en cours"))
+        try { return runAllLocked(context, journal, auto) } finally { running.unlock() }
+    }
+
+    private suspend fun runAllLocked(context: Context, journal: Journal, auto: Boolean): SyncReport? {
+        val cfg = BackupConfig.load(context)
+        if (!cfg.serverOn && !cfg.davOn) return null
+        if (auto && !onAllowedNetwork(context, cfg)) return null
+        var total = SyncReport()
+        if (cfg.serverOn) {
+            if (reachable(cfg)) {
+                total = runCatching { syncServer(context, journal, cfg) }.getOrElse {
+                    SyncReport(errors = listOf(if (it is HttpError && it.code == 401) "ce téléphone a été déconnecté du serveur : reconnecte-le" else "serveur : ${it.message}"))
+                }
+            } else if (!auto) total = SyncReport(errors = listOf("serveur injoignable (es-tu sur le Wi-Fi de la maison ?)"))
+        }
+        if (cfg.davOn) {
+            val r = runCatching { syncDav(context, journal, cfg) }.getOrElse { SyncReport(errors = listOf("NAS : ${it.message}")) }
+            total = total.copy(sent = total.sent + r.sent, errors = total.errors + r.errors)
+        }
+        BackupConfig.save(context, BackupConfig.load(context).copy(lastRun = LocalDateTime.now().format(ts), lastResult = total.text()))
+        return total
+    }
+}

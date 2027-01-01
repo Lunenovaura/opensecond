@@ -29,6 +29,14 @@ import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
 import androidx.compose.material.icons.filled.FolderOpen
@@ -98,19 +106,20 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     var message by remember { mutableStateOf<String?>(null) }
 
     val streak by produceState(0 to 0, refresh, journal) { value = withContext(Dispatchers.IO) { journal.streaks(today) } }
-    var projectVersion by remember { mutableStateOf(0) }
-    var projectSheet by remember { mutableStateOf(false) }
-    val project = remember(projectVersion) { Projects.active(context) }
-    val projectProgress by produceState<ProjectProgress?>(null, project, refresh, journal) { value = withContext(Dispatchers.IO) { Projects.progress(journal, project) } }
+    var projectSheet by remember { mutableStateOf<String?>(null) }   // null = fermé, "" = liste, "nouveau", ou l'id à modifier
+    val pv = Projects.version
+    val projects = remember(pv) { Projects.load(context) }
+    val project = remember(pv) { Projects.active(context) }
     val todayDone by produceState(false, refresh, journal) { value = withContext(Dispatchers.IO) { journal.load(today) != null } }
     // Tous les mois depuis la première seconde (au moins 2 ans), le mois en cours en bas.
     // Tout est chargé en une fois (journal et galerie), puis chaque mois pioche dedans : le défilement reste fluide.
-    val months by produceState(listOf(current), refresh, journal) {
-        value = withContext(Dispatchers.IO) {
-            val first = journal.allDays().minOrNull()?.let { YearMonth.from(it) }
-            var m = listOfNotNull(first, current.minusMonths(24)).min()
-            buildList { while (!m.isAfter(current)) { add(m); m = m.plusMonths(1) } }.reversed()
-        }
+    // Les mois du projet choisi (jusqu'à aujourd'hui), le mois en cours en bas.
+    val months = remember(project, current) {
+        val first = YearMonth.from(project.start)
+        val lastDay = if (project.end.isBefore(today)) project.end else today
+        val last = if (lastDay.isBefore(project.start)) first else YearMonth.from(lastDay)
+        var m = first
+        buildList { while (!m.isAfter(last)) { add(m); m = m.plusMonths(1) } }.reversed()
     }
     val allEntries by produceState(emptyMap<LocalDate, DayEntry>(), months, refresh, journal) {
         value = withContext(Dispatchers.IO) { journal.between(months.last().atDay(1), today).associateBy { it.date } }
@@ -150,7 +159,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            StreakCard(streak.first, streak.second, todayDone, project, projectProgress, { projectSheet = true }, Modifier.padding(horizontal = 16.dp).zIndex(1f))
+            ProjectPager(journal, refresh, projects, project, streak, todayDone, Modifier.zIndex(1f)) { projectSheet = it }
             // reverseLayout : le mois en cours en bas, on remonte dans le temps en faisant défiler vers le haut
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {
                 item {
@@ -160,7 +169,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                     }
                 }
                 items(months, key = { it.toString() }, contentType = { "mois" }) { ym ->
-                    MonthBlock(journal, ym, today, allEntries, allMedia, onEmpty = { sheetDay = it }, onFilled = { viewing = it })
+                    MonthBlock(journal, ym, today, allEntries, allMedia, project, onEmpty = { sheetDay = it }, onFilled = { viewing = it })
                 }
             }
         }
@@ -193,7 +202,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
             },
         )
     }
-    if (projectSheet) ProjectSheet(journal, refresh, onDismiss = { projectSheet = false }, onChanged = { projectVersion++ })
+    projectSheet?.let { mode -> ProjectSheet(journal, refresh, onDismiss = { projectSheet = null }, startWith = mode.ifEmpty { null }) }
     message?.let { m ->
         AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } })
     }
@@ -228,7 +237,7 @@ private fun GalleryInvite(onAllow: () -> Unit) {
 @Composable
 private fun MonthBlock(
     journal: Journal, ym: YearMonth, today: LocalDate, allEntries: Map<LocalDate, DayEntry>, withMedia: Set<LocalDate>,
-    onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
+    project: Project, onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
 ) {
     val days = remember(allEntries, ym) { allEntries.filterKeys { YearMonth.from(it) == ym } }
     Column(Modifier.padding(top = 18.dp)) {
@@ -253,7 +262,8 @@ private fun MonthBlock(
                     Box(Modifier.weight(1f).aspectRatio(0.75f)) {
                         if (n in 1..ym.lengthOfMonth()) {
                             val date = ym.atDay(n)
-                            DayCell(journal, date, days[date], date in withMedia, date == today, date > today, onEmpty, onFilled)
+                            DayCell(journal, date, days[date], date in withMedia, date == today, date > today,
+                                date.isBefore(project.start) || date.isAfter(project.end), onEmpty, onFilled)
                         }
                     }
                 }
@@ -319,36 +329,122 @@ private fun DaySheet(
     }
 }
 
+/**
+ * La carte de la flamme, une par projet : on la fait glisser de gauche à droite pour changer de projet
+ * (le calendrier et la couleur de l'appli suivent). La dernière carte sert à créer un projet.
+ */
+@kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun StreakCard(current: Int, best: Int, todayDone: Boolean, project: Project?, progress: ProjectProgress?, onProject: () -> Unit, modifier: Modifier) {
+private fun ProjectPager(
+    journal: Journal, refresh: Int, projects: List<Project>, active: Project, streak: Pair<Int, Int>, todayDone: Boolean,
+    modifier: Modifier, onSheet: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val activeIdx = projects.indexOfFirst { it.id == active.id }.coerceAtLeast(0)
+    val pager = rememberPagerState(initialPage = activeIdx) { projects.size + 1 }
+    LaunchedEffect(pager.settledPage, projects) {
+        projects.getOrNull(pager.settledPage)?.let { if (it.id != active.id) Projects.setActive(context, it) }
+    }
+    LaunchedEffect(activeIdx, projects.size) { if (pager.settledPage != activeIdx && !pager.isScrollInProgress) pager.scrollToPage(activeIdx) }
+    Column(modifier.fillMaxWidth()) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val canLeft = pager.currentPage > 0
+            val canRight = pager.currentPage < projects.size
+            IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }, enabled = canLeft, modifier = Modifier.width(28.dp)) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Projet précédent",
+                    tint = if (canLeft) MaterialTheme.colorScheme.primary else Color.Transparent)
+            }
+            HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 10.dp) { i ->
+                val p = projects.getOrNull(i)
+                if (p == null) NewProjectCard { onSheet("nouveau") }
+                else {
+                    val pr by produceState<ProjectProgress?>(null, p, refresh, journal) { value = withContext(Dispatchers.IO) { Projects.progress(journal, p) } }
+                    StreakCard(streak.first, streak.second, todayDone, p, pr, single = projects.size == 1, onRing = { onSheet(p.id) }, onList = { onSheet("") })
+                }
+            }
+            IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, enabled = canRight, modifier = Modifier.width(28.dp)) {
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Projet suivant",
+                    tint = if (canRight) MaterialTheme.colorScheme.primary else Color.Transparent)
+            }
+        }
+        // points : un par projet, et un « + » pour en créer un
+        Row(Modifier.fillMaxWidth().padding(top = 2.dp, bottom = 4.dp), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
+            for (i in 0..projects.size) {
+                val on = pager.currentPage == i
+                val c = projects.getOrNull(i)?.accent ?: MaterialTheme.colorScheme.onSurfaceVariant
+                if (i == projects.size) Text("+", Modifier.padding(horizontal = 4.dp), color = if (on) c else c.copy(alpha = 0.5f), fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                else Box(Modifier.padding(horizontal = 3.dp).size(if (on) 9.dp else 6.dp).clip(CircleShape).background(if (on) c else c.copy(alpha = 0.35f)))
+            }
+        }
+    }
+}
+
+@Composable
+private fun NewProjectCard(onClick: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, Orange.copy(alpha = 0.55f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
-        modifier = modifier.fillMaxWidth().padding(bottom = 6.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick),
     ) {
-        Row(Modifier.padding(start = 10.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Flame(current > 0, 36)
-            Spacer(Modifier.width(6.dp))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+            }
+            Spacer(Modifier.width(14.dp))
+            Column {
+                Text("Nouveau projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Text("Une année, un été, une naissance… avec sa propre couleur.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StreakCard(
+    current: Int, best: Int, todayDone: Boolean, project: Project, progress: ProjectProgress?, single: Boolean,
+    onRing: () -> Unit, onList: () -> Unit,
+) {
+    val accent = project.accent
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, accent.copy(alpha = 0.6f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+    ) {
+        Row(Modifier.padding(start = 8.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Flame(current > 0, 34)
+            Spacer(Modifier.width(4.dp))
+            Column(Modifier.weight(1f)) {
+                Text(project.name, Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onList), color = accent,
+                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                Spacer(Modifier.height(2.dp))
                 Row {
-                    Text("$current", Modifier.alignByBaseline(), fontSize = 30.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
+                    Text("$current", Modifier.alignByBaseline(), fontSize = 28.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(6.dp))
                     Text(if (current > 1) "jours d'affilée" else "jour d'affilée", Modifier.alignByBaseline(), lineHeight = 18.sp)
                 }
-                Spacer(Modifier.height(4.dp))
-                Text(if (todayDone) "Record : $best · seconde du jour ✓" else "Record : $best · il reste la journée pour ta seconde",
+                Spacer(Modifier.height(3.dp))
+                Text(if (todayDone) "Record : $best · seconde du jour ✓" else "Record : $best · il reste la journée",
                     style = MaterialTheme.typography.bodySmall, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (project != null && progress != null) {
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onProject).padding(4.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally) {
-                    ProjectRing(progress.segments, 40)
-                    Spacer(Modifier.height(3.dp))
-                    Text("${progress.done}/${progress.total}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            // l'anneau du projet est un bouton : modifier ce projet (ou en créer un autre)
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(56.dp).clip(CircleShape).border(1.5.dp, accent.copy(alpha = 0.5f), CircleShape)
+                    .background(accent.copy(alpha = 0.07f)).clickable(onClick = onRing), contentAlignment = Alignment.Center) {
+                    ProjectRing(progress?.segments ?: 0, 40, accent)
+                    Box(Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(accent)
+                        .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
+                        if (single) Text("+", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
+                        else Icon(Icons.Filled.Edit, "Modifier le projet", tint = Color.White, modifier = Modifier.size(11.dp))
+                    }
                 }
+                Spacer(Modifier.height(3.dp))
+                Text(progress?.let { "${it.done}/${it.total}" } ?: "", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -357,11 +453,12 @@ private fun StreakCard(current: Int, best: Int, todayDone: Boolean, project: Pro
 @Composable
 private fun DayCell(
     journal: Journal, date: LocalDate, entry: DayEntry?, hasMedia: Boolean, isToday: Boolean, future: Boolean,
-    onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
+    outside: Boolean, onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
 ) {
     val shape = RoundedCornerShape(10.dp)
     var m = Modifier.fillMaxSize().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
     if (isToday) m = m.border(2.dp, MaterialTheme.colorScheme.primary, shape)
+    if (outside && !future) m = m.alpha(0.35f)   // hors de la période du projet
     m = if (future) m.alpha(0.45f) else m.clickable { if (entry != null) onFilled(entry) else onEmpty(date) }
     Box(m) {
         if (entry != null) {

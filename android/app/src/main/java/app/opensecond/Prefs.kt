@@ -32,9 +32,34 @@ data class Prefs(
     val photoMotion: String = "zoom",   // zoom, defilement, aucune
     val fadeIn: Float = 1f,             // secondes
     val fadeOut: Float = 3f,
-    val duckLevel: Int = 25,
-    val dynamicIcon: Boolean = false,    // icône de l'appli qui suit le projet            // % du volume de la musique sur les secondes au son mis en avant
+    val duckLevel: Int = 25,            // % du volume de la musique sur les secondes au son mis en avant
+    val dynamicIcon: Boolean = false,   // icône de l'appli qui suit le projet
 ) {
+    /** Les réglages propres à un projet (format, durée, texte, musique…), en JSON. */
+    fun filmJson(): String = org.json.JSONObject()
+        .put("duree", durationS.toDouble()).put("format", aspect).put("adaptation", fit)
+        .put("texte", textMode).put("texte_position", textPosition).put("police", fontFile)
+        .put("musique", musicFile).put("musique_nom", musicName).put("musique_volume", musicVolume)
+        .put("videos_volume", clipVolume).put("musique_seule", musicOnly)
+        .put("fondu_debut", fadeIn.toDouble()).put("fondu_fin", fadeOut.toDouble()).put("baisse", duckLevel)
+        .toString()
+
+    /** Ces réglages remplacés par ceux d'un projet (les valeurs absentes gardent celles de l'appli). */
+    fun withFilm(json: String): Prefs {
+        if (json.isEmpty()) return this
+        val o = runCatching { org.json.JSONObject(json) }.getOrNull() ?: return this
+        return copy(
+            durationS = o.optDouble("duree", durationS.toDouble()).toFloat(), aspect = o.optString("format", aspect),
+            fit = o.optString("adaptation", fit), textMode = o.optString("texte", textMode),
+            textPosition = o.optString("texte_position", textPosition), fontFile = o.optString("police", fontFile),
+            musicFile = o.optString("musique", musicFile), musicName = o.optString("musique_nom", musicName),
+            musicVolume = o.optInt("musique_volume", musicVolume), clipVolume = o.optInt("videos_volume", clipVolume),
+            musicOnly = o.optBoolean("musique_seule", musicOnly),
+            fadeIn = o.optDouble("fondu_debut", fadeIn.toDouble()).toFloat(), fadeOut = o.optDouble("fondu_fin", fadeOut.toDouble()).toFloat(),
+            duckLevel = o.optInt("baisse", duckLevel),
+        )
+    }
+
     val aspectRatio: Float
         get() = aspect.split(":").let { (a, b) -> a.toFloat() / b.toFloat() }
 

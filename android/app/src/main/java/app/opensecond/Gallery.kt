@@ -20,7 +20,7 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /** Une vidéo ou photo de la galerie du téléphone. */
-data class GalleryItem(val uri: Uri, val isPhoto: Boolean, val date: LocalDate, val durationMs: Long)
+data class GalleryItem(val uri: Uri, val isPhoto: Boolean, val date: LocalDate, val durationMs: Long, val size: Long = 0)
 
 /** Accès (facultatif) à la galerie : repérer ce qui a été filmé chaque jour. */
 object Gallery {
@@ -51,7 +51,7 @@ object Gallery {
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI to true,
         )
         for ((base, isPhoto) in sources) {
-            val cols = mutableListOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED)
+            val cols = mutableListOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED, MediaStore.MediaColumns.SIZE)
             if (!isPhoto) cols += MediaStore.Video.VideoColumns.DURATION
             runCatching {
                 c.contentResolver.query(
@@ -68,11 +68,19 @@ object Gallery {
                         val path = cur.getString(2) ?: ""
                         if (path.startsWith(Environment.DIRECTORY_MOVIES + "/OpenSecond")) continue   // nos films exportés
                         val t = cur.getLong(1).takeIf { it > 0 } ?: (cur.getLong(3) * 1000)
-                        out += GalleryItem(
-                            ContentUris.withAppendedId(base, cur.getLong(0)), isPhoto,
-                            Instant.ofEpochMilli(t).atZone(zone).toLocalDate(),
-                            if (isPhoto) 0L else cur.getLong(4),
-                        )
+                        val size = cur.getLong(4)
+                        val uri = ContentUris.withAppendedId(base, cur.getLong(0))
+                        var dur = if (isPhoto) 0L else cur.getLong(5)
+                        if (!isPhoto && dur <= 0) {
+                            // durée absente (copie faite sans analyse par le téléphone) : on la lit dans le fichier
+                            dur = runCatching { android.media.MediaMetadataRetriever().use { r -> r.setDataSource(c, uri)
+                                r.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() } }.getOrNull() ?: 0L
+                            if (dur <= 0) continue   // vidéo vide ou illisible
+                        }
+                        val day = Instant.ofEpochMilli(t).atZone(zone).toLocalDate()
+                        // même fichier en double (ex. copie dans DCIM/OpenSecond) : on n'en montre qu'un
+                        if (size > 0 && out.any { it.isPhoto == isPhoto && it.size == size && it.date == day }) continue
+                        out += GalleryItem(uri, isPhoto, day, dur, size)
                     }
                 }
             }

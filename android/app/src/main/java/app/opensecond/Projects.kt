@@ -4,6 +4,8 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.pm.PackageManager
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -43,6 +45,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
@@ -60,7 +63,9 @@ import java.time.format.DateTimeFormatter
 import java.time.temporal.ChronoUnit
 
 /** Un projet vidéo : une période à remplir (une année, un été, la première année d'un enfant…). */
-data class Project(val id: String, val name: String, val start: LocalDate, val end: LocalDate) {
+data class Project(val id: String, val name: String, val start: LocalDate, val end: LocalDate, val color: Long = 0xFFFF5A36,
+                   val film: String = "") {   // réglages du film propres au projet (JSON, vide = ceux de l'appli)
+    val accent: Color get() = Color(color)
     val totalDays: Int get() = (ChronoUnit.DAYS.between(start, end) + 1).toInt().coerceAtLeast(1)
 }
 
@@ -73,6 +78,15 @@ data class ProjectProgress(val done: Int, val total: Int) {
 object Projects {
     private const val FILE = "projets"
 
+    /** Change à chaque modification des projets : les écrans (et la couleur de l'appli) se mettent à jour. */
+    var version by androidx.compose.runtime.mutableIntStateOf(0)
+
+    fun upsert(c: Context, p: Project) {
+        val list = load(c)
+        save(c, if (list.any { it.id == p.id }) list.map { if (it.id == p.id) p else it } else list + p)
+        version++
+    }
+
     fun defaultProject(today: LocalDate = LocalDate.now()) =
         Project("annee-${today.year}", "Année ${today.year}", LocalDate.of(today.year, 1, 1), LocalDate.of(today.year, 12, 31))
 
@@ -81,7 +95,8 @@ object Projects {
         val list = runCatching {
             val a = JSONArray(raw ?: "[]")
             (0 until a.length()).map { a.getJSONObject(it) }.map {
-                Project(it.getString("id"), it.getString("nom"), LocalDate.parse(it.getString("debut")), LocalDate.parse(it.getString("fin")))
+                Project(it.getString("id"), it.getString("nom"), LocalDate.parse(it.getString("debut")), LocalDate.parse(it.getString("fin")),
+                    it.optLong("couleur", 0xFFFF5A36), it.optString("film", ""))
             }
         }.getOrDefault(emptyList())
         return list.ifEmpty { listOf(defaultProject()) }
@@ -89,7 +104,7 @@ object Projects {
 
     fun save(c: Context, list: List<Project>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString())) }
+        list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString()).put("couleur", it.color).put("film", it.film)) }
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("liste", a.toString()).apply()
     }
 
@@ -99,7 +114,10 @@ object Projects {
         return list.firstOrNull { it.id == id } ?: list.first()
     }
 
-    fun setActive(c: Context, p: Project) = c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("actif", p.id).apply()
+    fun setActive(c: Context, p: Project) {
+        c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("actif", p.id).apply()
+        version++
+    }
 
     fun progress(journal: Journal, p: Project, today: LocalDate = LocalDate.now()): ProjectProgress {
         val last = if (p.end.isBefore(today)) p.end else today
@@ -132,7 +150,7 @@ object Projects {
 
 /** L'anneau de 12 segments du logo, rempli selon l'avancée du projet. */
 @Composable
-fun ProjectRing(segments: Int, size: Int = 44, color: Color = Orange) {
+fun ProjectRing(segments: Int, size: Int = 44, color: Color = MaterialTheme.colorScheme.primary) {
     Canvas(Modifier.size(size.dp)) {
         val stroke = this.size.width * 0.16f
         val inset = stroke / 2
@@ -151,37 +169,36 @@ private val dfmt = DateTimeFormatter.ofPattern("d MMM yyyy", FR)
 private fun millis(d: LocalDate) = d.atStartOfDay().toInstant(ZoneOffset.UTC).toEpochMilli()
 private fun date(ms: Long) = Instant.ofEpochMilli(ms).atZone(ZoneOffset.UTC).toLocalDate()
 
-/** Choisir, créer ou supprimer un projet. */
+/** Choisir, créer, modifier ou supprimer un projet. startWith = "nouveau" ou l'id d'un projet à modifier. */
 @kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, onChanged: () -> Unit) {
+fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWith: String? = null) {
     val context = androidx.compose.ui.platform.LocalContext.current
-    var version by remember { mutableStateOf(0) }
-    val projects = remember(version) { Projects.load(context) }
-    val active = remember(version) { Projects.active(context) }
-    var creating by remember { mutableStateOf(false) }
+    val v = Projects.version
+    val projects = remember(v) { Projects.load(context) }
+    val active = remember(v) { Projects.active(context) }
+    var editing by remember { mutableStateOf<Project?>(if (startWith != null && startWith != "nouveau") projects.firstOrNull { it.id == startWith } else null) }
+    var creating by remember { mutableStateOf(startWith == "nouveau") }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
             Text("Mes projets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Un projet, c'est une période à remplir, une seconde par jour : une année, un été, la première année d'un enfant…",
+            Text("Un projet, c'est une période à remplir, une seconde par jour : une année, un été, la première année d'un enfant… Fais glisser la carte de la flamme pour passer de l'un à l'autre.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
             projects.forEach { p ->
                 val pr by produceState(ProjectProgress(0, p.totalDays), p, refresh) { value = withContext(Dispatchers.IO) { Projects.progress(journal, p) } }
-                Row(Modifier.fillMaxWidth().clickable { Projects.setActive(context, p); version++; onChanged() }.padding(vertical = 8.dp),
+                Row(Modifier.fillMaxWidth().clickable { Projects.setActive(context, p) }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    RadioButton(selected = p.id == active.id, onClick = { Projects.setActive(context, p); version++; onChanged() })
-                    ProjectRing(pr.segments, 34)
+                    RadioButton(selected = p.id == active.id, onClick = { Projects.setActive(context, p) })
+                    ProjectRing(pr.segments, 34, p.accent)
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(p.name, fontWeight = FontWeight.SemiBold)
+                        Text(p.name, fontWeight = FontWeight.SemiBold, color = p.accent)
                         Text("${p.start.format(dfmt)} → ${p.end.format(dfmt)} · ${pr.done} / ${pr.total} jours",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        LinearProgressIndicator(progress = { pr.fraction }, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        LinearProgressIndicator(progress = { pr.fraction }, color = p.accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
-                    if (projects.size > 1) TextButton(onClick = {
-                        Projects.save(context, projects.filter { it.id != p.id }); version++; onChanged()
-                    }) { Text("✕") }
+                    TextButton(onClick = { editing = p }) { Text("Modifier") }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -190,55 +207,83 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, onChange
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (creating) NewProjectDialog(onDismiss = { creating = false }) { p ->
-        Projects.save(context, projects + p); Projects.setActive(context, p); creating = false; version++; onChanged()
+    if (creating) ProjectDialog(null, canDelete = false, onDismiss = { creating = false }, onDelete = {}) { p ->
+        Projects.upsert(context, p); Projects.setActive(context, p); creating = false
+    }
+    editing?.let { e ->
+        ProjectDialog(e, canDelete = projects.size > 1, onDismiss = { editing = null },
+            onDelete = { Projects.save(context, projects.filter { it.id != e.id }); Projects.version++; editing = null }) { p ->
+            Projects.upsert(context, p); editing = null
+        }
     }
 }
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-private fun NewProjectDialog(onDismiss: () -> Unit, onCreate: (Project) -> Unit) {
+private fun ProjectDialog(initial: Project?, canDelete: Boolean, onDismiss: () -> Unit, onDelete: () -> Unit, onSave: (Project) -> Unit) {
     val today = remember { LocalDate.now() }
-    var kind by remember { mutableStateOf("annee") }
-    var name by remember { mutableStateOf("Année ${today.year}") }
-    var start by remember { mutableStateOf(LocalDate.of(today.year, 1, 1)) }
-    var end by remember { mutableStateOf(LocalDate.of(today.year, 12, 31)) }
+    var kind by remember { mutableStateOf(if (initial == null) "annee" else "perso") }
+    var name by remember { mutableStateOf(initial?.name ?: "Année ${today.year}") }
+    var start by remember { mutableStateOf(initial?.start ?: LocalDate.of(today.year, 1, 1)) }
+    var end by remember { mutableStateOf(initial?.end ?: LocalDate.of(today.year, 12, 31)) }
+    var color by remember { mutableStateOf(initial?.color ?: 0xFFFF5A36) }
     var pickOne by remember { mutableStateOf(false) }
     var pickRange by remember { mutableStateOf(false) }
+    var confirmDelete by remember { mutableStateOf(false) }
     fun preset(k: String) {
         kind = k
         when (k) {
             "annee" -> { name = "Année ${today.year}"; start = LocalDate.of(today.year, 1, 1); end = LocalDate.of(today.year, 12, 31) }
-            "ete" -> { name = "Été ${today.year}"; start = LocalDate.of(today.year, 6, 21); end = LocalDate.of(today.year, 9, 22) }
-            "naissance" -> { name = "Sa première année"; start = today; end = today.plusYears(1).minusDays(1); pickOne = true }
-            "perso" -> { name = "Mon projet"; pickRange = true }
+            "ete" -> { name = "Été ${today.year}"; start = LocalDate.of(today.year, 6, 21); end = LocalDate.of(today.year, 9, 22); color = 0xFFE8A200 }
+            "naissance" -> { name = "Sa première année"; start = today; end = today.plusYears(1).minusDays(1); color = 0xFF4FA3D1; pickOne = true }
+            "perso" -> { if (initial == null) name = "Mon projet"; pickRange = true }
         }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Nouveau projet") },
+        title = { Text(if (initial == null) "Nouveau projet" else "Modifier le projet") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (initial == null) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf("annee" to "📅 Une année", "ete" to "☀️ Un été", "naissance" to "👶 Une naissance", "perso" to "✏️ Mes dates").forEach { (id, l) ->
                         FilterChip(selected = kind == id, onClick = { preset(id) }, label = { Text(l) })
                     }
                 }
                 OutlinedTextField(name, { name = it.take(40) }, label = { Text("Nom") }, singleLine = true)
                 TextButton(onClick = { if (kind == "naissance") pickOne = true else pickRange = true }) {
-                    Text("${start.format(dfmt)} → ${end.format(dfmt)}")
+                    Text("📅 ${start.format(dfmt)} → ${end.format(dfmt)}")
                 }
                 if (kind == "naissance") Text("Choisis le jour de naissance : le projet dure un an à partir de ce jour.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Couleur du projet", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PROJECT_COLORS.forEach { (c, label) ->
+                        Box(Modifier.size(36.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color(c))
+                            .border(if (color == c) 3.dp else 0.dp, MaterialTheme.colorScheme.onSurface, androidx.compose.foundation.shape.CircleShape)
+                            .clickable { color = c }, contentAlignment = Alignment.Center) {
+                            if (color == c) Text("✓", color = Color.White, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+                Text("L'appli prend cette couleur quand ce projet est choisi.", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (initial != null && canDelete) TextButton(onClick = { confirmDelete = true }) {
+                    Text("Supprimer ce projet", color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && !end.isBefore(start), onClick = {
-                onCreate(Project("p-${System.currentTimeMillis()}", name.trim(), start, end))
-            }) { Text("Créer") }
+                onSave(Project(initial?.id ?: "p-${System.currentTimeMillis()}", name.trim(), start, end, color, initial?.film ?: ""))
+            }) { Text(if (initial == null) "Créer" else "Enregistrer") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
     )
+    if (confirmDelete) AlertDialog(onDismissRequest = { confirmDelete = false },
+        title = { Text("Supprimer « ${initial?.name} » ?") },
+        text = { Text("Seul le projet disparaît : toutes tes secondes restent dans ton journal.") },
+        confirmButton = { TextButton(onClick = { confirmDelete = false; onDelete() }) { Text("Supprimer") } },
+        dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Annuler") } })
     if (pickOne) {
         val st = rememberDatePickerState(initialSelectedDateMillis = millis(start))
         DatePickerDialog(onDismissRequest = { pickOne = false },

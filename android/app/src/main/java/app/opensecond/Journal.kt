@@ -143,7 +143,8 @@ class Journal(context: Context, val root: File = appRoot(context)) {
      * S'il y en avait déjà une, elle part dans la corbeille (30 jours).
      */
     fun save(date: LocalDate, prepared: File, type: String, duration: Double, start: Double, caption: String,
-             forward: Boolean = false, rotation: Int = 0, fit: String? = null, crop: Crop? = null, source: String = "", motion: String = "zoom") {
+             forward: Boolean = false, rotation: Int = 0, fit: String? = null, crop: Crop? = null, source: String = "", motion: String = "zoom",
+             clientId: String? = null, serverSha: String? = null) {
         val ext = if (type == "photo") "jpg" else "mp4"
         val rel = "${date.year}/$date.$ext"
         val old = dayJson(date).takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
@@ -164,9 +165,10 @@ class Journal(context: Context, val root: File = appRoot(context)) {
             .put("ajoute", now())
             .put("debut", start)
             .put("rotation", rotation)
-            .put("client_id", UUID.randomUUID().toString())
+            .put("client_id", clientId?.takeIf { it.isNotEmpty() } ?: UUID.randomUUID().toString())
         if (source.isNotEmpty()) item.put("source_android", source)
         if (type == "photo") item.put("mouvement", motion)
+        if (serverSha != null) item.put("sha256_serveur", serverSha)
         if (crop != null) item.put("cadrage", JSONObject().put("x", crop.x.toDouble()).put("y", crop.y.toDouble()).put("zoom", crop.zoom.toDouble()))
         if (fit != null || crop != null) item.put("adaptation", if (crop != null) "recadrer" else fit)
         val day = (old ?: JSONObject().put("jour", date.toString()).put("reserve", org.json.JSONArray()))
@@ -179,6 +181,19 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         tmp.writeText(day.toString(2))
         tmp.renameTo(json)
         File(cacheDir(), "$date.jpg").delete()
+    }
+
+    /** La fiche de la seconde choisie d'un jour (pour la synchronisation). */
+    fun chosenJson(date: LocalDate): JSONObject? =
+        dayJson(date).takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()).optJSONObject("choisi") }.getOrNull() }
+
+    /** Note que la seconde de ce jour est bien sur le serveur (empreinte de la version du serveur). */
+    fun markSynced(date: LocalDate, serverSha: String) {
+        val json = dayJson(date)
+        val o = runCatching { JSONObject(json.readText()) }.getOrNull() ?: return
+        o.optJSONObject("choisi")?.put("sha256_serveur", serverSha) ?: return
+        val tmp = File(json.parentFile, json.name + ".partiel")
+        tmp.writeText(o.toString(2)); tmp.renameTo(json)
     }
 
     /** Importe une musique pour les films. Renvoie son chemin relatif. */

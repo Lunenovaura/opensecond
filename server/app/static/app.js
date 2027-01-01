@@ -1289,6 +1289,7 @@ $("#pair-btn").addEventListener("click", async () => {
     const r = await api("/api/devices/pair", { method: "POST" });
     $("#pair-qr").innerHTML = r.qr_svg;
     $("#pair-server").textContent = r.server;
+    $("#pair-code").textContent = r.code;
     $("#pair-box").hidden = false;
     let left = r.expires_in;
     clearInterval(pairTimer);

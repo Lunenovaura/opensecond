@@ -1794,7 +1794,7 @@ def day_summary(user: str, day: str) -> dict:
                 "original_size": orig.stat().st_size if orig and orig.exists() else 0, "v": it.get("sha256", "")[:12],
                 "crop": clean_crop(it.get("cadrage")), "start": float(it.get("debut", 0) or 0),
                 "fit": it.get("adaptation") if it.get("adaptation") in FILM_FITS else None,
-                "rotation": int(it.get("rotation", 0) or 0)}
+                "rotation": int(it.get("rotation", 0) or 0), "client_id": it.get("client_id", "")}
     return {"day": day, "caption": data.get("legende") or "", "modified": data.get("modifie", ""),
             "chosen": item_out(data["choisi"], True) if data.get("choisi") else None,
             "reserve": [item_out(i, False) for i in data.get("reserve", [])]}

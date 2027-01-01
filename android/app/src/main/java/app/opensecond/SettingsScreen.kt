@@ -23,6 +23,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -93,7 +97,31 @@ fun SettingsScreen(
     Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
-            Section("🎬 Mon film") {
+            // ---------------- réglages du projet choisi (suivent la carte qu'on fait glisser dans l'Agenda)
+            val pv = Projects.version
+            val projects = remember(pv) { Projects.load(context) }
+            val project = remember(pv) { Projects.active(context) }
+            var projectSheet by remember { mutableStateOf<String?>(null) }
+            Text("Projet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = BorderStroke(1.5.dp, project.accent.copy(alpha = 0.6f))) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        projects.forEach { p ->
+                            FilterChip(selected = p.id == project.id, onClick = { Projects.setActive(context, p) }, label = { Text(p.name) },
+                                leadingIcon = { Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent)) })
+                        }
+                        AssistChip(onClick = { projectSheet = "nouveau" }, label = { Text("＋ Nouveau") })
+                    }
+                    Text("${project.name} · du ${project.start.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))} au ${project.end.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))}",
+                        fontWeight = FontWeight.SemiBold)
+                    Note("Les réglages ci-dessous (et le texte et la musique de l'onglet Film) sont propres à ce projet. Fais glisser la carte de la flamme dans l'Agenda pour changer de projet.")
+                    OutlinedButton(onClick = { projectSheet = project.id }) { Text("Nom, dates et couleur du projet") }
+                }
+            }
+            projectSheet?.let { ProjectSheet(journal, 0, onDismiss = { projectSheet = null }, startWith = it) }
+
+            Section("🎬 Film du projet « ${project.name} »") {
                 Label("Durée de chaque seconde")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DURATIONS.forEach { d -> FilterChip(selected = prefs.durationS == d, onClick = { update(prefs.copy(durationS = d)) }, label = { Text(fmtSeconds(d)) }) }
@@ -112,6 +140,9 @@ fun SettingsScreen(
                 Note("Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.")
                 TextButton(onClick = onReplayGuide) { Text("Revoir le guide de démarrage") }
             }
+
+            Spacer(Modifier.height(6.dp))
+            Text("Réglages de l'appli", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
 
             Section("🔔 Notifications") {
                 ToggleRow("Recevoir des notifications", "Seulement les jours où ta seconde manque.", prefs.remindersOn) { on ->
@@ -148,19 +179,7 @@ fun SettingsScreen(
             }
 
             Section("💾 Sauvegarde") {
-                Choice(prefs.backup == "telephone", Modifier.fillMaxWidth(), onClick = { update(prefs.copy(backup = "telephone")) }) {
-                    Text("📱 Sur ce téléphone", fontWeight = FontWeight.Bold)
-                    Text("Tes vidéos entières restent dans ta galerie ; l'appli garde ses secondes et un lien vers chaque vidéo, pour rechoisir le moment plus tard. Si le téléphone est perdu, tout est perdu.",
-                        style = MaterialTheme.typography.bodySmall)
-                }
-                Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
-                    Text("☁️ Google Drive · bientôt", fontWeight = FontWeight.Bold)
-                    Text("Au choix : « seulement mes secondes » (très léger) ou « les vidéos entières ».", style = MaterialTheme.typography.bodySmall)
-                }
-                Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
-                    Text("🖥️ Mon serveur ou mon NAS · bientôt", fontWeight = FontWeight.Bold)
-                    Text("Le serveur OpenSecond (Docker) ou un NAS en WebDAV, en Wi-Fi à la maison.", style = MaterialTheme.typography.bodySmall)
-                }
+                BackupSection(journal) {}
                 TextButton(onClick = { open("$GITHUB/tree/main/server") }) { Text("Installer le serveur OpenSecond") }
             }
 

@@ -1,5 +1,5 @@
 // Service worker minimal : rend l'appli installable, garde l'interface en cache.
-const CACHE = "opensecond-v4";
+const CACHE = "opensecond-v5";
 const SHELL = ["/", "/index.html", "/style.css", "/app.js", "/manifest.json", "/icon.svg", "/flamme.svg"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => {

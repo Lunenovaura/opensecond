@@ -84,7 +84,7 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
     var period by remember { mutableStateOf("projet") }
-    val project = remember(refresh) { Projects.active(context) }
+    val project = remember(Projects.version) { Projects.active(context) }
     var custom by remember { mutableStateOf(today.minusDays(6) to today) }
     var pickDates by remember { mutableStateOf(false) }
     var aspect by remember(prefs.aspect) { mutableStateOf(prefs.aspect) }

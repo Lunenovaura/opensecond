@@ -36,8 +36,21 @@ private val Dark = darkColorScheme(
     outline = Color(0xFF2C2E34),
 )
 
+/** Couleurs proposées pour un projet : elles deviennent la couleur principale de l'appli quand le projet est choisi. */
+val PROJECT_COLORS: List<Pair<Long, String>> = listOf(
+    0xFFFF5A36 to "Orange", 0xFF1F6FA8 to "Bleu", 0xFF4FA3D1 to "Ciel", 0xFFE8A200 to "Soleil",
+    0xFF2E9E6A to "Vert", 0xFFE0508C to "Rose", 0xFF7A5AD8 to "Violet", 0xFF5F6068 to "Gris",
+)
+
 @Composable
-fun OpenSecondTheme(theme: String = "auto", content: @Composable () -> Unit) {
+fun OpenSecondTheme(theme: String = "auto", accent: Color? = null, content: @Composable () -> Unit) {
     val dark = when (theme) { "clair" -> false; "sombre" -> true; else -> isSystemInDarkTheme() }
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
+    var scheme = if (dark) Dark else Light
+    if (accent != null && accent != Orange) {
+        val soft = androidx.compose.ui.graphics.lerp(accent, if (dark) Color.Black else Color.White, if (dark) 0.7f else 0.88f)
+        scheme = scheme.copy(primary = accent, onPrimary = Color.White, primaryContainer = soft,
+            onPrimaryContainer = if (dark) Color.White else Ink, secondaryContainer = soft,
+            onSecondaryContainer = if (dark) Color.White else Ink)
+    }
+    MaterialTheme(colorScheme = scheme, content = content)
 }

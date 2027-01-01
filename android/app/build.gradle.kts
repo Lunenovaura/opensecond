@@ -12,8 +12,8 @@ android {
         applicationId = "app.opensecond"
         minSdk = 29          // Android 10
         targetSdk = 35
-        versionCode = 5
-        versionName = "0.5.0"
+        versionCode = 6
+        versionName = "0.6.0"
     }
 
     signingConfigs {
@@ -67,6 +67,9 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
+
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")   // sauvegarde serveur / WebDAV
+    implementation("com.google.zxing:core:3.5.3")          // lecture du QR code d'appairage (sans service Google)
 
     val camerax = "1.4.1"
     implementation("androidx.camera:camera-core:$camerax")
