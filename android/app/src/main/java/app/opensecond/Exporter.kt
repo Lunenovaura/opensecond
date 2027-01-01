@@ -54,6 +54,15 @@ object Exporter {
         else -> shortSide * 16 / 9 to shortSide
     }
 
+    /** Vrai si l'encodeur H.264 du téléphone sait produire ce format en 4K. */
+    fun supports4k(aspect: String): Boolean = runCatching {
+        val (w, h) = size(aspect, 2160)
+        android.media.MediaCodecList(android.media.MediaCodecList.REGULAR_CODECS).codecInfos.any { info ->
+            info.isEncoder && info.supportedTypes.any { it.equals(MimeTypes.VIDEO_H264, true) } &&
+                info.getCapabilitiesForType(MimeTypes.VIDEO_H264).videoCapabilities.let { it.isSizeSupported(w, h) || it.isSizeSupported(h, w) }
+        }
+    }.getOrDefault(false)
+
     private fun volume(v: Float): AudioProcessor = ChannelMixingAudioProcessor().apply {
         putChannelMixingMatrix(ChannelMixingMatrix.create(1, 1).scaleBy(v))
         putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2).scaleBy(v))
@@ -89,10 +98,12 @@ object Exporter {
 
     suspend fun export(
         context: Context, journal: Journal, entries: List<DayEntry>, aspect: String, prefs: Prefs, fileName: String,
+        uhd: Boolean = false,
         onProgress: (Int) -> Unit,
     ): Uri {
         require(entries.isNotEmpty()) { tr("Aucune seconde sur cette période") }
-        val (w, h) = size(aspect)
+        val shortSide = if (uhd) 2160 else 1080
+        val (w, h) = size(aspect, shortSide)
         val outAspect = w.toFloat() / h
         val typeface = prefs.fontFile.takeIf { it.isNotEmpty() }?.let { runCatching { Typeface.createFromFile(File(journal.root, it)) }.getOrNull() }
             ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -114,7 +125,7 @@ object Exporter {
                     // fond flouté : l'image étirée et floutée remplit le cadre, l'image entière est posée par-dessus
                     val srcAspect = dims.first.toFloat() / dims.second
                     video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT)
-                    video += GaussianBlurWithFrameOverlaid(24f, min(1f, srcAspect / outAspect), min(1f, outAspect / srcAspect))
+                    video += GaussianBlurWithFrameOverlaid(24f * shortSide / 1080, min(1f, srcAspect / outAspect), min(1f, outAspect / srcAspect))
                 } else {
                     video += Presentation.createForWidthAndHeight(w, h,
                         if (fit == "bandes" || fit == "flou") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)

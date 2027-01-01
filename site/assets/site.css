@@ -215,7 +215,7 @@ section h2 { font-size: clamp(2rem, 4.2vw, 3rem); max-width: 20ch; }
 .versus { padding: 5rem 0; background: #fafaf8; }
 .versus .intro { margin-top: 1rem; color: #3b3c42; }
 .tbl { margin-top: 2.2rem; overflow-x: auto; }
-.tbl table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.tbl table { width: 100%; max-width: 820px; border-collapse: collapse; }
 .tbl th, .tbl td { padding: .8rem .9rem; border-bottom: 1.5px solid var(--line); text-align: center; }
 .tbl tbody th { text-align: left; font-weight: 400; color: #33343a; }
 .tbl thead th { font: 700 1.05rem var(--display); vertical-align: bottom; }
@@ -308,3 +308,14 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1.3rem; }
 .hs-grid .w-bar b { display: block; font: 700 11px var(--display); }
 .hs-grid .w-done.sunset { background: radial-gradient(circle at 50% 38%, #ffe08a 0 12%, transparent 13%), linear-gradient(#ff8a5c, #f25a6a 50%, #6b3a63 51%, #3a2748); }
 .kofi-btn { display: inline-flex; justify-content: center; align-items: center; gap: .5rem; }
+.tbl td { width: 26%; }
+.tbl .paid { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: #fff3d6; color: #b07800; font: 800 .9rem var(--display); border: 1.5px solid var(--sun); }
+.tbl tfoot th, .tbl tfoot td { border-bottom: 0; padding-top: 1.2rem; padding-bottom: 1.2rem; }
+.tbl tfoot th { font: 700 1.1rem var(--display); text-align: left; }
+.tbl tfoot b { font: 700 1.15rem var(--display); display: block; }
+.tbl tfoot .us b { color: var(--orange); }
+.tbl tfoot small { display: flex; align-items: center; justify-content: center; gap: .4rem; margin-top: .4rem; font-size: .78rem; color: var(--muted); }
+.tbl tfoot small .paid { width: 20px; height: 20px; font-size: .72rem; }
+.tbl tbody tr:last-child .us { border-radius: 0; }
+.tbl tfoot .us { border-radius: 0 0 14px 14px; }
+@media (max-width: 560px) { .tbl th, .tbl td { padding: .7rem .4rem; font-size: .9rem; } }

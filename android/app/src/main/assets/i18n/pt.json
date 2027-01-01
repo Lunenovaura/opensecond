@@ -406,5 +406,11 @@
  "Retirer les projets terminés de la sauvegarde ?": "Retirar os projetos terminados da cópia?",
  "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Os dias que só pertencem a projetos terminados serão apagados da cópia na próxima sincronização. Ficam neste telemóvel, mas se o perderes, perdem-se.",
  "🔥 {1} j · ta flamme s'éteint à minuit": "🔥 {1} d · a tua chama apaga-se à meia-noite",
- "Filme ta seconde du jour": "Filma o teu segundo do dia"
+ "Filme ta seconde du jour": "Filma o teu segundo do dia",
+ "Qualité": "Qualidade",
+ "Full HD (1080p)": "Full HD (1080p)",
+ "4K (2160p)": "4K (2160p)",
+ "Ton téléphone ne sait pas encoder la 4K dans ce format.": "O teu telemóvel não consegue codificar 4K neste formato.",
+ "La 4K donne un fichier environ 4 fois plus lourd et un montage plus long.": "O 4K gera um ficheiro cerca de 4 vezes maior e uma montagem mais demorada.",
+ "Idéal pour partager et regarder sur un téléphone.": "Ideal para partilhar e ver num telemóvel."
 }

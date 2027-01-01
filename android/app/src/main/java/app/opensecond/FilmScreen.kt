@@ -88,6 +88,8 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
     var custom by remember { mutableStateOf(today.minusDays(6) to today) }
     var pickDates by remember { mutableStateOf(false) }
     var aspect by remember(prefs.aspect) { mutableStateOf(prefs.aspect) }
+    var uhd by remember { mutableStateOf(false) }
+    val can4k = remember(aspect) { Exporter.supports4k(aspect) }
     var progress by remember { mutableIntStateOf(-1) }
     var result by remember { mutableStateOf<Uri?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -134,6 +136,17 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                     ASPECTS.forEach { (id, name, _) -> FilterChip(selected = aspect == id, onClick = { aspect = id; result = null }, label = { Text("$name $id") }) }
                 }
                 if (aspect != prefs.aspect) Text(tr("Format changé pour cet export seulement : le cadrage de certaines secondes peut changer."),
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
+            }
+            Group(tr("Qualité")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !uhd || !can4k, onClick = { uhd = false; result = null }, label = { Text(tr("Full HD (1080p)")) })
+                    FilterChip(selected = uhd && can4k, enabled = can4k, onClick = { uhd = true; result = null }, label = { Text(tr("4K (2160p)")) })
+                }
+                Text(
+                    if (!can4k) tr("Ton téléphone ne sait pas encoder la 4K dans ce format.")
+                    else if (uhd) tr("La 4K donne un fichier environ 4 fois plus lourd et un montage plus long.")
+                    else tr("Idéal pour partager et regarder sur un téléphone."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
             Group(tr("Texte sur les images")) {
@@ -204,7 +217,7 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                         scope.launch {
                             try {
                                 val name = "OpenSecond " + label.replace(Regex("[^A-Za-z0-9À-ÿ-]+"), "-")
-                                result = Exporter.export(context, journal, entries, aspect, prefs, name) { progress = it }
+                                result = Exporter.export(context, journal, entries, aspect, prefs, name, uhd && can4k) { progress = it }
                                 snackbar.showSnackbar(tr("Film enregistré dans ta galerie (Films/OpenSecond) ✓"))
                             } catch (e: Exception) {
                                 error = tr("Le montage a échoué : {1}", e.message ?: "erreur inconnue")

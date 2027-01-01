@@ -406,5 +406,11 @@
  "Retirer les projets terminés de la sauvegarde ?": "Remove finished projects from the backup?",
  "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Days that only belong to finished projects will be deleted from the backup at the next sync. They will stay on this phone, but if you lose it, they will be lost.",
  "🔥 {1} j · ta flamme s'éteint à minuit": "🔥 {1} d · your flame goes out at midnight",
- "Filme ta seconde du jour": "Film your second of the day"
+ "Filme ta seconde du jour": "Film your second of the day",
+ "Qualité": "Quality",
+ "Full HD (1080p)": "Full HD (1080p)",
+ "4K (2160p)": "4K (2160p)",
+ "Ton téléphone ne sait pas encoder la 4K dans ce format.": "Your phone can't encode 4K in this format.",
+ "La 4K donne un fichier environ 4 fois plus lourd et un montage plus long.": "4K makes a file about 4 times larger and takes longer to build.",
+ "Idéal pour partager et regarder sur un téléphone.": "Great for sharing and watching on a phone."
 }
