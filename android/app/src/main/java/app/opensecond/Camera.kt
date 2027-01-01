@@ -87,6 +87,7 @@ import kotlin.math.min
 @Composable
 fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -> Unit) {
     val context = LocalContext.current
+    StatusBarIcons(light = true)
     val lifecycleOwner = LocalLifecycleOwner.current
     val portrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
     fun granted(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED

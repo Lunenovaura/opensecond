@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -113,11 +114,12 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     val todayDone by produceState(false, refresh, journal) { value = withContext(Dispatchers.IO) { journal.load(today) != null } }
     // Tous les mois depuis la première seconde (au moins 2 ans), le mois en cours en bas.
     // Tout est chargé en une fois (journal et galerie), puis chaque mois pioche dedans : le défilement reste fluide.
-    // Les mois du projet choisi (jusqu'à aujourd'hui), le mois en cours en bas.
-    val months = remember(project, current) {
-        val first = YearMonth.from(project.start)
-        val lastDay = if (project.end.isBefore(today)) project.end else today
-        val last = if (lastDay.isBefore(project.start)) first else YearMonth.from(lastDay)
+    // Tous les mois depuis la première seconde (au moins 2 ans) et ceux du projet ; le mois en cours en bas.
+    // Les jours hors de la période du projet sont grisés.
+    val firstDay by produceState<LocalDate?>(null, refresh, journal) { value = withContext(Dispatchers.IO) { journal.allDays().minOrNull() } }
+    val months = remember(project, current, firstDay) {
+        val first = listOfNotNull(firstDay?.let { YearMonth.from(it) }, YearMonth.from(project.start), current.minusMonths(24)).min()
+        val last = current
         var m = first
         buildList { while (!m.isAfter(last)) { add(m); m = m.plusMonths(1) } }.reversed()
     }
@@ -151,7 +153,15 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(colors = brandBarColors(), title = { Row(verticalAlignment = Alignment.CenterVertically) { LogoTile(onColor = true); Spacer(Modifier.width(10.dp)); Text("OpenSecond", fontWeight = FontWeight.Bold) } }) },
+        topBar = {
+            // bandeau compact à la couleur du projet (seulement dans l'Agenda)
+            StatusBarIcons(light = true)
+            Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.primary).statusBarsPadding().height(50.dp).padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically) {
+                LogoTile(28, onColor = true); Spacer(Modifier.width(10.dp))
+                Text("OpenSecond", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+            }
+        },
         floatingActionButton = {
             FloatingActionButton(onClick = { sheetDay = today }, containerColor = MaterialTheme.colorScheme.primary) {
                 Icon(Icons.Filled.PhotoCamera, "Ajouter la seconde d'aujourd'hui", tint = Color.White)
@@ -159,6 +169,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
+            Spacer(Modifier.height(12.dp))
             ProjectPager(journal, refresh, projects, project, streak, todayDone, Modifier.zIndex(1f)) { projectSheet = it }
             // reverseLayout : le mois en cours en bas, on remonte dans le temps en faisant défiler vers le haut
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {

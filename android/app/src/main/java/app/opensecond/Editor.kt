@@ -105,8 +105,8 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
 
     Scaffold(
         topBar = {
+            StatusBarIcons(light = false)
             TopAppBar(
-                colors = brandBarColors(),
                 title = { Text("Seconde du " + dayLabel(draft.date)) },
                 navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") } },
             )

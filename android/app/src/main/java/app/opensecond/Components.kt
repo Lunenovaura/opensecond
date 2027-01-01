@@ -50,6 +50,17 @@ fun LogoTile(size: Int = 30, onColor: Boolean = false) {
     }
 }
 
+/** Couleur des icônes de la barre d'état (heure, batterie) : claires sur le bandeau de couleur, sinon selon le thème. */
+@Composable
+fun StatusBarIcons(light: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    val darkTheme = MaterialTheme.colorScheme.background.red < 0.5f
+    androidx.compose.runtime.SideEffect {
+        val window = (view.context as? android.app.Activity)?.window ?: return@SideEffect
+        androidx.core.view.WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !light && !darkTheme
+    }
+}
+
 /** Barre du haut de la couleur du projet choisi : elle change quand on passe d'un projet à l'autre. */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable

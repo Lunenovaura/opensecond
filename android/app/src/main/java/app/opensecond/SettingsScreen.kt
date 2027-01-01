@@ -94,7 +94,7 @@ fun SettingsScreen(
     fun pickTime(initial: Int, onPicked: (Int) -> Unit) =
         TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true).show()
 
-    Scaffold(modifier = modifier, topBar = { TopAppBar(colors = brandBarColors(), title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(modifier = modifier, topBar = { StatusBarIcons(light = false); TopAppBar(title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
             // ---------------- réglages du projet choisi (suivent la carte qu'on fait glisser dans l'Agenda)

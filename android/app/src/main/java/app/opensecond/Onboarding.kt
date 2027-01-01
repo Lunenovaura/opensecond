@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.sp
 /** Guide de premier lancement : rien n'est gravé dans le marbre. */
 @Composable
 fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
+    StatusBarIcons(light = false)
     var step by remember { mutableIntStateOf(0) }
     var p by remember { mutableStateOf(start) }
     val last = 4
