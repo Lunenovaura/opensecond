@@ -55,7 +55,8 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("test")
+            // Sans la clé secrète (ex. construction par F-Droid), l'APK sort non signé : F-Droid le signe lui-même
+            signingConfig = signingConfigs.findByName("release")
             buildConfigField("boolean", "IS_TEST", "false")
             // Identifiant Google de la version publique (paquet app.opensecond + clé publique)
             buildConfigField("String", "DRIVE_CLIENT_ID", "\"293362328955-41v5gspr26djk6bqt2gjs1k4qkcga35m.apps.googleusercontent.com\"")

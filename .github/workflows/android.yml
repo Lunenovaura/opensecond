@@ -23,12 +23,13 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # vérifie que le lanceur Gradle du dépôt est bien l'officiel (exigé par F-Droid)
+      - uses: gradle/actions/wrapper-validation@v4
+
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "8.11.1"
 
       - name: Construire l'APK de test
-        run: gradle --no-daemon -p android assembleDebug
+        run: cd android && ./gradlew --no-daemon assembleDebug
 
       - name: Mettre l'APK à disposition
         uses: actions/upload-artifact@v4
