@@ -1,0 +1,31 @@
+Categories:
+  - Multimedia
+License: AGPL-3.0-or-later
+AuthorName: Lunenovaura
+WebSite: https://lunenovaura.github.io/opensecond/
+SourceCode: https://github.com/Lunenovaura/opensecond
+IssueTracker: https://github.com/Lunenovaura/opensecond/issues
+Changelog: https://github.com/Lunenovaura/opensecond/releases
+Donate: https://ko-fi.com/opensecond
+
+AutoName: OpenSecond
+
+RepoType: git
+Repo: https://github.com/Lunenovaura/opensecond.git
+
+Builds:
+  - versionName: 0.12.1
+    versionCode: 13
+    commit: f0228c8ed992dd77083bdda27850e1f02c85e6a3
+    subdir: android/app
+    gradle:
+      - release
+
+AntiFeatures:
+  NonFreeNet:
+    en-US: Optional backup to Google Drive (off by default; a WebDAV NAS or a self-hosted server can be used instead).
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 0.12.1
+CurrentVersionCode: 13
