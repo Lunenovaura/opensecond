@@ -54,6 +54,10 @@ class MainActivity : ComponentActivity() {
 
     /** Retour de la connexion Google Drive. */
     private fun handleRedirect(intent: Intent?) {
+        intent?.getStringExtra(Widgets.EXTRA_PROJECT)?.let { pid ->
+            Projects.load(this).firstOrNull { it.id == pid }?.let { Projects.setActive(this, it) }
+            intent.removeExtra(Widgets.EXTRA_PROJECT)
+        }
         if (intent?.getBooleanExtra(Widgets.EXTRA_CAMERA, false) == true) { Restore.openCamera = true; intent.removeExtra(Widgets.EXTRA_CAMERA) }
         val uri = intent?.data ?: return
         if (uri.scheme != packageName || uri.path != "/oauth2redirect") return

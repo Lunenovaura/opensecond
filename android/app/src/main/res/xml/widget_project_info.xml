@@ -5,4 +5,6 @@
     android:minResizeWidth="90dp" android:minResizeHeight="90dp"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_project" android:previewLayout="@layout/widget_project"
-    android:description="@string/widget_project_desc" android:widgetCategory="home_screen" />
+    android:description="@string/widget_project_desc" android:widgetCategory="home_screen"
+    android:configure="app.opensecond.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

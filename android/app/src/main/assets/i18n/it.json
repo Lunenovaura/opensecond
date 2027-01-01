@@ -385,5 +385,7 @@
  "Où sauvegarder ?": "Dove fare il backup?",
  "Se connecter à Google Drive": "Accedi a Google Drive",
  "OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.": "OpenSecond vede solo la sua cartella, mai il resto del tuo Drive.",
- "Configurer mon NAS": "Configura il mio NAS"
+ "Configurer mon NAS": "Configura il mio NAS",
+ "Quel projet pour ce widget ?": "Quale progetto per questo widget?",
+ "Ta seconde du jour compte pour tous les projets qui contiennent ce jour ; le widget montre celui-ci et ouvre l'appli dessus.": "Il tuo secondo del giorno conta per tutti i progetti che contengono questo giorno; il widget mostra questo e apre l'app su di esso."
 }

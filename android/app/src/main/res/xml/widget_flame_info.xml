@@ -5,4 +5,6 @@
     android:minResizeWidth="140dp" android:minResizeHeight="50dp"
     android:resizeMode="horizontal|vertical" android:updatePeriodMillis="1800000"
     android:initialLayout="@layout/widget_flame" android:previewLayout="@layout/widget_flame"
-    android:description="@string/widget_flame_desc" android:widgetCategory="home_screen" />
+    android:description="@string/widget_flame_desc" android:widgetCategory="home_screen"
+    android:configure="app.opensecond.WidgetConfigActivity"
+    android:widgetFeatures="reconfigurable|configuration_optional" />

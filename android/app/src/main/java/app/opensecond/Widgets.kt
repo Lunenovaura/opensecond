@@ -12,10 +12,25 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.widget.RemoteViews
 import java.time.LocalDate
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 
 /** Widgets de l'écran d'accueil : la flamme (avec un bouton pour filmer) et l'anneau du projet. */
 object Widgets {
     const val EXTRA_CAMERA = "ouvrir_camera"
+    const val EXTRA_PROJECT = "projet"
+    private const val PREFS = "widgets"
+
+    /** Projet lié à un widget (vide = celui choisi dans l'appli). */
+    fun projectOf(c: Context, id: Int): Project {
+        val pid = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("w_$id", "") ?: ""
+        return Projects.load(c).firstOrNull { it.id == pid } ?: Projects.active(c)
+    }
+    fun link(c: Context, id: Int, projectId: String) =
+        c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("w_$id", projectId).apply()
 
     /** Met à jour tous les widgets posés (après une seconde ajoutée, en quittant l'appli, chaque demi-heure). */
     fun refresh(c: Context) {
@@ -26,9 +41,10 @@ object Widgets {
         if (rings.isNotEmpty()) updateProjects(c, m, rings)
     }
 
-    private fun open(c: Context, camera: Boolean, code: Int): PendingIntent {
+    private fun open(c: Context, camera: Boolean, code: Int, project: Project): PendingIntent {
         val i = Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         if (camera) i.putExtra(EXTRA_CAMERA, true)
+        i.putExtra(EXTRA_PROJECT, project.id)
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
@@ -39,29 +55,34 @@ object Widgets {
         val (streak, _) = runCatching { journal.streaks(today) }.getOrDefault(0 to 0)
         val done = runCatching { journal.load(today) != null }.getOrDefault(false)
         for (id in ids) {
+            val p = projectOf(c, id)
             val v = RemoteViews(c.packageName, R.layout.widget_flame)
+            v.setTextViewText(R.id.project, p.name)
+            v.setTextColor(R.id.project, p.color.toInt())
+            if (android.os.Build.VERSION.SDK_INT >= 31)
+                v.setColorStateList(R.id.add, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(p.color.toInt()))
             v.setImageViewResource(R.id.flame, if (streak > 0) R.drawable.widget_flame else R.drawable.widget_flame_off)
             v.setTextViewText(R.id.count, "$streak")
             v.setTextViewText(R.id.sub, (if (streak > 1) tr("jours d'affilée") else tr("jour d'affilée")) + "\n" +
                 (if (done) tr("Seconde du jour ✓") else tr("Il reste la journée pour filmer ta seconde.")))
-            v.setOnClickPendingIntent(R.id.widget_root, open(c, false, 1))
-            v.setOnClickPendingIntent(R.id.add, open(c, true, 2))
+            v.setOnClickPendingIntent(R.id.widget_root, open(c, false, id * 4 + 1, p))
+            v.setOnClickPendingIntent(R.id.add, open(c, true, id * 4 + 2, p))
             m.updateAppWidget(id, v)
         }
     }
 
     fun updateProjects(c: Context, m: AppWidgetManager, ids: IntArray) {
         I18n.init(c)
-        val p = Projects.active(c)
-        val pr = runCatching { Projects.progress(Journal.open(c), p) }.getOrDefault(ProjectProgress(0, p.totalDays))
-        val ring = ring(pr.segments, p.color.toInt(), 192)
         for (id in ids) {
+            val p = projectOf(c, id)
+            val pr = runCatching { Projects.progress(Journal.open(c), p) }.getOrDefault(ProjectProgress(0, p.totalDays))
+            val ring = ring(pr.segments, p.color.toInt(), 192)
             val v = RemoteViews(c.packageName, R.layout.widget_project)
             v.setImageViewBitmap(R.id.ring, ring)
             v.setTextViewText(R.id.name, p.name)
             v.setTextColor(R.id.name, p.color.toInt())
             v.setTextViewText(R.id.progress, tr("{1} / {2} jours", pr.done, pr.total))
-            v.setOnClickPendingIntent(R.id.widget_root, open(c, false, 3))
+            v.setOnClickPendingIntent(R.id.widget_root, open(c, false, id * 4 + 3, p))
             m.updateAppWidget(id, v)
         }
     }
@@ -89,4 +110,43 @@ class FlameWidget : AppWidgetProvider() {
 
 class ProjectWidget : AppWidgetProvider() {
     override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateProjects(context, manager, ids)
+}
+
+/** Choix du projet lié à un widget (à la pose, et plus tard avec un appui long sur le widget). */
+class WidgetConfigActivity : androidx.activity.ComponentActivity() {
+    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+        super.onCreate(savedInstanceState)
+        I18n.init(this)
+        val id = intent?.extras?.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID) ?: AppWidgetManager.INVALID_APPWIDGET_ID
+        setResult(RESULT_CANCELED, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) { finish(); return }
+        val projects = Projects.load(this).filter { !it.end.isBefore(LocalDate.now()) }.ifEmpty { Projects.load(this) }
+        fun done(pid: String) {
+            Widgets.link(this, id, pid)
+            Widgets.refresh(this)
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id))
+            finish()
+        }
+        setContent {
+            OpenSecondTheme(Prefs.load(this).theme) {
+                androidx.compose.material3.Surface {
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(24.dp)) {
+                        androidx.compose.material3.Text(tr("Quel projet pour ce widget ?"), style = androidx.compose.material3.MaterialTheme.typography.titleLarge)
+                        androidx.compose.material3.Text(tr("Ta seconde du jour compte pour tous les projets qui contiennent ce jour ; le widget montre celui-ci et ouvre l'appli dessus."),
+                            style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
+                        androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.height(12.dp))
+                        androidx.compose.material3.OutlinedButton(onClick = { done("") }, modifier = androidx.compose.ui.Modifier.fillMaxWidth()) {
+                            androidx.compose.material3.Text(tr("Celui affiché dans l'Agenda"))
+                        }
+                        projects.forEach { p ->
+                            androidx.compose.material3.Button(onClick = { done(p.id) }, modifier = androidx.compose.ui.Modifier.fillMaxWidth().padding(top = 8.dp),
+                                colors = androidx.compose.material3.ButtonDefaults.buttonColors(containerColor = p.accent)) {
+                                androidx.compose.material3.Text(p.name, color = androidx.compose.ui.graphics.Color.White)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }
