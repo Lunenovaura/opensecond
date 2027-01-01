@@ -19,6 +19,17 @@ object Restore {
     /** Demande d'ouvrir les réglages de sauvegarde (depuis le guide de démarrage : « J'ai déjà une sauvegarde »). */
     var openBackup by androidx.compose.runtime.mutableStateOf(false)
 
+    private val STATE_FILES = setOf("reglages.json", "projets.json")
+    fun isStateFile(rel: String) = rel in STATE_FILES
+
+    /**
+     * Vrai quand ce téléphone peut envoyer ses réglages et projets à la sauvegarde sans écraser ceux d'un autre :
+     * après une restauration, ou quand la sauvegarde n'en contenait pas encore.
+     */
+    fun stateReady(c: Context) = c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).getBoolean("etat_ok", false)
+    fun setStateReady(c: Context) = c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).edit().putBoolean("etat_ok", true).apply()
+    const val HINT = "Une sauvegarde de tes réglages et projets existe déjà : touche « Restaurer » pour la récupérer sur ce téléphone."
+
     /** Écrit reglages.json (appelé à chaque enregistrement des réglages). */
     fun exportSettings(c: Context) = runCatching {
         val all = c.getSharedPreferences("reglages", Context.MODE_PRIVATE).all
@@ -70,9 +81,10 @@ object Restore {
         val report = when (from) {
             "drive" -> Drive.restore(c, journal)
             "nas" -> Sync.restoreDav(c, journal, BackupConfig.load(c))
-            else -> Sync.syncServer(c, journal, BackupConfig.load(c))
+            else -> Sync.restoreServer(c, journal, BackupConfig.load(c))
         }
         applyRestoredFiles(c)
+        if (report.errors.isEmpty()) setStateReady(c)
         report
     }
 }

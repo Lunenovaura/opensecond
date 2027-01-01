@@ -633,7 +633,8 @@ def current_user(request: Request) -> str:
 
 
 def require_admin(request: Request) -> str:
-    row = user_from_cookie(request.cookies.get(COOKIE, "")) or user_from_device(request.headers.get("authorization", ""))
+    # l'administration n'est jamais accessible avec un jeton de téléphone : session web uniquement
+    row = user_from_cookie(request.cookies.get(COOKIE, ""))
     if not row:
         raise HTTPException(401, "Non connecté")
     if row["role"] != "admin":
@@ -1794,7 +1795,8 @@ def day_summary(user: str, day: str) -> dict:
                 "original_size": orig.stat().st_size if orig and orig.exists() else 0, "v": it.get("sha256", "")[:12],
                 "crop": clean_crop(it.get("cadrage")), "start": float(it.get("debut", 0) or 0),
                 "fit": it.get("adaptation") if it.get("adaptation") in FILM_FITS else None,
-                "rotation": int(it.get("rotation", 0) or 0), "client_id": it.get("client_id", "")}
+                "rotation": int(it.get("rotation", 0) or 0), "client_id": it.get("client_id", ""),
+                "motion": it.get("mouvement", "")}
     return {"day": day, "caption": data.get("legende") or "", "modified": data.get("modifie", ""),
             "chosen": item_out(data["choisi"], True) if data.get("choisi") else None,
             "reserve": [item_out(i, False) for i in data.get("reserve", [])]}
@@ -1854,7 +1856,8 @@ async def update_day(request: Request, day: str):
 def add_clip(request: Request, file: UploadFile = File(...), day: str = Form(...), start: float = Form(0),
              duration: float | None = Form(None), rotation: int = Form(0), keep_audio: bool = Form(True),
              client_id: str = Form(""), if_absent: bool = Form(False), placement: str = Form("auto"),
-             caption: str = Form(""), forward: bool = Form(False), crop: str = Form(""), fit: str = Form("")):
+             caption: str = Form(""), forward: bool = Form(False), crop: str = Form(""), fit: str = Form(""),
+             motion: str = Form("")):
     """Ajoute une vidéo ou une photo à un jour. Par défaut, elle devient LA seconde du jour :
     s'il y en avait déjà une, l'ancienne part à la corbeille (30 jours). « reserve » reste possible via l'API."""
     user = current_user(request)
@@ -1933,6 +1936,8 @@ def add_clip(request: Request, file: UploadFile = File(...), day: str = Form(...
             item["cadrage"] = c
         if fit in FILM_FITS:
             item["adaptation"] = fit
+        if motion in ("zoom", "defilement", "aucune"):
+            item["mouvement"] = motion
         data["reserve"].append(item)
         if chosen:
             swap_in(user, data, item)
@@ -2351,6 +2356,42 @@ def sync(request: Request, since: str = ""):
     return {"server_time": now, "api": API_VERSION, "clips": clips, "days": full, "deleted": deleted,
             "settings": {"clip_duration": s["clip_duration"], "reminders": reminders_of(s)},
             "streak": streaks(user)}
+
+
+# --- appli mobile : réglages, projets et personnalisation du téléphone (sauvegarde / restauration)
+MOBILE_STATE_MAX = 2 * 1024 * 1024
+
+
+@app.get("/api/mobile/state")
+def get_mobile_state(request: Request):
+    user = current_user(request)
+    f = jpath(user, "appli-mobile.json")
+    if not f.exists():
+        return {}
+    try:
+        return json.loads(f.read_text())
+    except ValueError:
+        return {}
+
+
+@app.put("/api/mobile/state")
+async def put_mobile_state(request: Request):
+    user = current_user(request)
+    raw = await request.body()
+    if len(raw) > MOBILE_STATE_MAX:
+        raise HTTPException(413, "Trop gros")
+    try:
+        data = json.loads(raw)
+        if not isinstance(data, dict):
+            raise ValueError
+    except ValueError:
+        raise HTTPException(400, "JSON invalide")
+    ensure_journal(user)
+    f = jpath(user, "appli-mobile.json")
+    tmp = f.with_suffix(".partiel")
+    tmp.write_text(json.dumps(data, ensure_ascii=False))
+    tmp.replace(f)
+    return {"ok": True}
 
 
 # --- polices

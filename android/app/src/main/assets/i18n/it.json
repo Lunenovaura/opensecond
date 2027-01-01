@@ -380,5 +380,6 @@
  "OpenSecond récupère ce qui manque sur ce téléphone : secondes, projets, réglages et séries. Rien n'est effacé, ni ici ni dans la sauvegarde. Ça peut prendre quelques minutes.": "OpenSecond recupera ciò che manca su questo telefono: secondi, progetti, impostazioni e serie. Non viene cancellato nulla, né qui né nel backup. Può richiedere qualche minuto.",
  "Restaurer": "Ripristina",
  "Pour restaurer une sauvegarde, connecte d'abord Google Drive, ton serveur ou ton NAS : le bouton « Restaurer » apparaîtra ici.": "Per ripristinare un backup, collega prima Google Drive, il tuo server o il tuo NAS: qui apparirà il pulsante « Ripristina ».",
- "NAS non configuré": "NAS non configurato"
+ "NAS non configuré": "NAS non configurato",
+ "Une sauvegarde de tes réglages et projets existe déjà : touche « Restaurer » pour la récupérer sur ce téléphone.": "Esiste già un backup delle tue impostazioni e dei tuoi progetti: tocca « Ripristina » per recuperarlo su questo telefono."
 }

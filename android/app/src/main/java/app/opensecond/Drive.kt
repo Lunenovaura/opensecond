@@ -236,7 +236,13 @@ object Drive {
             .map { it to it.relativeTo(journal.root).invariantSeparatorsPath }
             .filter { (_, rel) -> !rel.startsWith(".cache") && !rel.startsWith("corbeille") && !rel.endsWith(".partiel") && rel != ".nomedia" }
             .toList()
+        var stateSkipped = false
+        if (!Restore.stateReady(c)) {
+            // ce téléphone a déjà sauvegardé ici : c'est lui la référence
+            if (idx.all.keys.any { it.startsWith("f:") } || findFile(c, "reglages.json", root) == null) Restore.setStateReady(c) else stateSkipped = true
+        }
         for ((f, rel) in files) {
+            if (stateSkipped && Restore.isStateFile(rel)) continue
             val stamp = "${f.length()}:${f.lastModified()}"
             val known = idx.getString("f:$rel", null)
             if (known?.substringAfter('|') == stamp) continue
@@ -244,7 +250,8 @@ object Drive {
                 var parent = root
                 rel.substringBeforeLast('/', "").split("/").filter { it.isNotEmpty() }.forEach { parent = folder(c, it, parent) }
                 val mime = when (f.extension.lowercase()) { "mp4" -> "video/mp4"; "jpg" -> "image/jpeg"; "json" -> "application/json"; else -> "application/octet-stream" }
-                val id = upload(c, f.name, parent, known?.substringBefore('|'), f.length(), mime) { f.inputStream() }
+                val existing = known?.substringBefore('|') ?: findFile(c, f.name, parent)   // pas de doublon sur le Drive
+                val id = upload(c, f.name, parent, existing, f.length(), mime) { f.inputStream() }
                 idx.edit().putString("f:$rel", "$id|$stamp").apply()
                 if (rel.endsWith(".mp4") || rel.endsWith(".jpg")) sent++
             } catch (e: Exception) {
@@ -268,6 +275,12 @@ object Drive {
                 }.onFailure { errors += tr("vidéo entière du {1} : {2}", date, it.message) }
             }
         }
-        SyncReport(sent = sent, errors = errors)
+        SyncReport(sent = sent, errors = errors + if (stateSkipped) listOf(tr(Restore.HINT)) else emptyList())
+    }
+
+    private fun findFile(c: Context, name: String, parent: String): String? {
+        val q = Uri.encode("name = '${name.replace("'", "\\'")}' and '$parent' in parents and trashed = false")
+        return JSONObject(text(api(c, "https://www.googleapis.com/drive/v3/files?fields=files(id)&q=$q").get().build()))
+            .optJSONArray("files")?.optJSONObject(0)?.optString("id")?.takeIf { it.isNotEmpty() }
     }
 }

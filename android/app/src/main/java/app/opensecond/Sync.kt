@@ -140,6 +140,7 @@ object Sync {
             .addFormDataPart("forward", e.forward.toString())
         e.crop?.let { form.addFormDataPart("crop", JSONObject().put("x", it.x.toDouble()).put("y", it.y.toDouble()).put("zoom", it.zoom.toDouble()).toString()) }
         e.fit?.let { form.addFormDataPart("fit", it) }
+        if (e.type == "photo") form.addFormDataPart("motion", e.motion)
         val mime = (if (e.type == "photo") "image/jpeg" else "video/mp4").toMediaType()
         form.addFormDataPart("file", e.file.name, e.file.asRequestBody(mime))
         val r = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/clips", "POST", auth(cfg), form.build())))
@@ -158,6 +159,7 @@ object Sync {
         val crop = ch.optJSONObject("crop")?.let { Crop(it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat(), it.optDouble("zoom", 1.0).toFloat()) }
         journal.save(date, tmp, if (isPhoto) "photo" else "video", ch.optDouble("duration", 1.0), 0.0, day.optString("caption"),
             ch.optBoolean("forward"), 0, ch.optString("fit").takeIf { it.isNotEmpty() && it != "null" }, crop, "",
+            motion = ch.optString("motion").takeIf { it in listOf("zoom", "defilement", "aucune") } ?: "zoom",
             clientId = ch.optString("client_id").takeIf { it.isNotEmpty() }, serverSha = ch.optString("sha256"))
     }
 
@@ -204,7 +206,31 @@ object Sync {
             if (date in localDays || (only.isNotEmpty() && date !in only)) continue
             try { download(context, cfg, journal, d); received++ } catch (x: Exception) { errors += "$date : ${x.message}" }
         }
+        // réglages, projets et personnalisation du téléphone (pour les retrouver sur un nouveau téléphone)
+        if (resolve == null && !Restore.stateReady(context) &&
+            localDays.any { journal.chosenJson(it)?.optString("sha256_serveur")?.isNotEmpty() == true }) Restore.setStateReady(context)
+        if (resolve == null && !Restore.stateReady(context)) runCatching {
+            val o = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/mobile/state", "GET", auth(cfg))))
+            if (o.has("reglages") || o.has("projets")) errors += tr(Restore.HINT) else Restore.setStateReady(context)
+        }
+        if (resolve == null && Restore.stateReady(context)) runCatching {
+            val root = journal.root
+            val state = JSONObject().put("app", "opensecond").put("version", 1)
+            File(root, "reglages.json").takeIf { it.exists() }?.let { state.put("reglages", JSONObject(it.readText())) }
+            File(root, "projets.json").takeIf { it.exists() }?.let { state.put("projets", org.json.JSONArray(it.readText())) }
+            Http.text(Http.call("${cfg.serverUrl}/api/mobile/state", "PUT", auth(cfg), state.toString().toRequestBody("application/json".toMediaType())))
+        }.onFailure { if (!(it is HttpError && it.code == 404)) errors += "réglages : ${it.message}" }
         SyncReport(sent, received, conflicts, errors)
+    }
+
+    /** Restauration depuis le serveur : réglages et projets d'abord, puis les secondes absentes. */
+    suspend fun restoreServer(context: Context, journal: Journal, cfg: BackupConfig): SyncReport = withContext(Dispatchers.IO) {
+        runCatching {
+            val o = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/mobile/state", "GET", auth(cfg))))
+            o.optJSONObject("reglages")?.let { File(journal.root, "reglages.json").writeText(it.toString(2)) }
+            o.optJSONArray("projets")?.let { File(journal.root, "projets.json").writeText(it.toString(2)) }
+        }
+        syncServer(context, journal, cfg)
     }
 
     // ------------------------------------------------------------------ NAS en WebDAV
@@ -238,7 +264,13 @@ object Sync {
             .map { it to it.relativeTo(journal.root).invariantSeparatorsPath }
             .filter { (_, rel) -> !rel.startsWith(".cache") && !rel.startsWith("corbeille") && !rel.endsWith(".partiel") && rel != ".nomedia" }
             .toList()
+        var stateSkipped = false
+        if (!Restore.stateReady(context)) {
+            val code = if (index.all.isNotEmpty()) 404 else Http.call("$base/reglages.json", "HEAD", davAuth(cfg)).use { it.code }
+            if (code == 404) Restore.setStateReady(context) else stateSkipped = true
+        }
         for ((f, rel) in files) {
+            if (stateSkipped && Restore.isStateFile(rel)) continue
             val stamp = "${f.length()}:${f.lastModified()}:$base"
             if (index.getString(rel, null) == stamp) continue
             try {
@@ -258,6 +290,7 @@ object Sync {
                 if (x is HttpError && (x.code == 401 || x.code == 403)) break
             }
         }
+        if (stateSkipped) errors += tr(Restore.HINT)
         // vidéos entières (option commune), rangées dans « Vidéos entières »
         if (Drive.fullVideos(context)) {
             val dir = "$base/${enc("Vidéos entières")}"
