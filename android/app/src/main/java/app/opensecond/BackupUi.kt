@@ -46,10 +46,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import com.google.zxing.BarcodeFormat
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.DecodeHintType
+import com.google.zxing.MultiFormatReader
 import com.google.zxing.PlanarYUVLuminanceSource
 import com.google.zxing.common.HybridBinarizer
-import com.google.zxing.qrcode.QRCodeReader
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import java.util.concurrent.Executors
@@ -194,13 +198,15 @@ private fun PairDialog(onDismiss: () -> Unit, onPaired: (BackupConfig) -> Unit) 
                 Text("Sur l'ordinateur, dans l'appli web OpenSecond : Réglages → Téléphones connectés → Connecter un téléphone. Puis scanne le QR code.",
                     style = MaterialTheme.typography.bodySmall)
                 if (scanning) {
+                    Text("Vise le QR code affiché sur l'ordinateur, à 20-30 cm.", style = MaterialTheme.typography.bodySmall)
                     QrScanner(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(12.dp))) { text ->
                         val parsed = Sync.parseQr(text)
                         if (parsed != null && !busy) { scanning = false; server = parsed.first; code = parsed.second; go(parsed.first, parsed.second) }
+                        else if (parsed == null) error = "Ce QR code n'est pas celui d'OpenSecond"
                     }
                 } else Button(onClick = { scanning = true }, modifier = Modifier.fillMaxWidth()) { Text("📷 Scanner le QR code") }
                 Text("Ou à la main :", style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(server, { server = it.trim() }, label = { Text("Adresse (ex. 192.168.8.10:8095)") }, singleLine = true,
+                OutlinedTextField(server, { server = it.trim() }, label = { Text("Adresse (ex. 192.168.1.20:8095)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
                 OutlinedTextField(code, { code = it.trim() }, label = { Text("Code affiché sous le QR code") }, singleLine = true)
                 if (busy) CircularProgressIndicator()
@@ -227,7 +233,7 @@ private fun DavDialog(cfg: BackupConfig, onDismiss: () -> Unit, onRemove: () -> 
         title = { Text("Mon NAS (WebDAV)") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Synology : installe le paquet « WebDAV Server », puis indique l'adresse du dossier, par ex. http://192.168.8.20:5005/home/OpenSecond (il est créé s'il n'existe pas).",
+                Text("Synology : installe le paquet « WebDAV Server », puis indique l'adresse du dossier, par ex. http://192.168.1.30:5005/home/OpenSecond (il est créé s'il n'existe pas).",
                     style = MaterialTheme.typography.bodySmall)
                 OutlinedTextField(url, { url = it.trim() }, label = { Text("Adresse du dossier") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
@@ -263,7 +269,8 @@ fun QrScanner(modifier: Modifier, onText: (String) -> Unit) {
     var ok by remember { mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok = it }
     LaunchedEffect(Unit) { if (!ok) ask.launch(Manifest.permission.CAMERA) }
-    val view = remember { PreviewView(context) }
+    // COMPATIBLE : l'aperçu s'affiche bien dans une fenêtre de dialogue
+    val view = remember { PreviewView(context).apply { implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     val executor = remember { Executors.newSingleThreadExecutor() }
     DisposableEffect(Unit) { onDispose { runCatching { ProcessCameraProvider.getInstance(context).get().unbindAll() }; executor.shutdown() } }
     LaunchedEffect(ok) {
@@ -271,17 +278,25 @@ fun QrScanner(modifier: Modifier, onText: (String) -> Unit) {
         val f = ProcessCameraProvider.getInstance(context)
         val provider = suspendCancellableCoroutine { c -> f.addListener({ c.resume(f.get()) }, ContextCompat.getMainExecutor(context)) }
         val preview = Preview.Builder().build().also { it.setSurfaceProvider(view.surfaceProvider) }
-        val reader = QRCodeReader()
-        val analysis = ImageAnalysis.Builder().setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
+        val reader = MultiFormatReader().apply {
+            setHints(mapOf(DecodeHintType.POSSIBLE_FORMATS to listOf(BarcodeFormat.QR_CODE), DecodeHintType.TRY_HARDER to true))
+        }
+        // image assez grande pour lire un QR code dense, même à une certaine distance
+        val analysis = ImageAnalysis.Builder()
+            .setResolutionSelector(ResolutionSelector.Builder().setResolutionStrategy(
+                ResolutionStrategy(android.util.Size(1280, 720), ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER)).build())
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST).build()
         analysis.setAnalyzer(executor) { img ->
-            runCatching {
+            try {
                 val plane = img.planes[0]
                 val buf = plane.buffer; val bytes = ByteArray(buf.remaining()); buf.get(bytes)
                 val src = PlanarYUVLuminanceSource(bytes, plane.rowStride, img.height, 0, 0, img.width, img.height, false)
-                val text = reader.decode(BinaryBitmap(HybridBinarizer(src))).text
-                ContextCompat.getMainExecutor(context).execute { onText(text) }
-            }
-            img.close()
+                val text = runCatching { reader.decodeWithState(BinaryBitmap(HybridBinarizer(src))).text }
+                    .recoverCatching { reader.decodeWithState(BinaryBitmap(HybridBinarizer(src.invert()))).text }   // QR clair sur fond sombre
+                    .getOrNull()
+                reader.reset()
+                if (text != null) ContextCompat.getMainExecutor(context).execute { onText(text) }
+            } finally { img.close() }
         }
         runCatching { provider.unbindAll(); provider.bindToLifecycle(owner, CameraSelector.DEFAULT_BACK_CAMERA, preview, analysis) }
     }

@@ -1511,8 +1511,8 @@ def _hash_token(t: str) -> str:
     return hashlib.sha256(t.encode()).hexdigest()
 
 
-def new_token(kind: str, created_by: str, days: int, role: str = "user", username: str = "", note: str = "") -> str:
-    t = secrets.token_urlsafe(24)
+def new_token(kind: str, created_by: str, days: int, role: str = "user", username: str = "", note: str = "", value: str = "") -> str:
+    t = value or secrets.token_urlsafe(24)
     with db() as con:
         con.execute("INSERT INTO tokens (token_hash, kind, role, username, created_by, created, expires, note) "
                     "VALUES (?,?,?,?,?,?,?,?)",
@@ -2268,7 +2268,10 @@ def server_url(request: Request) -> str:
 @app.post("/api/devices/pair")
 def pair_device(request: Request):
     user = current_user(request)
-    code = new_token("pair", user, 1, username=user)
+    # code court, facile à recopier (sans 0/O ni 1/I) : valable 10 minutes, une seule fois, essais limités
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+    short = "".join(secrets.choice(alphabet) for _ in range(8))
+    code = new_token("pair", user, 1, username=user, value=f"{short[:4]}-{short[4:]}")
     with db() as con:  # validité réduite à 10 minutes
         con.execute("UPDATE tokens SET expires=? WHERE token_hash=?", (int(time.time()) + 600, _hash_token(code)))
     payload = json.dumps({"app": "une-seconde", "server": server_url(request), "code": code}, separators=(",", ":"))
@@ -2287,7 +2290,11 @@ async def claim_device(request: Request):
     if login_blocked(ip, "__token__"):
         raise HTTPException(429, "Trop de tentatives. Réessaie dans 15 minutes.")
     body = await read_json(request)
-    row = take_token(body.get("code", ""), "pair")
+    raw = str(body.get("code", "")).strip()
+    if len(raw.replace("-", "").replace(" ", "")) == 8:  # code court : majuscules, tiret remis à sa place
+        c = raw.replace("-", "").replace(" ", "").upper()
+        raw = f"{c[:4]}-{c[4:]}"
+    row = take_token(raw, "pair")
     if not row:
         login_failed(ip, "__token__")
         raise HTTPException(404, "Code invalide ou expiré : génère un nouveau QR code")
