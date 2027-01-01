@@ -46,8 +46,9 @@ object Drive {
     private fun p(c: Context) = c.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     fun redirectUri(c: Context) = "${c.packageName}:/oauth2redirect"
     fun connected(c: Context) = !p(c).getString("refresh", null).isNullOrEmpty()
-    fun fullVideos(c: Context) = p(c).getBoolean("videos_entieres", false)
-    fun setFullVideos(c: Context, on: Boolean) { p(c).edit().putBoolean("videos_entieres", on).apply(); version++ }
+    /** Réglage commun à toutes les sauvegardes (Drive, NAS) : envoyer aussi les vidéos entières. */
+    fun fullVideos(c: Context) = c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).getBoolean("videos_entieres", false)
+    fun setFullVideos(c: Context, on: Boolean) { c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).edit().putBoolean("videos_entieres", on).apply(); version++ }
 
     fun disconnect(c: Context) {
         val token = p(c).getString("refresh", null)
@@ -178,11 +179,7 @@ object Drive {
         val root = folder(c, "OpenSecond", null)
         var sent = 0; val errors = mutableListOf<String>()
         // Vidéos entières à retirer : jours qui n'appartiennent qu'à des projets terminés réglés sur « seulement les secondes »
-        val projects = Projects.load(c)
-        fun excluded(date: java.time.LocalDate): Boolean {
-            val inside = projects.filter { !date.isBefore(it.start) && !date.isAfter(it.end) }
-            return inside.isNotEmpty() && inside.all { !it.keepInCloud && it.end.isBefore(java.time.LocalDate.now()) }
-        }
+        fun excluded(date: java.time.LocalDate) = Projects.onlySeconds(c, date)
         fun dateOf(rel: String) = runCatching { java.time.LocalDate.parse(rel.substringAfterLast('/').substringBefore('.')) }.getOrNull()
         fun remove(key: String) {
             val id = idx.getString(key, null)?.substringBefore('|') ?: return

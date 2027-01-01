@@ -100,14 +100,6 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     Drive.lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
         color = if (it.startsWith("⚠️")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
     if (driveOn) {
-        Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
-            Text("Seulement mes secondes", fontWeight = FontWeight.SemiBold)
-            Text("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…).", style = MaterialTheme.typography.bodySmall)
-        }
-        Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
-            Text("Aussi les vidéos entières", fontWeight = FontWeight.SemiBold)
-            Text("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone.", style = MaterialTheme.typography.bodySmall)
-        }
         TextButton(onClick = { Drive.disconnect(context) }) { Text("Déconnecter Google Drive") }
     }
 
@@ -144,6 +136,18 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     }
 
     if (cfg.serverOn || cfg.davOn || driveOn) {
+        Text("Que sauvegarder ?", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
+            Text("Seulement mes secondes", fontWeight = FontWeight.SemiBold)
+            Text("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…).", style = MaterialTheme.typography.bodySmall)
+        }
+        Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
+            Text("Aussi les vidéos entières", fontWeight = FontWeight.SemiBold)
+            Text("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone. Pour les projets terminés, tu peux ensuite ne garder que les secondes (Mes projets).",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        if (driveFull && cfg.serverOn) Text("Le serveur Docker reçoit pour l'instant les secondes seulement ; les vidéos entières vont sur Google Drive et le NAS.",
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ToggleRow("Seulement en Wi-Fi", "Pour les sauvegardes automatiques.", cfg.wifiOnly) { save(cfg.copy(wifiOnly = it)) }
         Button(onClick = { run { Sync.runAll(context, journal, auto = false) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("  Sauvegarde en cours…") } else Text("Sauvegarder maintenant")

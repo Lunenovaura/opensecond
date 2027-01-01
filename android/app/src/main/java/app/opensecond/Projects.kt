@@ -139,6 +139,12 @@ object Projects {
         return Project("p-${System.currentTimeMillis()}", name, ns, ne, p.color, p.film)
     }
 
+    /** Vrai si ce jour n'appartient qu'à des projets terminés réglés sur « ne garder que les secondes » en ligne. */
+    fun onlySeconds(c: Context, date: LocalDate): Boolean {
+        val inside = load(c).filter { !date.isBefore(it.start) && !date.isAfter(it.end) }
+        return inside.isNotEmpty() && inside.all { !it.keepInCloud && it.end.isBefore(LocalDate.now()) }
+    }
+
     /** Supprime un projet (jamais le dernier). Les secondes ne sont pas touchées. */
     fun delete(c: Context, p: Project) {
         val list = load(c)
@@ -247,14 +253,14 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                         Text("${p.start.format(dfmt)} → ${p.end.format(dfmt)} · ${pr.done} / ${pr.total} jours",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LinearProgressIndicator(progress = { pr.fraction }, color = p.accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                        if (p.end.isBefore(now) && Drive.connected(context) && Drive.fullVideos(context)) {
+                        if (p.end.isBefore(now) && Drive.fullVideos(context) && (Drive.connected(context) || BackupConfig.load(context).let { it.davOn || it.serverOn })) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 androidx.compose.material3.Checkbox(!p.keepInCloud, { on -> Projects.upsert(context, p.copy(keepInCloud = !on)) },
                                     colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = p.accent))
-                                Text("Ne garder que les secondes sur mon Google Drive", style = MaterialTheme.typography.bodySmall)
+                                Text("Ne garder que les secondes dans mes sauvegardes", style = MaterialTheme.typography.bodySmall)
                             }
-                            Text(if (!p.keepInCloud) "Les vidéos entières de ce projet sont retirées du Drive : ses secondes y restent, et prennent beaucoup moins de place."
-                                else "Secondes et vidéos entières sont gardées sur ton Drive.",
+                            Text(if (!p.keepInCloud) "Les vidéos entières de ce projet sont retirées de tes sauvegardes (Google Drive, NAS) : ses secondes y restent, et prennent beaucoup moins de place."
+                                else "Secondes et vidéos entières sont gardées dans tes sauvegardes.",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (shots.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

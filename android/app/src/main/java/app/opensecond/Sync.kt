@@ -257,6 +257,38 @@ object Sync {
                 if (x is HttpError && (x.code == 401 || x.code == 403)) break
             }
         }
+        // vidéos entières (option commune), rangées dans « Vidéos entières »
+        if (Drive.fullVideos(context)) {
+            val dir = "$base/${enc("Vidéos entières")}"
+            runCatching { Http.call("$dir/", "MKCOL", davAuth(cfg)).close() }
+            for (date in journal.allDays().sorted()) {
+                val key = "o:$date"
+                if (Projects.onlySeconds(context, date)) {
+                    index.getString(key, null)?.let { name ->
+                        runCatching { Http.call("$dir/${enc(name)}", "DELETE", davAuth(cfg)).close() }
+                        index.edit().remove(key).apply()
+                    }
+                    continue
+                }
+                val src = journal.load(date)?.source?.takeIf { it.isNotEmpty() } ?: continue
+                if (index.getString("$key:src", null) == src) continue
+                runCatching {
+                    val uri = android.net.Uri.parse(src)
+                    val size = context.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: return@runCatching
+                    val mime = context.contentResolver.getType(uri) ?: "video/mp4"
+                    val name = "$date." + if (mime.startsWith("image/")) "jpg" else "mp4"
+                    val body = object : RequestBody() {
+                        override fun contentType() = mime.toMediaType()
+                        override fun contentLength() = size
+                        override fun writeTo(sink: okio.BufferedSink) {
+                            (context.contentResolver.openInputStream(uri) ?: error("vidéo illisible")).use { sink.writeAll(okio.Okio.source(it)) }
+                        }
+                    }
+                    Http.text(Http.call("$dir/${enc(name)}", "PUT", davAuth(cfg), body))
+                    index.edit().putString(key, name).putString("$key:src", src).apply(); sent++
+                }.onFailure { errors += "vidéo entière du $date : ${it.message}" }
+            }
+        }
         SyncReport(sent = sent, errors = errors)
     }
 
