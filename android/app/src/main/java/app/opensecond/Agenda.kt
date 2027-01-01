@@ -40,6 +40,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.PhotoCamera
 import androidx.compose.material.icons.filled.PhotoLibrary
@@ -104,6 +105,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     val current = remember { YearMonth.from(today) }
     var sheetDay by remember { mutableStateOf<LocalDate?>(null) }
     var viewing by remember { mutableStateOf<DayEntry?>(null) }
+    var deleting by remember { mutableStateOf<DayEntry?>(null) }
     var galleryOk by remember { mutableStateOf(Gallery.allowed(context)) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -202,7 +204,14 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     viewing?.let { e ->
         AlertDialog(
             onDismissRequest = { viewing = null },
-            title = { Text(dayLabel(e.date).replaceFirstChar { it.titlecase(FR) }) },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(dayLabel(e.date).replaceFirstChar { it.titlecase(FR) }, Modifier.weight(1f))
+                    IconButton(onClick = { viewing = null; deleting = e }) {
+                        Icon(Icons.Filled.Delete, tr("Supprimer"), tint = MaterialTheme.colorScheme.error)
+                    }
+                }
+            },
             text = {
                 Column {
                     val frame = Modifier.fillMaxWidth().aspectRatio(prefs.aspectRatio).clip(RoundedCornerShape(10.dp))
@@ -218,6 +227,25 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                     TextButton(onClick = { viewing = null }) { Text(tr("Fermer")) }
                 }
             },
+        )
+    }
+    deleting?.let { e ->
+        AlertDialog(
+            onDismissRequest = { deleting = null },
+            title = { Text(tr("Supprimer la seconde du {1} ?", dayLabel(e.date))) },
+            text = { Text(tr("Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.")) },
+            confirmButton = {
+                TextButton(onClick = {
+                    deleting = null
+                    scope.launch {
+                        withContext(Dispatchers.IO) { journal.deleteDay(e.date) }
+                        runCatching { Widgets.refresh(context) }
+                        Pending.done++   // l'agenda se recharge
+                        message = tr("Seconde supprimée")
+                    }
+                }) { Text(tr("Supprimer"), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = { TextButton(onClick = { deleting = null }) { Text(tr("Annuler")) } },
         )
     }
     projectSheet?.let { mode -> ProjectSheet(journal, refresh, onDismiss = { projectSheet = null }, startWith = mode.ifEmpty { null }) }

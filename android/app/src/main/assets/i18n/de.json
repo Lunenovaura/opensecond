@@ -416,5 +416,8 @@
  "Google Drive (connexion juste après)": "Google Drive (Anmeldung direkt danach)",
  "mon serveur (à relier dans Réglages)": "mein Server (in den Einstellungen verbinden)",
  "Impossible d'écrire la fiche du jour dans {1}": "Der Tageseintrag konnte nicht in {1} gespeichert werden",
- "La seconde du {1} n'a pas pu être préparée : {2}": "Die Sekunde vom {1} konnte nicht vorbereitet werden: {2}"
+ "La seconde du {1} n'a pas pu être préparée : {2}": "Die Sekunde vom {1} konnte nicht vorbereitet werden: {2}",
+ "Supprimer la seconde du {1} ?": "Die Sekunde vom {1} löschen?",
+ "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "Sie landet im Papierkorb der App (30 Tage aufbewahrt) und wird auch aus deiner Sicherung entfernt. Dein Originalvideo in der Galerie bleibt unberührt.",
+ "Seconde supprimée": "Sekunde gelöscht"
 }

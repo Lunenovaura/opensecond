@@ -416,5 +416,8 @@
  "Google Drive (connexion juste après)": "Google Drive (accesso subito dopo)",
  "mon serveur (à relier dans Réglages)": "il mio server (collegalo nelle Impostazioni)",
  "Impossible d'écrire la fiche du jour dans {1}": "Impossibile scrivere la scheda del giorno in {1}",
- "La seconde du {1} n'a pas pu être préparée : {2}": "Impossibile preparare il secondo del {1}: {2}"
+ "La seconde du {1} n'a pas pu être préparée : {2}": "Impossibile preparare il secondo del {1}: {2}",
+ "Supprimer la seconde du {1} ?": "Eliminare il secondo del {1}?",
+ "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "Finisce nel cestino dell'app (conservato 30 giorni) e verrà tolto anche dal tuo backup. Il video originale nella galleria non viene toccato.",
+ "Seconde supprimée": "Secondo eliminato"
 }

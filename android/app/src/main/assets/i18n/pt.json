@@ -416,5 +416,8 @@
  "Google Drive (connexion juste après)": "Google Drive (ligação logo a seguir)",
  "mon serveur (à relier dans Réglages)": "o meu servidor (liga-o nas Definições)",
  "Impossible d'écrire la fiche du jour dans {1}": "Não foi possível escrever a ficha do dia em {1}",
- "La seconde du {1} n'a pas pu être préparée : {2}": "Não foi possível preparar o segundo de {1}: {2}"
+ "La seconde du {1} n'a pas pu être préparée : {2}": "Não foi possível preparar o segundo de {1}: {2}",
+ "Supprimer la seconde du {1} ?": "Apagar o segundo de {1}?",
+ "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "Vai para o lixo da app (guardado 30 dias) e também será retirado da tua cópia de segurança. O teu vídeo original na galeria não é tocado.",
+ "Seconde supprimée": "Segundo apagado"
 }

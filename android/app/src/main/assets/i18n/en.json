@@ -416,5 +416,8 @@
  "Google Drive (connexion juste après)": "Google Drive (sign-in right after)",
  "mon serveur (à relier dans Réglages)": "my server (connect it in Settings)",
  "Impossible d'écrire la fiche du jour dans {1}": "Couldn't write the day's record in {1}",
- "La seconde du {1} n'a pas pu être préparée : {2}": "The second for {1} couldn't be prepared: {2}"
+ "La seconde du {1} n'a pas pu être préparée : {2}": "The second for {1} couldn't be prepared: {2}",
+ "Supprimer la seconde du {1} ?": "Delete the second for {1}?",
+ "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "It goes to the app's bin (kept for 30 days) and will also be removed from your backup. Your original video in the gallery isn't touched.",
+ "Seconde supprimée": "Second deleted"
 }

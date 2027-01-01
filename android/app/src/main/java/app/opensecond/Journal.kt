@@ -189,6 +189,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         if (fit != null || crop != null) item.put("adaptation", if (crop != null) "recadrer" else fit)
         val day = (old ?: JSONObject().put("jour", date.toString()).put("reserve", org.json.JSONArray()))
             .put("choisi", item)
+            .also { it.remove("supprime") }
             .put("legende", caption.trim().take(120))
             .put("modifie", now())
             .put("appareil", device)
@@ -197,6 +198,35 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         tmp.writeText(day.toString(2))
         if (!tmp.renameTo(json)) { json.delete(); if (!tmp.renameTo(json)) { tmp.delete(); error(tr("Impossible d'écrire la fiche du jour dans {1}", root.path)) } }
         File(cacheDir(), "$date.jpg").delete()
+    }
+
+    /**
+     * Supprime la seconde d'un jour : le fichier part dans la corbeille (30 jours) et la fiche
+     * garde la trace de la suppression (« supprime »), pour que les sauvegardes l'effacent aussi
+     * au lieu de la remettre sur le téléphone.
+     */
+    fun deleteDay(date: LocalDate) {
+        val json = dayJson(date)
+        val o = runCatching { JSONObject(json.readText()) }.getOrNull() ?: return
+        o.optJSONObject("choisi")?.optString("fichier")?.takeIf { it.isNotEmpty() }?.let { toTrash(it) }
+        o.remove("choisi"); o.put("supprime", now()).put("modifie", now()).put("appareil", device)
+        val tmp = File(json.parentFile, json.name + ".partiel")
+        tmp.writeText(o.toString(2))
+        if (!tmp.renameTo(json)) { json.delete(); tmp.renameTo(json) }
+        File(cacheDir(), "$date.jpg").delete()
+    }
+
+    /** Jours supprimés à la main (avec la date de suppression), pour les retirer aussi des sauvegardes. */
+    fun deletedDays(): Map<LocalDate, String> {
+        val out = mutableMapOf<LocalDate, String>()
+        root.listFiles { f -> f.isDirectory && f.name.matches(Regex("\\d{4}")) }?.forEach { year ->
+            year.listFiles { f -> f.name.matches(Regex("\\d{4}-\\d{2}-\\d{2}\\.json")) }?.forEach { f ->
+                val o = runCatching { JSONObject(f.readText()) }.getOrNull() ?: return@forEach
+                val d = runCatching { LocalDate.parse(f.nameWithoutExtension) }.getOrNull() ?: return@forEach
+                if (o.has("supprime") && o.optJSONObject("choisi") == null) out[d] = o.optString("supprime")
+            }
+        }
+        return out
     }
 
     /** La fiche de la seconde choisie d'un jour (pour la synchronisation). */

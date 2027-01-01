@@ -235,6 +235,12 @@ object Drive {
             val d = runCatching { java.time.LocalDate.parse(k.removePrefix("oid:")) }.getOrNull()
             if (d != null && excluded(d)) { remove(k); idx.edit().remove("o:$d").apply() }
         }
+        // jours supprimés sur le téléphone : leur vidéo ou photo est effacée du Drive
+        val deleted = journal.deletedDays().keys
+        idx.all.keys.filter { it.startsWith("f:") }.forEach { k ->
+            val rel = k.removePrefix("f:"); val d = dateOf(rel) ?: return@forEach
+            if (d in deleted && (rel.endsWith(".mp4") || rel.endsWith(".jpg")) && !java.io.File(journal.root, rel).exists()) remove(k)
+        }
         // projets terminés réglés sur « retirer » : leurs jours sont effacés du Drive
         idx.all.keys.filter { it.startsWith("f:") }.forEach { k ->
             val d = dateOf(k.removePrefix("f:")) ?: return@forEach

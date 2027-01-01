@@ -183,6 +183,15 @@ object Sync {
         val conflicts = mutableListOf<LocalDate>(); val errors = mutableListOf<String>()
         val localDays = journal.allDays()
         val removed = context.getSharedPreferences("sauvegarde_serveur", Context.MODE_PRIVATE)
+        // jours supprimés sur le téléphone : supprimés aussi sur le serveur (une fois par suppression)
+        val deleted = journal.deletedDays()
+        if (resolve == null) for ((date, stamp) in deleted) {
+            if (!remote.containsKey(date) || removed.getString("del:$date", null) == stamp) continue
+            runCatching {
+                Http.text(Http.call("${cfg.serverUrl}/api/clips/$date", "DELETE", auth(cfg)))
+                removed.edit().putString("del:$date", stamp).apply()
+            }.onFailure { errors += "$date : ${it.message}" }
+        }
         for (date in localDays.sorted()) {
             if (only.isNotEmpty() && date !in only) continue
             if (resolve == null && Projects.dropFromBackup(context, date)) {
@@ -211,7 +220,7 @@ object Sync {
             } catch (x: Exception) { errors += "${date} : ${x.message}" }
         }
         if (resolve == null) for ((date, d) in remote) {
-            if (date in localDays || (only.isNotEmpty() && date !in only)) continue
+            if (date in localDays || date in deleted || (only.isNotEmpty() && date !in only)) continue
             try { download(context, cfg, journal, d); received++ } catch (x: Exception) { errors += "$date : ${x.message}" }
         }
         // réglages, projets et personnalisation du téléphone (pour les retrouver sur un nouveau téléphone)
@@ -289,6 +298,15 @@ object Sync {
             if (code == 404) Restore.setStateReady(context) else stateSkipped = true
         }
         fun dateOf(rel: String) = runCatching { LocalDate.parse(rel.substringAfterLast('/').substringBefore('.')) }.getOrNull()
+        // jours supprimés sur le téléphone : leur vidéo ou photo est effacée du NAS
+        val deletedDav = journal.deletedDays().keys
+        index.all.keys.toList().forEach { rel ->
+            val d = dateOf(rel) ?: return@forEach
+            if (d in deletedDav && (rel.endsWith(".mp4") || rel.endsWith(".jpg")) && !File(journal.root, rel).exists()) {
+                runCatching { Http.call("$base/${enc(rel)}", "DELETE", davAuth(cfg)).close() }
+                index.edit().remove(rel).apply()
+            }
+        }
         for ((f, rel) in files) {
             if (stateSkipped && Restore.isStateFile(rel)) continue
             if (dateOf(rel)?.let { Projects.dropFromBackup(context, it) } == true) {
