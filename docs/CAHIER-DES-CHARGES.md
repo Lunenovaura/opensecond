@@ -207,3 +207,21 @@ Français, anglais, espagnol, portugais, allemand et italien dès le départ. To
 - Nom, logo, couleurs (attente de la proposition d'Anthony).
 - Google Drive : créer un projet Google Cloud et demander la validation (au moment de l'étape 6).
 - Suivi après publication : projet perso partagé « tel quel », ou projet suivi (à décider plus tard).
+
+## Suivi de l'appli Android
+
+- **0.1** : agenda, caméra / galerie, choix de la seconde, légende.
+- **0.2** : onglets Agenda / Film / Réglages, guide de démarrage (durée, format, sauvegarde), rappel, vidéos de la galerie prises le jour choisi, pastille « contenu dans la galerie », copie des vidéos filmées dans la galerie, export du film.
+- **0.3** :
+  - agenda en défilement vertical (mois en cours en bas, on remonte dans le temps) ;
+  - flamme animée (lueur, pulsation, balancement) comme sur la web app ;
+  - éditeur : bande d'images, cadrage au doigt (glisser / pincer), rotation, adaptation par seconde, interrupteurs lisibles ;
+  - « Modifier » un jour : rechoisir le moment depuis la vidéo d'origine (lien vers la galerie, pas de copie de la vidéo entière en local) ;
+  - film : aperçu lancé à la demande, période personnalisée, texte (date / légende, position, police importée), musique (volume, musique seule), cadrage à la main appliqué au montage ;
+  - rappels : 0 à 2 « surprise » à une heure au hasard (façon BeReal), alerte de fin de journée « ta flamme va s'éteindre », heures fixes ;
+  - import de polices ;
+  - stockage au choix : Documents/OpenSecond (visible dans l'explorateur de fichiers) ou dossier privé.
+- **À venir** : caméra intégrée cadrée au format du film, fondus et baisse de la musique, fond flouté, widgets, projets sur une période, synchronisation (serveur, WebDAV, Google Drive), traductions.
+
+### À reporter dans la web app
+- Agenda en défilement vertical des mois (comme sur Android).
