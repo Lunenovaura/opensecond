@@ -1,0 +1,48 @@
+services:
+  une-seconde:
+    build: .
+    image: une-seconde:latest
+    container_name: une-seconde
+    environment:
+      - TZ=Europe/Paris
+      # Propriétaire des fichiers créés (utile si /media ou /backups sont sur un NAS)
+      - PUID=1000
+      - PGID=1000
+      # Adresse publique de l'appli (liens d'invitation, alertes), ex. https://seconde.mondomaine.fr
+      - APP_URL=
+      # Adresse de l'appli sur le réseau de la maison (dans le QR code des téléphones), ex. http://192.168.1.20:8095
+      - LOCAL_URL=
+      # Reverse proxy / tunnel autorisé à transmettre la vraie IP des visiteurs
+      - TRUSTED_PROXIES=127.0.0.1,172.16.0.0/12
+      # Sauvegarde automatique chaque nuit (laisse BACKUP_DIR vide pour la désactiver)
+      - BACKUP_DIR=/backups
+      - BACKUP_TIME=03:30
+      - BACKUP_KEEP=14
+      # Facultatif : créer l'administrateur sans passer par l'assistant
+      # - ADMIN_USER=admin
+      # - ADMIN_PASSWORD=un-mot-de-passe-long
+    ports:
+      - 8095:8080
+    volumes:
+      # Base de données et réglages : sur le disque LOCAL du serveur (jamais sur un partage réseau)
+      - ./donnees:/data
+      # Vidéos, musiques et exports : local OU partage NAS monté sur le serveur
+      - ./medias:/media
+      # Sauvegardes : idéalement sur un AUTRE disque que /media (ex. le NAS si les vidéos sont en local)
+      - ./sauvegardes:/backups
+    read_only: true
+    tmpfs:
+      - /tmp:size=2g
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID
+      - DAC_OVERRIDE
+      - FOWNER
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    mem_limit: 4g
+    restart: unless-stopped

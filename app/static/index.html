@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1012">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>OpenSecond</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <!-- ============ Connexion / installation / invitation ============ -->
+  <section id="view-login" class="login" hidden>
+    <div class="login-card">
+      <div class="logo" role="img" aria-label="OpenSecond"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M51.745 10.038A40 40 0 0 1 68.470 14.520L61.082 28.712A24 24 0 0 0 51.047 26.023ZM71.492 16.264A40 40 0 0 1 83.736 28.508L70.241 37.105A24 24 0 0 0 62.895 29.759ZM85.480 31.530A40 40 0 0 1 89.962 48.255L73.977 48.953A24 24 0 0 0 71.288 38.918ZM89.962 51.745A40 40 0 0 1 85.480 68.470L71.288 61.082A24 24 0 0 0 73.977 51.047ZM83.736 71.492A40 40 0 0 1 71.492 83.736L62.895 70.241A24 24 0 0 0 70.241 62.895ZM68.470 85.480A40 40 0 0 1 51.745 89.962L51.047 73.977A24 24 0 0 0 61.082 71.288ZM48.255 89.962A40 40 0 0 1 31.530 85.480L38.918 71.288A24 24 0 0 0 48.953 73.977ZM28.508 83.736A40 40 0 0 1 16.264 71.492L29.759 62.895A24 24 0 0 0 37.105 70.241Z" fill="currentColor"/><path d="M14.520 68.470A40 40 0 0 1 10.038 51.745L26.023 51.047A24 24 0 0 0 28.712 61.082ZM10.038 48.255A40 40 0 0 1 14.520 31.530L28.712 38.918A24 24 0 0 0 26.023 48.953ZM16.264 28.508A40 40 0 0 1 28.508 16.264L37.105 29.759A24 24 0 0 0 29.759 37.105ZM31.530 14.520A40 40 0 0 1 48.255 10.038L48.953 26.023A24 24 0 0 0 38.918 28.712Z" fill="currentColor" fill-opacity="0.32"/><path d="M47.638 58.5V43.956H47.205999999999996L44.949999999999996 49.284H41.733999999999995L45.166 41.7H50.709999999999994V58.5ZM55.833999999999996 58.71Q54.379 58.71 53.449 58.08Q52.519 57.45 52.324 56.28L54.06399999999999 55.83Q54.169 56.355 54.4165 56.655Q54.663999999999994 56.955 55.031499999999994 57.082499999999996Q55.398999999999994 57.21 55.833999999999996 57.21Q56.49399999999999 57.21 56.809 56.9775Q57.123999999999995 56.745 57.123999999999995 56.4Q57.123999999999995 56.055 56.824 55.8675Q56.523999999999994 55.68 55.864 55.56L55.443999999999996 55.485Q54.663999999999994 55.335 54.01899999999999 55.072500000000005Q53.373999999999995 54.81 52.983999999999995 54.345Q52.593999999999994 53.88 52.593999999999994 53.145Q52.593999999999994 52.035 53.403999999999996 51.442499999999995Q54.214 50.85 55.53399999999999 50.85Q56.778999999999996 50.85 57.604 51.405Q58.428999999999995 51.96 58.684 52.86L56.928999999999995 53.4Q56.809 52.83 56.4415 52.59Q56.074 52.35 55.53399999999999 52.35Q54.99399999999999 52.35 54.70899999999999 52.5375Q54.42399999999999 52.725 54.42399999999999 53.055Q54.42399999999999 53.415 54.72399999999999 53.5875Q55.023999999999994 53.76 55.53399999999999 53.85L55.95399999999999 53.925Q56.794 54.075 57.476499999999994 54.322500000000005Q58.15899999999999 54.57 58.55649999999999 55.0275Q58.95399999999999 55.485 58.95399999999999 56.265Q58.95399999999999 57.435 58.1065 58.072500000000005Q57.25899999999999 58.71 55.833999999999996 58.71Z" fill="currentColor"/></svg></div>
+      <h1 id="auth-title">OpenSecond</h1>
+      <p class="hint" id="auth-intro"></p>
+
+      <form id="login-form" class="auth-form" data-mode="login">
+        <input name="username" placeholder="Identifiant" autocomplete="username" autocapitalize="none" required>
+        <input name="password" type="password" placeholder="Mot de passe" autocomplete="current-password" required>
+        <button class="btn primary" type="submit">Se connecter</button>
+      </form>
+
+      <form id="setup-form" class="auth-form" data-mode="setup" hidden>
+        <input name="code" placeholder="Code d'installation (ex. 4F2A-91C0-7BD3)" autocapitalize="characters" autocomplete="off" required>
+        <input name="username" placeholder="Identifiant administrateur" autocomplete="username" autocapitalize="none" required>
+        <input name="password" type="password" placeholder="Mot de passe (10 caractères min.)" autocomplete="new-password" minlength="10" required>
+        <input name="password2" type="password" placeholder="Confirme le mot de passe" autocomplete="new-password" minlength="10" required>
+        <button class="btn primary" type="submit">Créer le compte administrateur</button>
+      </form>
+
+      <form id="register-form" class="auth-form" data-mode="register" hidden>
+        <input name="username" placeholder="Choisis ton identifiant" autocomplete="username" autocapitalize="none" required>
+        <input name="password" type="password" placeholder="Mot de passe (10 caractères min.)" autocomplete="new-password" minlength="10" required>
+        <input name="password2" type="password" placeholder="Confirme le mot de passe" autocomplete="new-password" minlength="10" required>
+        <button class="btn primary" type="submit">Créer mon compte</button>
+      </form>
+
+      <form id="reset-form" class="auth-form" data-mode="reset" hidden>
+        <input name="password" type="password" placeholder="Nouveau mot de passe (10 caractères min.)" autocomplete="new-password" minlength="10" required>
+        <input name="password2" type="password" placeholder="Confirme le mot de passe" autocomplete="new-password" minlength="10" required>
+        <button class="btn primary" type="submit">Changer mon mot de passe</button>
+      </form>
+
+      <p class="error" id="login-error"></p>
+      <button class="btn ghost wide" id="auth-back" hidden>Retour à la connexion</button>
+    </div>
+  </section>
+
+  <div id="app" hidden>
+    <header class="topbar">
+      <div class="brand"><span class="logo small"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M51.745 10.038A40 40 0 0 1 68.470 14.520L61.082 28.712A24 24 0 0 0 51.047 26.023ZM71.492 16.264A40 40 0 0 1 83.736 28.508L70.241 37.105A24 24 0 0 0 62.895 29.759ZM85.480 31.530A40 40 0 0 1 89.962 48.255L73.977 48.953A24 24 0 0 0 71.288 38.918ZM89.962 51.745A40 40 0 0 1 85.480 68.470L71.288 61.082A24 24 0 0 0 73.977 51.047ZM83.736 71.492A40 40 0 0 1 71.492 83.736L62.895 70.241A24 24 0 0 0 70.241 62.895ZM68.470 85.480A40 40 0 0 1 51.745 89.962L51.047 73.977A24 24 0 0 0 61.082 71.288ZM48.255 89.962A40 40 0 0 1 31.530 85.480L38.918 71.288A24 24 0 0 0 48.953 73.977ZM28.508 83.736A40 40 0 0 1 16.264 71.492L29.759 62.895A24 24 0 0 0 37.105 70.241Z" fill="currentColor"/><path d="M14.520 68.470A40 40 0 0 1 10.038 51.745L26.023 51.047A24 24 0 0 0 28.712 61.082ZM10.038 48.255A40 40 0 0 1 14.520 31.530L28.712 38.918A24 24 0 0 0 26.023 48.953ZM16.264 28.508A40 40 0 0 1 28.508 16.264L37.105 29.759A24 24 0 0 0 29.759 37.105ZM31.530 14.520A40 40 0 0 1 48.255 10.038L48.953 26.023A24 24 0 0 0 38.918 28.712Z" fill="currentColor" fill-opacity="0.32"/><path d="M47.638 58.5V43.956H47.205999999999996L44.949999999999996 49.284H41.733999999999995L45.166 41.7H50.709999999999994V58.5ZM55.833999999999996 58.71Q54.379 58.71 53.449 58.08Q52.519 57.45 52.324 56.28L54.06399999999999 55.83Q54.169 56.355 54.4165 56.655Q54.663999999999994 56.955 55.031499999999994 57.082499999999996Q55.398999999999994 57.21 55.833999999999996 57.21Q56.49399999999999 57.21 56.809 56.9775Q57.123999999999995 56.745 57.123999999999995 56.4Q57.123999999999995 56.055 56.824 55.8675Q56.523999999999994 55.68 55.864 55.56L55.443999999999996 55.485Q54.663999999999994 55.335 54.01899999999999 55.072500000000005Q53.373999999999995 54.81 52.983999999999995 54.345Q52.593999999999994 53.88 52.593999999999994 53.145Q52.593999999999994 52.035 53.403999999999996 51.442499999999995Q54.214 50.85 55.53399999999999 50.85Q56.778999999999996 50.85 57.604 51.405Q58.428999999999995 51.96 58.684 52.86L56.928999999999995 53.4Q56.809 52.83 56.4415 52.59Q56.074 52.35 55.53399999999999 52.35Q54.99399999999999 52.35 54.70899999999999 52.5375Q54.42399999999999 52.725 54.42399999999999 53.055Q54.42399999999999 53.415 54.72399999999999 53.5875Q55.023999999999994 53.76 55.53399999999999 53.85L55.95399999999999 53.925Q56.794 54.075 57.476499999999994 54.322500000000005Q58.15899999999999 54.57 58.55649999999999 55.0275Q58.95399999999999 55.485 58.95399999999999 56.265Q58.95399999999999 57.435 58.1065 58.072500000000005Q57.25899999999999 58.71 55.833999999999996 58.71Z" fill="currentColor"/></svg></span><span id="hello">OpenSecond</span></div>
+      <div class="flame-pill" id="flame-pill" title="Série en cours">🔥 <b id="pill-streak">0</b></div>
+    </header>
+
+    <!-- ============ Agenda ============ -->
+    <section id="view-calendar" class="view" hidden>
+      <div class="streak-card" id="streak-card">
+        <div class="flame" id="flame">🔥</div>
+        <div class="streak-main">
+          <div class="streak-num"><b id="stat-streak">0</b> <span id="stat-streak-unit">jour d'affilée</span></div>
+          <div class="streak-sub">Record <b id="stat-best">0</b> · <b id="stat-total">0</b> secondes au total</div>
+          <div class="milestone"><div class="milestone-bar"><i id="milestone-fill"></i></div><span id="milestone-label"></span></div>
+        </div>
+      </div>
+
+      <div class="alert" id="alert-today" hidden>
+        <div><strong id="alert-title">Ta seconde d'aujourd'hui manque</strong><br><span id="alert-text">Ajoute-la pour garder ta série.</span></div>
+        <button class="btn primary" id="alert-cta">Ajouter</button>
+      </div>
+
+      <div class="month-nav">
+        <button class="icon-btn" id="prev-month" aria-label="Mois précédent">‹</button>
+        <h2 id="month-title"></h2>
+        <button class="icon-btn" id="next-month" aria-label="Mois suivant">›</button>
+      </div>
+      <div class="weekdays"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
+      <div class="grid" id="grid"></div>
+      <p class="legend"><svg class="cloud-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 18h10.5a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.5 9.3 4.35 4.35 0 0 0 7 18z" fill="#8fcbeb"/><path d="M9.3 13.6l1.9 1.9 3.6-3.8" fill="none" stroke="#0d3550" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> sauvegardée sur le serveur <span class="dot today"></span> aujourd'hui <span id="month-count"></span></p>
+    </section>
+
+    <!-- ============ Éditeur d'une seconde ============ -->
+    <section id="view-add" class="view" hidden>
+      <div class="add-head">
+        <button class="icon-btn" id="add-back" aria-label="Retour">‹</button>
+        <div><h2 id="add-title">Seconde du jour</h2><small class="hint" id="add-format"></small></div>
+      </div>
+
+      <div class="editor" id="editor" hidden>
+        <div class="stage" id="stage">
+          <div class="frame" id="add-frame">
+            <canvas class="frame-bg-canvas" id="add-bg"></canvas>
+            <video id="preview" playsinline muted loop></video>
+            <img id="preview-photo" alt="" hidden>
+          </div>
+        </div>
+        <span class="opt-label">Cette seconde dans le cadre</span>
+        <div class="chips" id="item-fit">
+          <button type="button" data-v="">Par défaut</button>
+          <button type="button" data-v="recadrer">Zoom</button>
+          <button type="button" data-v="flou">Fond flouté</button>
+          <button type="button" data-v="bandes">Bandes noires</button>
+        </div>
+        <div class="crop-bar">
+          <span class="crop-state" id="crop-state"></span>
+          <input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="Zoom">
+        </div>
+        <p class="hint" id="crop-hint">✋ Fais glisser l'image pour choisir ce qui reste dans le cadre. Zoome avec le curseur (ou en pinçant sur téléphone).</p>
+        <div id="video-only">
+          <div class="strip" id="strip">
+            <canvas id="strip-canvas"></canvas>
+            <div class="strip-win" id="strip-win"><span></span></div>
+          </div>
+          <div class="trim-info"><span>Début <b id="trim-start">0 s</b> · durée <b id="trim-len">1 s</b></span><span id="trim-dur"></span></div>
+        </div>
+        <div class="strip-off" id="strip-off" hidden>
+          <b>🎞️ Bande d'images indisponible pour cette seconde</b>
+          <span>Le serveur n'a gardé que la seconde découpée, pas la vidéo entière. Pour choisir un autre moment, touche « Changer la vidéo » et reprends la même vidéo.</span>
+          <span id="strip-off-tip">Pour que la bande reste disponible sur tes prochaines vidéos, active « Conserver aussi la vidéo entière » (Réglages → Mon film).</span>
+          <button type="button" class="btn ghost" id="strip-off-enable">Activer pour les prochaines vidéos</button>
+        </div>
+        <p class="hint" id="trim-hint">Fais glisser le cadre sur le passage que tu veux garder.</p>
+
+        <div class="opt">
+          <span class="opt-label">Rotation</span>
+          <div class="chips">
+            <button id="rot-left" aria-label="Tourner à gauche">↺ Gauche</button>
+            <button id="rot-right" aria-label="Tourner à droite">↻ Droite</button>
+            <span class="rot-val" id="rot-val">0°</span>
+          </div>
+        </div>
+        <div id="audio-opts">
+          <label class="switch"><input type="checkbox" id="add-forward"><span></span><span class="sw-text">Mettre le son en avant dans le film<small>La musique baisse pendant cette séquence (un rire, une blague…)</small></span></label>
+        </div>
+        <label class="field">Légende <small class="hint">(facultatif)</small>
+          <input id="add-caption" maxlength="120" placeholder="Ex. Premier bain de mer de Shiba">
+        </label>
+
+        <div id="edit-more" hidden>
+          <button type="button" class="btn ghost wide" id="edit-options">⋯ Déplacer, supprimer, télécharger…</button>
+        </div>
+        <div class="row sticky-actions">
+          <button class="btn ghost" id="change-video">Changer</button>
+          <button class="btn primary" id="save-clip">Enregistrer</button>
+        </div>
+        <div class="progress" id="progress" hidden><div class="bar" id="progress-bar"></div><span id="progress-label"></span></div>
+        <p class="error" id="add-error"></p>
+      </div>
+
+      <div class="done" id="done" hidden>
+        <div class="done-flame" id="done-flame">🔥</div>
+        <h2 id="done-title">Seconde enregistrée !</h2>
+        <p class="hint" id="done-where"></p>
+        <div class="saved-box">
+          <div class="saved-line"><span class="saved-ico">☁️</span><span><b>Sauvegardée sur le serveur</b><small id="done-size"></small></span><span class="check">✓</span></div>
+          <div class="saved-line" id="done-original" hidden><span class="saved-ico">🗄️</span><span><b>Vidéo d'origine conservée</b><small id="done-original-size"></small></span><span class="check">✓</span></div>
+        </div>
+        <p class="milestone-msg" id="done-milestone" hidden></p>
+        <button class="btn primary wide" data-go="#/">Voir l'agenda</button>
+      </div>
+    </section>
+
+    <!-- ============ Exporter ============ -->
+    <section id="view-export" class="view" hidden>
+      <h2>Exporter un film</h2>
+
+      <div class="frame-wrap"><div class="frame" id="frame">
+        <img class="frame-bg" id="frame-bg" alt="">
+        <video class="frame-video" id="frame-video" playsinline muted></video>
+        <img class="frame-photo" id="frame-photo" alt="" hidden>
+        <img class="frame-poster" id="frame-poster" alt="">
+        <div class="frame-date" id="frame-date"></div>
+        <div class="frame-empty" id="frame-empty">Aucun clip sur cette période</div>
+      </div></div>
+      <div class="preview-bar">
+        <button class="btn primary" id="pv-play">▶ Aperçu</button>
+        <div class="pv-info"><span id="pv-count">0 clip</span><span id="pv-pos"></span></div>
+      </div>
+      <audio id="pv-audio" preload="auto" loop></audio>
+
+      <form id="export-form" class="export-form">
+        <details open>
+          <summary>⏳ Période</summary>
+          <div class="chips" id="period-type">
+            <button type="button" data-v="annee">Année</button><button type="button" data-v="mois">Mois</button><button type="button" data-v="libre">Personnalisée</button>
+          </div>
+          <div class="period-fields">
+            <select id="period-year"></select>
+            <select id="period-month"></select>
+            <div class="period-free"><input type="date" id="period-start"><span>→</span><input type="date" id="period-end"></div>
+          </div>
+        </details>
+
+        <div class="format-info" id="format-info">
+          <div><span class="opt-label">Format du film</span><b id="fmt-label"></b> <small class="hint">(d'après tes réglages)</small></div>
+          <button type="button" class="linkish" id="fmt-override-btn">Changer le format pour cet export</button>
+        </div>
+        <p class="alert small" id="fmt-span-warn" hidden></p>
+        <details id="fmt-override" hidden open>
+          <summary>🖼️ Format de cet export uniquement</summary>
+          <p class="alert small">⚠️ Tes secondes ont été cadrées pour ton format habituel. Dans un autre format, certaines risquent d'être mal cadrées : vérifie bien l'aperçu avant de lancer l'export.</p>
+          <div class="cards" data-name="aspect">
+            <button type="button" data-v="16:9"><i class="ar ar169"></i>Paysage<small>16:9 · TV, YouTube</small></button>
+            <button type="button" data-v="9:16"><i class="ar ar916"></i>Portrait<small>9:16 · Reels, TikTok, Stories</small></button>
+            <button type="button" data-v="1:1"><i class="ar ar11"></i>Carré<small>1:1</small></button>
+            <button type="button" data-v="4:5"><i class="ar ar45"></i>Vertical<small>4:5 · Instagram</small></button>
+          </div>
+          <span class="opt-label">Si la vidéo n'a pas le même format</span>
+          <div class="chips" data-name="fit">
+            <button type="button" data-v="flou">Fond flouté</button><button type="button" data-v="recadrer">Recadrer (zoom)</button><button type="button" data-v="bandes">Bandes noires</button>
+          </div>
+          <button type="button" class="btn ghost wide" id="fmt-override-cancel">Revenir au format de mes réglages</button>
+        </details>
+
+        <details>
+          <summary>⚙️ Qualité</summary>
+          <span class="opt-label">Résolution</span>
+          <div class="chips" data-name="resolution">
+            <button type="button" data-v="720">720p</button><button type="button" data-v="1080">1080p</button><button type="button" data-v="2160">4K</button>
+          </div>
+          <span class="opt-label">Encodage</span>
+          <div class="chips" data-name="codec">
+            <button type="button" data-v="h264">H.264 · compatible partout</button><button type="button" data-v="h265">H.265 · plus léger</button>
+          </div>
+          <label class="switch"><input type="checkbox" name="photo_zoom"><span></span> Léger zoom animé sur les photos</label>
+          <span class="opt-label">Compression</span>
+          <div class="chips" data-name="quality">
+            <button type="button" data-v="haute">Haute qualité</button><button type="button" data-v="standard">Standard · fichier plus petit</button>
+          </div>
+        </details>
+
+        <details>
+          <summary>🔤 Dates</summary>
+          <span class="opt-label">Texte sur chaque séquence</span>
+          <div class="chips" data-name="text_mode">
+            <button type="button" data-v="date">Date</button><button type="button" data-v="legende">Légende</button>
+            <button type="button" data-v="les-deux">Les deux</button><button type="button" data-v="aucun">Rien</button>
+          </div>
+          <div id="date-opts">
+            <span class="opt-label">Position</span>
+            <div class="pos-grid" data-name="date_position">
+              <button type="button" data-v="haut-gauche">↖</button><button type="button" data-v="haut-centre">↑</button><button type="button" data-v="haut-droite">↗</button>
+              <button type="button" data-v="bas-gauche">↙</button><button type="button" data-v="bas-centre">↓</button><button type="button" data-v="bas-droite">↘</button>
+            </div>
+            <label class="field">Police <select name="date_font" id="font-select"></select></label>
+            <span class="opt-label">Taille</span>
+            <div class="chips" data-name="date_size">
+              <button type="button" data-v="petite">Petite</button><button type="button" data-v="moyenne">Moyenne</button><button type="button" data-v="grande">Grande</button>
+            </div>
+            <span class="opt-label">Couleur</span>
+            <div class="chips" data-name="date_color">
+              <button type="button" data-v="blanc">Blanc</button><button type="button" data-v="noir">Noir</button>
+            </div>
+            <span class="opt-label">Format</span>
+            <div class="chips" data-name="date_format">
+              <button type="button" data-v="abrege">mer. 31 déc. 2026</button><button type="button" data-v="long">mercredi 31 décembre 2026</button>
+              <button type="button" data-v="numerique">31/12/2026</button><button type="button" data-v="jour-mois">31 décembre</button>
+            </div>
+          </div>
+        </details>
+
+        <details>
+          <summary>🎵 Musique</summary>
+          <label class="field">Morceau <select name="music_id" id="music-select"></select></label>
+          <label class="btn ghost wide upload-music">⬆︎ Importer une musique
+            <input type="file" accept="audio/*" id="music-input" hidden>
+          </label>
+          <p class="hint" id="music-msg"></p>
+          <div id="music-opts">
+            <div class="chips" data-name="music_mode">
+              <button type="button" data-v="mixer">Mixer avec le son des vidéos</button><button type="button" data-v="remplacer">Musique seule</button>
+            </div>
+            <label class="field">Volume musique <b id="mv-val"></b><input type="range" name="music_volume" min="0" max="150" step="5"></label>
+          </div>
+          <label class="field" id="cv-field">Volume du son des vidéos <b id="cv-val"></b><input type="range" name="clip_volume" min="0" max="150" step="5"></label>
+          <div id="music-fx">
+            <label class="field">Fondu au début <b id="fi-val"></b><input type="range" name="fade_in" min="0" max="10" step="0.5"></label>
+            <label class="field">Fondu à la fin <b id="fo-val"></b><input type="range" name="fade_out" min="0" max="10" step="0.5"></label>
+            <label class="field">Musique pendant les séquences au son mis en avant <b id="dk-val"></b><input type="range" name="duck_level" min="0" max="100" step="5"></label>
+            <p class="hint">Marque une séquence « son mis en avant » depuis l'agenda (un rire, une blague…) : la musique baisse doucement pendant cette seconde, et on entend la vidéo.</p>
+          </div>
+          <button type="button" class="btn danger wide" id="music-delete" hidden>Supprimer ce morceau</button>
+        </details>
+
+        <button type="submit" class="btn primary wide big-cta" id="export-btn">🎬 Lancer l'export</button>
+        <p class="hint" id="export-summary"></p>
+      </form>
+
+      <h3>Mes exports</h3>
+      <div id="film-list" class="film-list"></div>
+    </section>
+
+    <!-- ============ Réglages ============ -->
+    <section id="view-settings" class="view" hidden>
+      <h2>Réglages</h2>
+      <form id="settings-form" class="settings">
+        <div class="card">
+          <h3>🎬 Mon film</h3>
+          <span class="opt-label">Durée de chaque seconde</span>
+          <div class="chips" id="default-dur">
+            <button type="button" data-v="1">1 s</button><button type="button" data-v="1.5">1,5 s</button><button type="button" data-v="2">2 s</button><button type="button" data-v="3">3 s</button>
+          </div>
+          <p class="hint">S'applique à toutes les vidéos que tu ajoutes à partir de maintenant.</p>
+          <span class="opt-label">Format du film</span>
+          <div class="fmt-list" id="fmt-list"></div>
+          <button type="button" class="btn ghost wide" id="fmt-change">Changer de format</button>
+          <div class="fmt-editor" id="fmt-editor" hidden>
+            <div class="cards" id="fmt-aspect">
+              <button type="button" data-v="16:9"><i class="ar ar169"></i>Paysage<small>16:9 · TV, YouTube</small></button>
+              <button type="button" data-v="9:16"><i class="ar ar916"></i>Portrait<small>9:16 · Reels, Stories</small></button>
+              <button type="button" data-v="1:1"><i class="ar ar11"></i>Carré<small>1:1</small></button>
+              <button type="button" data-v="4:5"><i class="ar ar45"></i>Vertical<small>4:5 · Instagram</small></button>
+            </div>
+            <span class="opt-label">Si une vidéo n'a pas le même format</span>
+            <div class="chips" id="fmt-fit">
+              <button type="button" data-v="flou">Fond flouté</button><button type="button" data-v="recadrer">Recadrer (zoom)</button><button type="button" data-v="bandes">Bandes noires</button>
+            </div>
+            <label class="field">À partir du <input type="date" id="fmt-from"></label>
+            <p class="hint">Exemple : tout 2026 en paysage, puis à partir du 1er janvier 2027 en portrait. Tes vidéos ne sont jamais modifiées : le format s'applique au montage.</p>
+            <div class="row"><button type="button" class="btn ghost" id="fmt-cancel">Annuler</button><button type="button" class="btn primary" id="fmt-apply">Appliquer</button></div>
+          </div>
+          <button type="button" class="linkish" id="ob-replay">Revoir le guide de démarrage</button>
+          <label class="switch"><input type="checkbox" name="keep_originals"><span></span><span class="sw-text">Conserver aussi la vidéo entière sur le serveur<small>Par défaut, seule la seconde découpée est gardée.</small></span></label>
+          <div class="keep-info">
+            <p><b>✅ Ce que ça permet :</b></p>
+            <ul>
+              <li>rouvrir un jour plus tard et <b>choisir un autre moment</b> de la vidéo grâce à la bande d'images ;</li>
+              <li>avoir une <b>vraie sauvegarde de tes vidéos d'origine</b>, en pleine qualité : téléchargeables depuis chaque jour, comprises dans « Télécharger toutes mes secondes (.zip) » et copiées par la sauvegarde automatique du serveur (si l'administrateur l'a configurée). Tu peux supprimer les vidéos de ton téléphone sans les perdre.</li>
+            </ul>
+            <p><b>⚠️ En contrepartie :</b> ça prend beaucoup plus de place (une vidéo de téléphone pèse souvent plusieurs dizaines de Mo, contre 1 à 2 Mo pour une seconde).</p>
+            <p class="hint">Sans cette option, tu peux toujours modifier le cadrage, la rotation, le son et la légende de chaque jour. Ça ne vaut que pour les vidéos ajoutées après l'activation.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🎨 Apparence</h3>
+          <div class="chips theme-pick" id="theme-pick">
+            <button type="button" class="chip" data-theme-v="auto">Automatique</button>
+            <button type="button" class="chip" data-theme-v="light">☀️ Clair</button>
+            <button type="button" class="chip" data-theme-v="dark">🌙 Sombre</button>
+          </div>
+          <p class="hint">« Automatique » suit le réglage de ton téléphone ou de ton ordinateur. Ce choix est propre à cet appareil.</p>
+        </div>
+        <div class="card">
+          <h3>Alertes</h3>
+          <p class="hint">Si ta seconde du jour manque à l'heure choisie, tu reçois une alerte « série en danger » via <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a>. Installe l'appli ntfy, abonne-toi à un sujet au nom difficile à deviner et colle son adresse ici.</p>
+          <label class="field">Adresse ntfy <input name="ntfy_url" placeholder="https://ntfy.sh/ma-seconde-7f3k9" inputmode="url"></label>
+          <span class="opt-label">Heures des alertes (seulement si la seconde du jour manque)</span>
+          <div class="reminders" id="reminders"></div>
+          <button type="button" class="btn ghost wide" id="reminder-add">＋ Ajouter une alerte</button>
+          <button type="button" class="btn ghost wide" id="test-notif">Envoyer une alerte de test</button>
+        </div>
+        <div class="card">
+          <h3>Mon compte</h3>
+          <p class="hint">Connecté en tant que <b id="acc-name"></b><span id="acc-role"></span> · espace utilisé : <b id="acc-storage"></b></p>
+          <div class="saved-line small" id="acc-backup"><span class="saved-ico">🗄️</span><span><b id="acc-backup-title"></b><small id="acc-backup-text"></small></span><span class="check" id="acc-backup-check">✓</span></div>
+          <a class="btn ghost wide" id="acc-archive" href="/api/account/archive">⬇︎ Télécharger toutes mes secondes (.zip)</a>
+          <details class="inner">
+            <summary>Changer mon mot de passe</summary>
+            <input type="password" id="pw-current" placeholder="Mot de passe actuel" autocomplete="current-password">
+            <input type="password" id="pw-new" placeholder="Nouveau mot de passe (10 caractères min.)" autocomplete="new-password">
+            <input type="password" id="pw-new2" placeholder="Confirme le nouveau mot de passe" autocomplete="new-password">
+            <button type="button" class="btn primary wide" id="pw-save">Changer le mot de passe</button>
+            <p class="hint">Tes autres appareils seront déconnectés.</p>
+            <p class="hint" id="pw-msg"></p>
+          </details>
+        </div>
+        <div class="card">
+          <h3>📱 Téléphones connectés</h3>
+          <p class="hint">Pour la future appli Android : elle garde tes vidéos sur le téléphone, fonctionne partout (même sans réseau) et se synchronise toute seule quand tu rentres à la maison. Ton serveur n'a pas besoin d'être exposé sur Internet.</p>
+          <button type="button" class="btn primary wide" id="pair-btn">Connecter un téléphone</button>
+          <div class="pair-box" id="pair-box" hidden>
+            <div class="qr" id="pair-qr"></div>
+            <p class="hint center">Scanne ce QR code avec l'appli. Il est valable <b id="pair-left">10:00</b> et ne sert qu'une fois.</p>
+            <p class="hint center">Adresse du serveur : <code id="pair-server"></code></p>
+          </div>
+          <div id="devices" class="admin-list"></div>
+        </div>
+        <div class="card">
+          <h3>Polices</h3>
+          <p class="hint">Importe tes propres polices (.ttf ou .otf) pour écrire les dates et légendes de tes films. Elles sont partagées avec les autres comptes du serveur.</p>
+          <label class="btn ghost wide">＋ Importer une police<input type="file" id="font-input" accept=".ttf,.otf,font/ttf,font/otf" multiple hidden></label>
+          <p class="hint" id="font-msg"></p>
+          <div id="font-list" class="admin-list"></div>
+        </div>
+        <div class="card donate-card" id="donate-card" hidden>
+          <h3>💛 Soutenir le projet</h3>
+          <p class="hint">OpenSecond est gratuite, sans publicité et sans collecte de données. Elle est développée sur du temps libre. Si elle te plaît, un petit don aide à la faire vivre : corriger les bugs, ajouter des fonctions, la garder à jour.</p>
+          <a class="btn wide donate-btn" id="donate-link" target="_blank" rel="noopener">☕ Faire un don sur Ko-fi</a>
+          <p class="hint">Merci ! Même sans don, parler de l'appli autour de toi, ça aide beaucoup.</p>
+        </div>
+        <button type="submit" class="btn primary wide">Enregistrer</button>
+        <p class="hint center" id="settings-msg"></p>
+      </form>
+      <div class="card admin-card" id="admin-card" hidden>
+        <h3>🛡️ Administration</h3>
+        <p class="hint">Les nouveaux comptes se créent uniquement par invitation. Chaque lien ne sert qu'une fois.</p>
+        <div class="invite-form">
+          <select id="inv-role"><option value="user">Utilisateur</option><option value="admin">Administrateur</option></select>
+          <select id="inv-days"><option value="1">Valable 1 jour</option><option value="7" selected>Valable 7 jours</option><option value="30">Valable 30 jours</option></select>
+          <input id="inv-note" placeholder="Pour qui ? (note facultative)" maxlength="80">
+          <button type="button" class="btn primary wide" id="inv-create">✉️ Créer un lien d'invitation</button>
+        </div>
+        <div class="link-box" id="link-box" hidden>
+          <p class="hint" id="link-label"></p>
+          <div class="link-row"><input id="link-value" readonly><button type="button" class="btn primary" id="link-copy">Copier</button></div>
+          <p class="hint">Ce lien ne sera plus affiché ensuite : copie-le maintenant.</p>
+        </div>
+        <h4>Sauvegarde</h4>
+        <div class="admin-item" id="bk-box"><div class="top"><strong id="bk-title">…</strong><span id="bk-badge"></span></div>
+          <small id="bk-text"></small><small id="bk-conf"></small>
+          <div class="actions"><button type="button" id="bk-run">Sauvegarder maintenant</button><button type="button" id="rescan-run">Relire les dossiers</button></div></div>
+        <h4>Comptes</h4>
+        <div id="admin-users" class="admin-list"></div>
+        <h4 id="admin-tokens-title">Liens en attente</h4>
+        <div id="admin-tokens" class="admin-list"></div>
+      </div>
+      <button class="btn ghost wide" id="logout">Se déconnecter</button>
+      <button class="btn danger wide" id="logout-all">Déconnecter tous les appareils</button>
+      <p class="hint center">À utiliser si tu perds ton téléphone ou si tu penses que quelqu'un a accès à ton compte.</p>
+      <details class="inner danger-zone">
+        <summary>Supprimer mon compte</summary>
+        <p class="hint">Supprime ton compte, toutes tes secondes, musiques et exports, sauvegardes comprises. C'est définitif : pense à télécharger tes secondes avant.</p>
+        <input type="password" id="del-password" placeholder="Ton mot de passe pour confirmer" autocomplete="current-password">
+        <button type="button" class="btn danger wide" id="del-account">Supprimer définitivement mon compte</button>
+      </details>
+    </section>
+
+    <label class="fab" id="fab" title="Filmer ou prendre une photo maintenant" aria-label="Filmer ou prendre une photo maintenant">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1.3-2h6l1.3 2h1.2A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.5"/></svg>
+      <b>＋</b>
+      <input type="file" accept="image/*,video/*" capture="environment" id="fab-input" hidden>
+    </label>
+    <nav class="tabbar">
+      <a href="#/" data-tab="calendar"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4"/></svg></i><span>Agenda</span></a>
+      <a href="#/exporter" data-tab="export"><i><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z" fill="currentColor"/></svg></i><span>Exporter</span></a>
+      <a href="#/reglages" data-tab="settings"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg></i><span>Réglages</span></a>
+    </nav>
+  </div>
+
+  <!-- ============ Fiche d'un jour ============ -->
+  <dialog id="onboard">
+    <div class="ob-dots" id="ob-dots"><i></i><i></i><i></i><i></i></div>
+    <section class="ob-step" data-step="0">
+      <div class="ob-hero"><span class="logo"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M51.745 10.038A40 40 0 0 1 68.470 14.520L61.082 28.712A24 24 0 0 0 51.047 26.023ZM71.492 16.264A40 40 0 0 1 83.736 28.508L70.241 37.105A24 24 0 0 0 62.895 29.759ZM85.480 31.530A40 40 0 0 1 89.962 48.255L73.977 48.953A24 24 0 0 0 71.288 38.918ZM89.962 51.745A40 40 0 0 1 85.480 68.470L71.288 61.082A24 24 0 0 0 73.977 51.047ZM83.736 71.492A40 40 0 0 1 71.492 83.736L62.895 70.241A24 24 0 0 0 70.241 62.895ZM68.470 85.480A40 40 0 0 1 51.745 89.962L51.047 73.977A24 24 0 0 0 61.082 71.288ZM48.255 89.962A40 40 0 0 1 31.530 85.480L38.918 71.288A24 24 0 0 0 48.953 73.977ZM28.508 83.736A40 40 0 0 1 16.264 71.492L29.759 62.895A24 24 0 0 0 37.105 70.241Z" fill="currentColor"/><path d="M14.520 68.470A40 40 0 0 1 10.038 51.745L26.023 51.047A24 24 0 0 0 28.712 61.082ZM10.038 48.255A40 40 0 0 1 14.520 31.530L28.712 38.918A24 24 0 0 0 26.023 48.953ZM16.264 28.508A40 40 0 0 1 28.508 16.264L37.105 29.759A24 24 0 0 0 29.759 37.105ZM31.530 14.520A40 40 0 0 1 48.255 10.038L48.953 26.023A24 24 0 0 0 38.918 28.712Z" fill="currentColor" fill-opacity="0.32"/><path d="M47.638 58.5V43.956H47.205999999999996L44.949999999999996 49.284H41.733999999999995L45.166 41.7H50.709999999999994V58.5ZM55.833999999999996 58.71Q54.379 58.71 53.449 58.08Q52.519 57.45 52.324 56.28L54.06399999999999 55.83Q54.169 56.355 54.4165 56.655Q54.663999999999994 56.955 55.031499999999994 57.082499999999996Q55.398999999999994 57.21 55.833999999999996 57.21Q56.49399999999999 57.21 56.809 56.9775Q57.123999999999995 56.745 57.123999999999995 56.4Q57.123999999999995 56.055 56.824 55.8675Q56.523999999999994 55.68 55.864 55.56L55.443999999999996 55.485Q54.663999999999994 55.335 54.01899999999999 55.072500000000005Q53.373999999999995 54.81 52.983999999999995 54.345Q52.593999999999994 53.88 52.593999999999994 53.145Q52.593999999999994 52.035 53.403999999999996 51.442499999999995Q54.214 50.85 55.53399999999999 50.85Q56.778999999999996 50.85 57.604 51.405Q58.428999999999995 51.96 58.684 52.86L56.928999999999995 53.4Q56.809 52.83 56.4415 52.59Q56.074 52.35 55.53399999999999 52.35Q54.99399999999999 52.35 54.70899999999999 52.5375Q54.42399999999999 52.725 54.42399999999999 53.055Q54.42399999999999 53.415 54.72399999999999 53.5875Q55.023999999999994 53.76 55.53399999999999 53.85L55.95399999999999 53.925Q56.794 54.075 57.476499999999994 54.322500000000005Q58.15899999999999 54.57 58.55649999999999 55.0275Q58.95399999999999 55.485 58.95399999999999 56.265Q58.95399999999999 57.435 58.1065 58.072500000000005Q57.25899999999999 58.71 55.833999999999996 58.71Z" fill="currentColor"/></svg></span></div>
+      <h2>Bienvenue !</h2>
+      <p>Chaque jour, garde <b>une seconde</b> de ta journée : un rire, un paysage, un plat, un moment banal. Au bout d'un mois ou d'un an, l'appli en fait un petit film.</p>
+      <p class="hint">Deux petites questions pour démarrer, et c'est parti.</p>
+    </section>
+    <section class="ob-step" data-step="1" hidden>
+      <h2>⏱️ Combien de temps par jour ?</h2>
+      <p class="hint">La durée de chaque moment dans ton film.</p>
+      <div class="chips ob-big" id="ob-dur">
+        <button type="button" data-v="1">1 s</button><button type="button" data-v="1.5">1,5 s</button>
+        <button type="button" data-v="2">2 s</button><button type="button" data-v="3">3 s</button>
+      </div>
+      <div class="alert small" id="ob-dur-info"></div>
+      <p class="hint">1 seconde, c'est le classique : rythmé, et ça donne envie de tout revoir.</p>
+    </section>
+    <section class="ob-step" data-step="2" hidden>
+      <h2>🎬 Quel format pour ton film ?</h2>
+      <p class="hint">Où tu comptes le regarder ou le partager.</p>
+      <div class="cards" id="ob-aspect">
+        <button type="button" data-v="16:9"><i class="ar ar169"></i>Paysage<small>16:9 · TV, ordinateur, YouTube</small></button>
+        <button type="button" data-v="9:16"><i class="ar ar916"></i>Portrait<small>9:16 · téléphone, Reels, Stories</small></button>
+        <button type="button" data-v="1:1"><i class="ar ar11"></i>Carré<small>1:1</small></button>
+        <button type="button" data-v="4:5"><i class="ar ar45"></i>Vertical<small>4:5 · Instagram</small></button>
+      </div>
+      <span class="opt-label">Et si une vidéo n'a pas ce format ?</span>
+      <div class="chips" id="ob-fit">
+        <button type="button" data-v="flou">Fond flouté</button><button type="button" data-v="recadrer">Recadrer (zoom)</button><button type="button" data-v="bandes">Bandes noires</button>
+      </div>
+      <p class="hint" id="ob-fit-info"></p>
+    </section>
+    <section class="ob-step" data-step="3" hidden>
+      <h2>✨ C'est noté !</h2>
+      <div class="ob-recap" id="ob-recap"></div>
+      <div class="alert small">🪨 <b>Rien n'est gravé dans le marbre.</b> Tu pourras tout changer plus tard dans <b>Réglages → Mon film</b>, et même changer de format à partir d'une date (par exemple passer en portrait l'an prochain). Tes vidéos ne sont jamais modifiées : le format s'applique seulement au montage.</div>
+      <p class="hint">Pour ta première seconde : touche le bouton 📷 en bas à droite, ou n'importe quel jour de l'agenda.</p>
+    </section>
+    <div class="ob-nav">
+      <button type="button" class="btn ghost" id="ob-back">Retour</button>
+      <button type="button" class="btn primary" id="ob-next">Commencer</button>
+    </div>
+    <button type="button" class="linkish ob-skip" id="ob-skip">Passer, je verrai plus tard</button>
+  </dialog>
+
+  <dialog id="player">
+    <div class="player-head"><strong id="player-title"></strong><button class="icon-btn" id="player-close" aria-label="Fermer">✕</button></div>
+    <div class="player-media">
+      <video id="player-video" playsinline controls loop autoplay></video>
+      <img id="player-photo" alt="" hidden>
+      <div class="player-empty" id="player-empty" hidden>Aucune seconde choisie pour ce jour : choisis-en une dans la réserve.</div>
+    </div>
+    <div class="saved-line small" id="player-saved"><span class="saved-ico">☁️</span><span><b>Sauvegardée sur le serveur</b><small id="player-meta"></small></span><span class="check">✓</span></div>
+    <div id="player-chosen-opts">
+      <label class="field">Légende
+        <div class="link-row"><input id="player-caption" maxlength="120" placeholder="Ajoute une légende…"><button class="btn ghost" id="player-caption-save" type="button">OK</button></div>
+      </label>
+      <label class="switch" id="player-forward-row"><input type="checkbox" id="player-forward"><span></span><span class="sw-text">Mettre le son en avant<small>La musique baisse pendant cette séquence</small></span></label>
+      <div class="opt" id="player-dur-row" hidden><span class="opt-label">Durée de la photo</span>
+        <div class="chips" id="player-dur"><button data-v="1">1 s</button><button data-v="1.5">1,5 s</button><button data-v="2">2 s</button><button data-v="3">3 s</button></div></div>
+    </div>
+    <div id="player-reserve-box">
+      <h4>Réserve de ce jour <small class="hint">(ancienne version)</small></h4>
+      <div class="reserve" id="player-reserve"></div>
+    </div>
+    <a class="btn ghost wide" id="player-original" hidden>⬇︎ Télécharger l'original</a>
+    <button class="btn primary wide" id="player-add">Remplacer par une autre vidéo ou photo</button>
+    <div class="row">
+      <button class="btn ghost" id="player-move">Déplacer…</button>
+      <button class="btn danger" id="player-delete">Supprimer le jour</button>
+    </div>
+  </dialog>
+
+  <dialog id="picker">
+    <div class="player-head"><strong id="picker-title"></strong><button class="icon-btn" id="picker-close" aria-label="Fermer">✕</button></div>
+    <div class="pick">
+      <label class="pick-btn primary">
+        <span class="pick-ico">📹</span><span><b>Filmer ou prendre une photo</b><small>Ouvre l'appareil photo</small></span>
+        <input type="file" accept="image/*,video/*" capture="environment" id="input-camera" hidden>
+      </label>
+      <label class="pick-btn">
+        <span class="pick-ico">🖼️</span><span><b>Choisir dans ma galerie</b><small>Une vidéo ou une photo, même d'un autre jour</small></span>
+        <input type="file" accept="video/*,image/jpeg,image/png,image/webp" id="input-gallery" hidden>
+      </label>
+    </div>
+    <p class="hint center">Dans l'appli Android, tu verras directement ici les vidéos et photos prises ce jour-là.</p>
+  </dialog>
+
+  <div class="toast" id="toast" hidden></div>
+  <script src="/app.js"></script>
+</body>
+</html>

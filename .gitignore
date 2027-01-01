@@ -1,0 +1,15 @@
+donnees/
+medias/
+sauvegardes/
+.env
+__pycache__/
+*.pyc
+.venv/
+
+# Android
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+*.iml
