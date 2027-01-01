@@ -381,5 +381,9 @@
  "Restaurer": "Wiederherstellen",
  "Pour restaurer une sauvegarde, connecte d'abord Google Drive, ton serveur ou ton NAS : le bouton « Restaurer » apparaîtra ici.": "Um eine Sicherung wiederherzustellen, verbinde zuerst Google Drive, deinen Server oder dein NAS: Dann erscheint hier der Knopf « Wiederherstellen ».",
  "NAS non configuré": "NAS nicht eingerichtet",
- "Une sauvegarde de tes réglages et projets existe déjà : touche « Restaurer » pour la récupérer sur ce téléphone.": "Es gibt schon eine Sicherung deiner Einstellungen und Projekte: Tippe auf « Wiederherstellen », um sie auf dieses Handy zu holen."
+ "Une sauvegarde de tes réglages et projets existe déjà : touche « Restaurer » pour la récupérer sur ce téléphone.": "Es gibt schon eine Sicherung deiner Einstellungen und Projekte: Tippe auf « Wiederherstellen », um sie auf dieses Handy zu holen.",
+ "Où sauvegarder ?": "Wo sichern?",
+ "Se connecter à Google Drive": "Bei Google Drive anmelden",
+ "OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.": "OpenSecond sieht nur seinen eigenen Ordner, nie den Rest deines Drive.",
+ "Configurer mon NAS": "Mein NAS einrichten"
 }

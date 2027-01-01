@@ -60,18 +60,42 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
 /** Les deux sauvegardes possibles : le serveur OpenSecond (Docker) et un NAS en WebDAV. */
-@kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+/** Où sauvegarder : un seul moyen à la fois, choisi dans une liste (Google Drive par défaut). */
+object BackupMethod {
+    val ALL = listOf("drive", "serveur", "nas", "aucune")
+    fun get(c: android.content.Context): String {
+        val p = c.getSharedPreferences("sauvegarde_options", android.content.Context.MODE_PRIVATE)
+        p.getString("methode", null)?.let { return it }
+        val cfg = BackupConfig.load(c)   // ancienne configuration : on garde ce qui était branché
+        return when { cfg.serverOn -> "serveur"; cfg.davOn -> "nas"; else -> "drive" }
+    }
+    fun set(c: android.content.Context, m: String) =
+        c.getSharedPreferences("sauvegarde_options", android.content.Context.MODE_PRIVATE).edit().putString("methode", m).apply()
+    fun label(m: String) = when (m) {
+        "serveur" -> tr("🖥️ Mon serveur (Docker)"); "nas" -> tr("🗄️ Mon NAS (WebDAV)")
+        "aucune" -> tr("📱 Seulement sur ce téléphone"); else -> tr("☁️ Google Drive")
+    }
+}
+
+@kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
 fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var cfg by remember { mutableStateOf(BackupConfig.load(context)) }
     fun save(c: BackupConfig) { cfg = c; BackupConfig.save(context, c) }
+    var method by remember { mutableStateOf(BackupMethod.get(context)) }
     var busy by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var conflicts by remember { mutableStateOf<List<java.time.LocalDate>>(emptyList()) }
     var pairing by remember { mutableStateOf(false) }
     var davEdit by remember { mutableStateOf(false) }
+    var menu by remember { mutableStateOf(false) }
+    var restoreFrom by remember { mutableStateOf<String?>(null) }
+    val dv = Drive.version
+    val driveOn = remember(dv) { Drive.connected(context) }
+    val driveFull = remember(dv) { Drive.fullVideos(context) }
+    val ready = when (method) { "drive" -> driveOn; "serveur" -> cfg.serverOn; "nas" -> cfg.davOn; else -> false }
 
     fun run(block: suspend () -> SyncReport?) {
         busy = true; message = null
@@ -84,71 +108,70 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         }
     }
 
-    Text(tr("📱 Sur ce téléphone, toujours : dans Documents/OpenSecond. Tes vidéos entières restent dans ta galerie."),
-        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-
-    // ---- Google Drive
-    val dv = Drive.version
-    val driveOn = remember(dv) { Drive.connected(context) }
-    val driveFull = remember(dv) { Drive.fullVideos(context) }
-    Choice(driveOn, Modifier.fillMaxWidth(), onClick = { if (!driveOn) Drive.startLogin(context) }) {
-        Text(tr("☁️ Google Drive"), fontWeight = FontWeight.Bold)
-        if (driveOn) Text(tr("Connecté. Tes secondes sont copiées dans le dossier « OpenSecond » de ton Drive, automatiquement à l'ouverture et à la fermeture de l'appli."),
-            style = MaterialTheme.typography.bodySmall)
-        else Text(tr("Touche pour te connecter à ton compte Google. OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive."),
-            style = MaterialTheme.typography.bodySmall)
-    }
-    Drive.lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
-        color = if (it.startsWith("⚠️")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
-    if (driveOn) {
-        TextButton(onClick = { Drive.disconnect(context) }) { Text(tr("Déconnecter Google Drive")) }
+    // ---- le choix : une liste déroulante
+    androidx.compose.material3.ExposedDropdownMenuBox(expanded = menu, onExpandedChange = { menu = it }) {
+        OutlinedTextField(
+            value = BackupMethod.label(method), onValueChange = {}, readOnly = true,
+            label = { Text(tr("Où sauvegarder ?")) },
+            trailingIcon = { androidx.compose.material3.ExposedDropdownMenuDefaults.TrailingIcon(expanded = menu) },
+            modifier = Modifier.fillMaxWidth().menuAnchor(androidx.compose.material3.MenuAnchorType.PrimaryNotEditable),
+        )
+        androidx.compose.material3.ExposedDropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+            BackupMethod.ALL.forEach { m ->
+                androidx.compose.material3.DropdownMenuItem(text = { Text(BackupMethod.label(m)) }, onClick = {
+                    method = m; BackupMethod.set(context, m); menu = false; message = null; conflicts = emptyList()
+                })
+            }
+        }
     }
 
-    // ---- options avancées : serveur maison et NAS
-    var advanced by remember { mutableStateOf(cfg.serverOn || cfg.davOn) }
-    TextButton(onClick = { advanced = !advanced }) {
-        Text((if (advanced) "▾ " else "▸ ") + tr("Options avancées (Docker, WebDAV)"))
-    }
-    if (advanced) {
-        // ---- serveur OpenSecond
-        Choice(cfg.serverOn, Modifier.fillMaxWidth(), onClick = { if (!cfg.serverOn) pairing = true }) {
-            Text(tr("🖥️ Mon serveur (Docker)"), fontWeight = FontWeight.Bold)
+    // ---- seulement le moyen choisi
+    when (method) {
+        "drive" -> {
+            if (driveOn) Text(tr("Connecté. Tes secondes sont copiées dans le dossier « OpenSecond » de ton Drive, automatiquement à l'ouverture et à la fermeture de l'appli."),
+                style = MaterialTheme.typography.bodySmall)
+            else {
+                Text(tr("OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive."), style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { Drive.startLogin(context) }, modifier = Modifier.fillMaxWidth()) { Text(tr("Se connecter à Google Drive")) }
+            }
+            Drive.lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+                color = if (it.startsWith("⚠️")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
+            if (driveOn) TextButton(onClick = { Drive.disconnect(context) }) { Text(tr("Déconnecter Google Drive")) }
+        }
+        "serveur" -> {
             if (cfg.serverOn) {
                 Text(tr("Connecté à {1} (compte {2}). Sauvegarde automatique à l'ouverture et à la fermeture de l'appli, quand le serveur est joignable.", cfg.serverUrl, cfg.serverUser),
                     style = MaterialTheme.typography.bodySmall)
-            } else Text(tr("Le serveur Docker OpenSecond, chez toi. Envoie tes secondes et récupère celles ajoutées depuis l'ordinateur."),
-                style = MaterialTheme.typography.bodySmall)
+                TextButton(onClick = { save(cfg.copy(serverUrl = "", serverToken = "", serverUser = "")) }) { Text(tr("Déconnecter")) }
+            } else {
+                Text(tr("Le serveur Docker OpenSecond, chez toi. Envoie tes secondes et récupère celles ajoutées depuis l'ordinateur."),
+                    style = MaterialTheme.typography.bodySmall)
+                Button(onClick = { pairing = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("Connecter mon serveur")) }
+                TextButton(onClick = {
+                    runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$GITHUB/tree/main/server"))) }
+                }) { Text(tr("Installer le serveur OpenSecond (Docker)")) }
+            }
         }
-        if (cfg.serverOn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { save(cfg.copy(serverUrl = "", serverToken = "", serverUser = "")) }) { Text(tr("Déconnecter")) }
+        "nas" -> {
+            Text(if (cfg.davOn) tr("Copie vers {1}. Seuls les fichiers nouveaux ou modifiés sont envoyés ; rien n'est jamais supprimé sur le NAS.", cfg.davUrl)
+                else tr("Synology, QNAP, Nextcloud… : une copie de ton dossier OpenSecond, avec la même organisation."), style = MaterialTheme.typography.bodySmall)
+            OutlinedButton(onClick = { davEdit = true }, modifier = Modifier.fillMaxWidth()) { Text(if (cfg.davOn) tr("Modifier") else tr("Configurer mon NAS")) }
         }
-
-        // ---- NAS WebDAV
-        Choice(cfg.davOn, Modifier.fillMaxWidth(), onClick = { davEdit = true }) {
-            Text(tr("🗄️ Mon NAS (WebDAV)"), fontWeight = FontWeight.Bold)
-            if (cfg.davOn) Text(tr("Copie vers {1}. Seuls les fichiers nouveaux ou modifiés sont envoyés ; rien n'est jamais supprimé sur le NAS.", cfg.davUrl),
-                style = MaterialTheme.typography.bodySmall)
-            else Text(tr("Synology, QNAP, Nextcloud… : une copie de ton dossier OpenSecond, avec la même organisation."),
-                style = MaterialTheme.typography.bodySmall)
-        }
-        TextButton(onClick = {
-            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$GITHUB/tree/main/server"))) }
-        }) { Text(tr("Installer le serveur OpenSecond (Docker)")) }
+        else -> Text(tr("📱 Sur ce téléphone, toujours : dans Documents/OpenSecond. Tes vidéos entières restent dans ta galerie.") + " " +
+            tr("⚠️ Si ton téléphone est perdu, volé ou cassé, tes secondes disparaissent avec lui."), style = MaterialTheme.typography.bodySmall)
     }
 
-    if (cfg.serverOn || cfg.davOn || driveOn) {
+    if (ready) {
         Text(tr("Que sauvegarder ?"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
             Text(tr("Seulement mes secondes"), fontWeight = FontWeight.SemiBold)
             Text(tr("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…)."), style = MaterialTheme.typography.bodySmall)
         }
-        Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
+        if (method != "serveur") Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
             Text(tr("Aussi les vidéos entières"), fontWeight = FontWeight.SemiBold)
             Text(tr("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone. Pour les projets terminés, tu peux ensuite ne garder que les secondes (Mes projets)."),
                 style = MaterialTheme.typography.bodySmall)
         }
-        if (driveFull && cfg.serverOn) Text(tr("Le serveur Docker reçoit pour l'instant les secondes seulement ; les vidéos entières vont sur Google Drive et le NAS."),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         ToggleRow(tr("Seulement en Wi-Fi"), tr("Pour les sauvegardes automatiques."), cfg.wifiOnly) { save(cfg.copy(wifiOnly = it)) }
         Button(onClick = { run { Sync.runAll(context, journal, auto = false) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text(tr("  Sauvegarde en cours…")) } else Text(tr("Sauvegarder maintenant"))
@@ -169,16 +192,8 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     }
 
     // ---- restauration (nouveau téléphone, réinstallation)
-    if (cfg.serverOn || cfg.davOn || driveOn) {
-        var restoreFrom by remember { mutableStateOf<String?>(null) }
-        Text(tr("♻️ Restaurer une sauvegarde"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
-        Text(tr("Nouveau téléphone ou appli réinstallée : récupère tes secondes, tes projets et tes réglages."),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (driveOn) OutlinedButton(onClick = { restoreFrom = "drive" }, enabled = !busy) { Text(tr("Depuis Google Drive")) }
-            if (cfg.davOn) OutlinedButton(onClick = { restoreFrom = "nas" }, enabled = !busy) { Text(tr("Depuis mon NAS")) }
-            if (cfg.serverOn) OutlinedButton(onClick = { restoreFrom = "serveur" }, enabled = !busy) { Text(tr("Depuis mon serveur")) }
-        }
+    if (ready) {
+        TextButton(onClick = { restoreFrom = method }, enabled = !busy) { Text(tr("♻️ Restaurer une sauvegarde")) }
         restoreFrom?.let { from ->
             AlertDialog(onDismissRequest = { restoreFrom = null },
                 title = { Text(tr("Restaurer la sauvegarde ?")) },
@@ -186,9 +201,9 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
                 confirmButton = { TextButton(onClick = { restoreFrom = null; run { Restore.run(context, from) } }) { Text(tr("Restaurer")) } },
                 dismissButton = { TextButton(onClick = { restoreFrom = null }) { Text(tr("Annuler")) } })
         }
-    } else if (Restore.openBackup.not()) {
+    } else if (method != "aucune") {
         Text(tr("Pour restaurer une sauvegarde, connecte d'abord Google Drive, ton serveur ou ton NAS : le bouton « Restaurer » apparaîtra ici."),
-            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
     if (pairing) PairDialog(onDismiss = { pairing = false }) { c ->

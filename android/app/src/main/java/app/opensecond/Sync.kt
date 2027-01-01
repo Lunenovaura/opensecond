@@ -376,8 +376,10 @@ object Sync {
     }
 
     private suspend fun runAllLocked(context: Context, journal: Journal, auto: Boolean): SyncReport? {
-        val cfg = BackupConfig.load(context)
-        val driveOn = Drive.connected(context)
+        val method = BackupMethod.get(context)
+        val all = BackupConfig.load(context)
+        val cfg = all.copy(serverUrl = if (method == "serveur") all.serverUrl else "", davUrl = if (method == "nas") all.davUrl else "")
+        val driveOn = method == "drive" && Drive.connected(context)
         if (!cfg.serverOn && !cfg.davOn && !driveOn) return null
         if (auto && !onAllowedNetwork(context, cfg)) return null
         var total = SyncReport()
