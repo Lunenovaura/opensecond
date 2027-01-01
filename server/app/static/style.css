@@ -400,3 +400,13 @@ dialog#onboard { width: min(94vw, 460px); max-height: 92vh; overflow: auto; bord
 .donate-card h3 { color: var(--text); }
 .donate-btn { background: #8fcbeb; border-color: #8fcbeb; color: #0d3550; }
 .donate-btn:hover { background: #a3d5ef; }
+
+/* ---- mode « sauvegarde » : la web app ne sert qu'à vérifier ce que le téléphone a envoyé ---- */
+body:not([data-lite]) .lite-only { display: none !important; }
+body[data-lite] #card-film, body[data-lite] #card-alerts, body[data-lite] #fab, body[data-lite] #alert-today,
+body[data-lite] .tabbar a[data-tab="export"], body[data-lite] #player-chosen-opts, body[data-lite] #player-reserve-box,
+body[data-lite] #player-add, body[data-lite] #player-move, body[data-lite] #player-delete, body[data-lite] #ob-replay { display: none !important; }
+body[data-lite] .day.outside { opacity: .35; }
+body[data-lite] #settings-save { display: none !important; }
+body[data-lite] .day.today:not(.has)::after, body[data-lite] .day.today:not(.has)::before { content: none !important; }
+.lite-caption { margin: 8px 0 0; font-style: italic; }

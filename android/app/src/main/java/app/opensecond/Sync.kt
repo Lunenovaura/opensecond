@@ -220,6 +220,17 @@ object Sync {
             File(root, "projets.json").takeIf { it.exists() }?.let { state.put("projets", org.json.JSONArray(it.readText())) }
             Http.text(Http.call("${cfg.serverUrl}/api/mobile/state", "PUT", auth(cfg), state.toString().toRequestBody("application/json".toMediaType())))
         }.onFailure { if (!(it is HttpError && it.code == 404)) errors += "réglages : ${it.message}" }
+        // polices importées dans l'appli : envoyées au serveur (une fois), pour les y retrouver
+        if (resolve == null) runCatching {
+            fun norm(n: String) = n.lowercase().filter { it.isLetterOrDigit() }
+            val remote = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/fonts", "GET", auth(cfg)))).optJSONArray("fonts")
+            val names = (0 until (remote?.length() ?: 0)).map { norm(remote!!.getJSONObject(it).optString("name")) }.toSet()
+            journal.fonts().filter { norm(it.nameWithoutExtension) !in names }.forEach { f ->
+                val form = MultipartBody.Builder().setType(MultipartBody.FORM)
+                    .addFormDataPart("file", f.name, f.asRequestBody("application/octet-stream".toMediaType())).build()
+                runCatching { Http.text(Http.call("${cfg.serverUrl}/api/fonts", "POST", auth(cfg), form)) }
+            }
+        }
         SyncReport(sent, received, conflicts, errors)
     }
 

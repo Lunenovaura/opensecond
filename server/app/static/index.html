@@ -11,7 +11,7 @@
   <link rel="apple-touch-icon" href="/icon-192.png">
   <link rel="stylesheet" href="/style.css">
 </head>
-<body>
+<body data-lite="1">
   <!-- ============ Connexion / installation / invitation ============ -->
   <section id="view-login" class="login" hidden>
     <div class="login-card">
@@ -73,6 +73,8 @@
         <button class="btn primary" id="alert-cta">Ajouter</button>
       </div>
 
+      <div class="chips lite-only" id="lite-projects"></div>
+      <p class="hint lite-only" id="lite-project-info"></p>
       <div class="month-nav">
         <button class="icon-btn" id="prev-month" aria-label="Mois précédent">‹</button>
         <h2 id="month-title"></h2>
@@ -298,7 +300,7 @@
     <section id="view-settings" class="view" hidden>
       <h2>Réglages</h2>
       <form id="settings-form" class="settings">
-        <div class="card">
+        <div class="card" id="card-film">
           <h3>🎬 Mon film</h3>
           <span class="opt-label">Durée de chaque seconde</span>
           <div class="chips" id="default-dur">
@@ -344,7 +346,7 @@
           </div>
           <p class="hint">« Automatique » suit le réglage de ton téléphone ou de ton ordinateur. Ce choix est propre à cet appareil.</p>
         </div>
-        <div class="card">
+        <div class="card" id="card-alerts">
           <h3>Alertes</h3>
           <p class="hint">Si ta seconde du jour manque à l'heure choisie, tu reçois une alerte « série en danger » via <a href="https://ntfy.sh" target="_blank" rel="noopener">ntfy</a>. Installe l'appli ntfy, abonne-toi à un sujet au nom difficile à deviner et colle son adresse ici.</p>
           <label class="field">Adresse ntfy <input name="ntfy_url" placeholder="https://ntfy.sh/ma-seconde-7f3k9" inputmode="url"></label>
@@ -352,6 +354,12 @@
           <div class="reminders" id="reminders"></div>
           <button type="button" class="btn ghost wide" id="reminder-add">＋ Ajouter une alerte</button>
           <button type="button" class="btn ghost wide" id="test-notif">Envoyer une alerte de test</button>
+        </div>
+        <div class="card lite-only">
+          <h3>💾 Sauvegarde du téléphone</h3>
+          <p class="hint">Ce serveur sert de sauvegarde à l'appli Android : elle y envoie tes secondes (déjà coupées, donc très légères), tes projets et tes réglages. Tout se crée et se règle dans l'appli ; ici, tu vérifies simplement que tout est bien à l'abri.</p>
+          <p class="hint">Vidéos entières : le serveur ne les reçoit pas, il ne garde que les secondes. Pour les projets terminés, il n'y a donc rien à alléger ici.</p>
+          <p class="hint" id="lite-phone-state"></p>
         </div>
         <div class="card">
           <h3>Mon compte</h3>
@@ -370,7 +378,7 @@
         </div>
         <div class="card">
           <h3>📱 Téléphones connectés</h3>
-          <p class="hint">Pour la future appli Android : elle garde tes vidéos sur le téléphone, fonctionne partout (même sans réseau) et se synchronise toute seule quand tu rentres à la maison. Ton serveur n'a pas besoin d'être exposé sur Internet.</p>
+          <p class="hint">Connecte l'appli Android OpenSecond pour qu'elle sauvegarde ici tes secondes, tes projets et tes réglages, toute seule quand tu es à la maison. Ton serveur n'a pas besoin d'être exposé sur Internet.</p>
           <button type="button" class="btn primary wide" id="pair-btn">Connecter un téléphone</button>
           <div class="pair-box" id="pair-box" hidden>
             <div class="qr" id="pair-qr"></div>
@@ -393,7 +401,7 @@
           <a class="btn wide donate-btn" id="donate-link" target="_blank" rel="noopener">☕ Faire un don sur Ko-fi</a>
           <p class="hint">Merci ! Même sans don, parler de l'appli autour de toi, ça aide beaucoup.</p>
         </div>
-        <button type="submit" class="btn primary wide">Enregistrer</button>
+        <button type="submit" class="btn primary wide" id="settings-save">Enregistrer</button>
         <p class="hint center" id="settings-msg"></p>
       </form>
       <div class="card admin-card" id="admin-card" hidden>

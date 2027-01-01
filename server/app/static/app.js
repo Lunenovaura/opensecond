@@ -1,3 +1,4 @@
+const LITE = document.body.hasAttribute("data-lite");
 // Page de dons du projet (Ko-fi). Laisser vide pour masquer la carte « Soutenir le projet ».
 const DONATE_URL = "https://ko-fi.com/opensecond";
 
@@ -178,7 +179,7 @@ async function handleTokenLink() {
 async function refreshMe() {
   const me = await api("/api/me");
   state.me = me;
-  if (!me.onboarded) setTimeout(() => { if (!$("#onboard").open) openOnboarding(); }, 0);
+  if (!me.onboarded && !LITE) setTimeout(() => { if (!$("#onboard").open) openOnboarding(); }, 0);
   $("#hello").textContent = me.user.charAt(0).toUpperCase() + me.user.slice(1);
   $("#admin-card").hidden = me.role !== "admin";
   $("#pill-streak").textContent = me.streak;
@@ -209,10 +210,11 @@ function route() {
   if (!state.me) return;
   const [path, query] = location.hash.replace(/^#/, "").split("?");
   const params = new URLSearchParams(query || "");
-  const name = { "/ajouter": "add", "/modifier": "add", "/exporter": "export", "/reglages": "settings" }[path] || "calendar";
+  let name = { "/ajouter": "add", "/modifier": "add", "/exporter": "export", "/reglages": "settings" }[path] || "calendar";
+  if (LITE && (name === "add" || name === "export")) name = "calendar";
   Object.entries(VIEWS).forEach(([k, sel]) => { $(sel).hidden = k !== name; });
   $$(".tabbar a").forEach((a) => a.classList.toggle("active", a.dataset.tab === name));
-  $("#fab").hidden = name !== "calendar";
+  $("#fab").hidden = LITE || name !== "calendar";
   clearInterval(state.filmTimer);
   stopPreview();
   if (name === "calendar") renderCalendar();
@@ -229,6 +231,7 @@ document.addEventListener("click", (e) => {
 
 // ---------------------------------------------------------------- agenda
 async function renderCalendar() {
+  if (LITE) await loadLiteProjects();
   const ym = state.month;
   const [y, m] = ym.split("-").map(Number);
   $("#month-title").textContent = monthLabel(ym);
@@ -254,7 +257,12 @@ async function renderCalendar() {
     if (key === state.me.today) btn.classList.add("today");
     if (key > state.me.today) { btn.classList.add("future"); btn.disabled = true; }
     btn.setAttribute("aria-label", `${dayLabel(key)}${c && c.id ? " : seconde enregistrée" : c ? " : réserve à choisir" : ""}`);
-    btn.addEventListener("click", () => (c ? (location.hash = `#/modifier?jour=${key}`) : openPicker(key)));
+    if (LITE) {
+      const p = state.liteProject;
+      if (p && (key < p.debut || key > p.fin)) btn.classList.add("outside");
+      btn.addEventListener("click", () => { if (c) openDay(key); });
+      if (!c) btn.disabled = true;
+    } else btn.addEventListener("click", () => (c ? (location.hash = `#/modifier?jour=${key}`) : openPicker(key)));
     grid.appendChild(btn);
   }
   const done = list.filter((c) => c.id).length;
@@ -295,6 +303,11 @@ function renderDay() {
     const when = c.added ? new Date(c.added).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" }) : "";
     $("#player-meta").textContent = `${c.type === "photo" ? "Photo" : "Vidéo"} · ${fmtSec(c.duration)} · ${fmtSize(c.size)}${when ? ` · ajoutée le ${when}` : ""}`;
     $("#player-caption").value = d.caption || "";
+    let capEl = $("#lite-caption");
+    if (LITE) {
+      if (!capEl) { capEl = document.createElement("p"); capEl.id = "lite-caption"; capEl.className = "lite-caption"; $("#player-saved").after(capEl); }
+      capEl.textContent = d.caption ? `« ${d.caption} »` : "";
+    }
     $("#player-forward-row").hidden = c.type !== "video";
     $("#player-dur-row").hidden = c.type !== "photo";
     $("#player-forward").checked = c.forward;
@@ -1494,3 +1507,33 @@ window.addEventListener("hashchange", () => { if (/^#\/(invitation|reinitialiser
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
 document.addEventListener("visibilitychange", () => { if (!document.hidden && state.me) refreshMe().catch(() => {}); });
 boot();
+
+
+// ---------------------------------------------------------------- mode sauvegarde : projets envoyés par le téléphone
+async function loadLiteProjects() {
+  if (state.liteLoaded) return;
+  state.liteLoaded = true;
+  let st = {};
+  try { st = await api("/api/mobile/state"); } catch (e) { st = {}; }
+  const projects = (st.projets || []).slice().sort((a, b) => (a.debut < b.debut ? 1 : -1));
+  state.liteProjects = projects;
+  const box = $("#lite-projects");
+  const info = $("#lite-phone-state");
+  if (info) info.textContent = projects.length
+    ? `Reçu du téléphone : ${projects.length} projet${projects.length > 1 ? "s" : ""} et ses réglages.`
+    : "Le téléphone n'a pas encore envoyé ses projets et réglages (ils arrivent à la prochaine sauvegarde).";
+  if (!projects.length) { box.innerHTML = ""; return; }
+  const color = (c) => "#" + (Number(c) >>> 0).toString(16).padStart(8, "0").slice(2);
+  box.innerHTML = [`<button type="button" data-p="">Tout</button>`].concat(projects.map((p, i) =>
+    `<button type="button" data-p="${i}"><i style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${color(p.couleur)};margin-right:6px"></i>${esc(p.nom)}</button>`)).join("");
+  const pick = (i) => {
+    state.liteProject = i === "" ? null : projects[Number(i)];
+    $$("#lite-projects button").forEach((b) => b.classList.toggle("on", b.dataset.p === String(i)));
+    const p = state.liteProject;
+    $("#lite-project-info").textContent = p ? `Du ${dayLabel(p.debut)} au ${dayLabel(p.fin)}` : "";
+    if (p) { const end = p.fin < state.me.today ? p.fin : state.me.today; state.month = end.slice(0, 7); }
+    renderCalendar();
+  };
+  $$("#lite-projects button").forEach((b) => b.addEventListener("click", () => pick(b.dataset.p)));
+  $$("#lite-projects button")[0].classList.add("on");
+}
