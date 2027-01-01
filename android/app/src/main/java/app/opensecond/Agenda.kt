@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -471,31 +473,35 @@ private fun StreakCard(
         border = androidx.compose.foundation.BorderStroke(2.dp, accent.copy(alpha = 0.7f)),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
-        Row(Modifier.padding(start = 8.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Flame(current > 0, 34)
-            Spacer(Modifier.width(4.dp))
+        Row(Modifier.height(IntrinsicSize.Min).padding(start = 8.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            // À gauche : la flamme, commune à tous les projets (chaque jour filmé compte)
             Column(Modifier.weight(1f)) {
-                Text(project.name, Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onList), color = accent,
-                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                Spacer(Modifier.height(2.dp))
-                Row {
-                    Text("$current", Modifier.alignByBaseline(), fontSize = 28.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
+                Text(tr("Ta flamme · tous projets"), Modifier.padding(start = 6.dp), style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Flame(current > 0, 30)
+                    Spacer(Modifier.width(2.dp))
+                    Text("$current", fontSize = 28.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (current > 1) tr("jours d'affilée") else tr("jour d'affilée"), Modifier.alignByBaseline(), lineHeight = 18.sp)
+                    Text(if (current > 1) tr("jours d'affilée") else tr("jour d'affilée"), lineHeight = 16.sp, style = MaterialTheme.typography.bodyMedium)
                 }
-                Spacer(Modifier.height(3.dp))
                 Text(if (todayDone) tr("Record : {1} · seconde du jour ✓", best) else tr("Record : {1} · il reste la journée", best),
-                    style = MaterialTheme.typography.bodySmall, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Modifier.padding(start = 6.dp), style = MaterialTheme.typography.bodySmall, lineHeight = 16.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Spacer(Modifier.width(8.dp))
-            // l'anneau du projet est un bouton : modifier ce projet (ou en créer un autre)
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(56.dp).clip(CircleShape).border(1.5.dp, accent.copy(alpha = 0.5f), CircleShape)
+            Box(Modifier.padding(horizontal = 10.dp).fillMaxHeight().width(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+            // À droite : l'avancement du projet affiché ; l'anneau est un bouton (modifier ce projet ou en créer un autre)
+            Column(Modifier.width(92.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(project.name, Modifier.clip(RoundedCornerShape(6.dp)).clickable(onClick = onList), color = accent,
+                    fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Spacer(Modifier.height(4.dp))
+                Box(Modifier.size(50.dp).clip(CircleShape).border(1.5.dp, accent.copy(alpha = 0.5f), CircleShape)
                     .background(accent.copy(alpha = 0.07f)).clickable(onClick = onRing), contentAlignment = Alignment.Center) {
-                    ProjectRing(progress?.segments ?: 0, 40, accent)
+                    ProjectRing(progress?.segments ?: 0, 36, accent)
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(progress?.let { "${it.done}/${it.total}" } ?: "", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                Text(progress?.let { tr("{1} / {2} jours", it.done, it.total) } ?: "", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
     }
