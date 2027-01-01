@@ -119,7 +119,7 @@ def page(t, a):
 <body>
 <header class="wrap top">
   <a class="brand" href="./"><img src="{a}assets/logo.svg" alt=""><span>Open<b>Second</b></span></a>
-  <nav><a href="#comment">{n[0]}</a><a href="#projets">{n[1]}</a><a href="#vie-privee">{n[2]}</a><a href="#questions">{n[3]}</a>
+  <nav><a href="#comment">{n[0]}</a><a href="#projets">{n[1]}</a><a href="#comparatif">{t['vs_nav']}</a><a href="#vie-privee">{n[2]}</a><a href="#questions">{n[3]}</a>
     <a class="lang" href="{t['other']}">{t['other_label']}</a></nav>
 </header>
 <main>
@@ -149,6 +149,11 @@ def page(t, a):
 
 <section class="home" id="vie-privee"><div class="wrap cols"><div><h2>{t['home_h']}</h2><p>{t['home_p']}</p>
   <ul class="promises">{''.join(f'<li>{x}</li>' for x in t['promises'])}</ul></div><ul class="where">{where}</ul></div></section>
+
+<section class="versus" id="comparatif"><div class="wrap"><h2>{t['vs_h']}</h2><p class="intro">{t['vs_p']}</p>
+  <div class="tbl"><table><thead><tr><th></th><th class="us">OpenSecond</th><th>{t['vs_free']}</th><th>{t['vs_pro']}</th></tr></thead><tbody>
+  {''.join(f'<tr><th scope="row">{r[0]}</th>' + ''.join(f'<td class="{"us " if i == 0 else ""}{"y" if v == "y" else "n" if v == "n" else "t"}">{ {"y": "<span aria-label=\'" + t["yes"] + "\'>✓</span>", "n": "<span aria-label=\'" + t["no"] + "\'>✕</span>"}.get(v, v) }</td>' for i, v in enumerate(r[1:])) + '</tr>' for r in t['vs_rows'])}
+  </tbody></table></div><p class="small fine">{t['vs_note']}</p></div></section>
 
 <section class="faq" id="questions"><div class="wrap"><h2>{t['faq_h']}</h2><div class="qs">{faq}</div></div></section>
 
@@ -205,6 +210,24 @@ FR = dict(
            ('🖥️', 'Ton serveur à la maison', "Le petit serveur OpenSecond (Docker), pour toute la famille. On connecte son téléphone avec un QR code."),
            ('🗄️', 'Ton NAS', "Synology, QNAP, Nextcloud… en WebDAV : une copie de ton dossier OpenSecond, rangée pareil."),
            ('♻️', 'Nouveau téléphone ?', "Reconnecte ta sauvegarde : secondes, légendes, cadrages, projets et réglages reviennent.")],
+    vs_h='OpenSecond ou 1 Second Everyday ?',
+    vs_p="1 Second Everyday (1SE) a inventé le genre, et c'est une belle appli. Voici ce que chacune propose, fonction par fonction.",
+    vs_nav='Comparatif', vs_free='1SE gratuit', vs_pro='1SE Pro', yes='oui', no='non',
+    vs_rows=[('Prix', 'Gratuit', 'Gratuit', '49,99 $ par an'),
+             ('Une seconde par jour, calendrier et film', 'y', 'y', 'y'),
+             ("Séquences jusqu'à 10 secondes", 'y', 'n', 'y'),
+             ('Plusieurs projets (un enfant, un voyage…)', 'y', 'n', 'y'),
+             ('Musique dans le film', 'y', 'n', 'y'),
+             ('Sauvegarde en ligne', 'y', 'n', 'y'),
+             ('Sauvegarde chez toi : ton Google Drive, ton serveur ou ton NAS', 'y', 'n', 'n'),
+             ('Films sans logo ajouté', 'y', 'n', 'y'),
+             ('Sans publicité', 'y', 'y', 'y'),
+             ('Code source ouvert (logiciel libre)', 'y', 'n', 'n'),
+             ('Plusieurs secondes le même jour', 'n', 'n', 'y'),
+             ('Film à plusieurs (famille, amis)', 'n', 'n', 'y'),
+             ('Export en 4K', 'n', 'n', 'y'),
+             ('Disponible sur iPhone', 'n', 'y', 'y')],
+    vs_note="Comparaison faite à partir du site 1se.co, consulté le 1er janvier 2027 ; les offres de 1SE peuvent évoluer. 1 Second Everyday et 1SE sont des marques de 1 Second Everyday, P.B.C., sans lien avec OpenSecond.",
     faq_h='Bonnes questions.',
     faq=[("C'est vraiment gratuit ?", "Oui. OpenSecond est un logiciel libre (licence AGPL), développé sur du temps libre. Pas de version payante, pas de publicité. Si l'appli te plaît, tu peux faire un don."),
          ('Et sur iPhone ?', "Pour l'instant, OpenSecond existe seulement sur Android."),
@@ -258,6 +281,24 @@ EN = dict(
            ('🖥️', 'Your home server', "The small OpenSecond server (Docker), for the whole family. Connect a phone by scanning a QR code."),
            ('🗄️', 'Your NAS', "Synology, QNAP, Nextcloud… over WebDAV: a copy of your OpenSecond folder, same layout."),
            ('♻️', 'New phone?', "Reconnect your backup: seconds, captions, framing, projects and settings come back.")],
+    vs_h='OpenSecond or 1 Second Everyday?',
+    vs_p="1 Second Everyday (1SE) invented the genre, and it's a lovely app. Here is what each one offers, feature by feature.",
+    vs_nav='Compare', vs_free='1SE free', vs_pro='1SE Pro', yes='yes', no='no',
+    vs_rows=[('Price', 'Free', 'Free', '$49.99 a year'),
+             ('One second a day, calendar and film', 'y', 'y', 'y'),
+             ('Clips up to 10 seconds', 'y', 'n', 'y'),
+             ('Several projects (a child, a trip…)', 'y', 'n', 'y'),
+             ('Music in the film', 'y', 'n', 'y'),
+             ('Cloud backup', 'y', 'n', 'y'),
+             ('Backup you own: your Google Drive, server or NAS', 'y', 'n', 'n'),
+             ('Films without added branding', 'y', 'n', 'y'),
+             ('No ads', 'y', 'y', 'y'),
+             ('Open source (free software)', 'y', 'n', 'n'),
+             ('Several seconds on the same day', 'n', 'n', 'y'),
+             ('Shared films (family, friends)', 'n', 'n', 'y'),
+             ('4K export', 'n', 'n', 'y'),
+             ('Available on iPhone', 'n', 'y', 'y')],
+    vs_note="Comparison based on the 1se.co website, checked on 1 January 2027; 1SE's offers may change. 1 Second Everyday and 1SE are trademarks of 1 Second Everyday, P.B.C., not affiliated with OpenSecond.",
     faq_h='Good questions.',
     faq=[('Is it really free?', "Yes. OpenSecond is free software (AGPL licence), built in spare time. No paid tier, no ads. If you like it, you can make a donation."),
          ('What about iPhone?', "For now, OpenSecond is Android only."),

@@ -192,6 +192,22 @@ section h2 { font-size: clamp(2rem, 4.2vw, 3rem); max-width: 20ch; }
 .where strong { display: block; font-weight: 600; }
 .where p { color: #2c3a46; font-size: .98rem; }
 
+/* comparatif */
+.versus { padding: 5rem 0; background: #fafaf8; }
+.versus .intro { margin-top: 1rem; color: #3b3c42; }
+.tbl { margin-top: 2.2rem; overflow-x: auto; }
+.tbl table { width: 100%; border-collapse: collapse; min-width: 560px; }
+.tbl th, .tbl td { padding: .8rem .9rem; border-bottom: 1.5px solid var(--line); text-align: center; }
+.tbl tbody th { text-align: left; font-weight: 400; color: #33343a; }
+.tbl thead th { font: 700 1.05rem var(--display); vertical-align: bottom; }
+.tbl .us { background: color-mix(in srgb, var(--orange) 8%, white); }
+.tbl thead .us { color: var(--orange); border-radius: 14px 14px 0 0; }
+.tbl tbody tr:last-child .us { border-radius: 0 0 14px 14px; }
+.tbl td.y span { color: #1f9d55; font-weight: 700; font-size: 1.2rem; }
+.tbl td.n span { color: #d64541; font-weight: 700; font-size: 1.1rem; }
+.tbl td.t { font-weight: 600; }
+.fine { margin-top: 1rem; max-width: 80ch; }
+
 /* questions */
 .faq { padding: 4.5rem 0; }
 .qs { margin-top: 2rem; max-width: 70ch; border-top: 1.5px solid var(--line); }
