@@ -44,6 +44,16 @@
         </activity>
 
         <!-- Icône de l'appli : la classique, ou (en option) l'anneau qui se remplit avec le projet. Une seule est active. -->
+        <!-- Widgets de l'écran d'accueil -->
+        <receiver android:name=".FlameWidget" android:exported="false" android:label="@string/widget_flame_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_flame_info" />
+        </receiver>
+        <receiver android:name=".ProjectWidget" android:exported="false" android:label="@string/widget_project_name">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_project_info" />
+        </receiver>
+
         <activity-alias
             android:name=".Launcher"
             android:targetActivity=".MainActivity"

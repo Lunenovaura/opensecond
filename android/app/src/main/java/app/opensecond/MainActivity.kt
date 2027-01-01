@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
 
     /** Retour de la connexion Google Drive. */
     private fun handleRedirect(intent: Intent?) {
+        if (intent?.getBooleanExtra(Widgets.EXTRA_CAMERA, false) == true) { Restore.openCamera = true; intent.removeExtra(Widgets.EXTRA_CAMERA) }
         val uri = intent?.data ?: return
         if (uri.scheme != packageName || uri.path != "/oauth2redirect") return
         val app = applicationContext
@@ -76,6 +77,7 @@ class MainActivity : ComponentActivity() {
                 val seg = if (prefs.dynamicIcon) Projects.progress(Journal.open(app), followed).segments else 0
                 Projects.applyIcon(app, prefs.dynamicIcon, seg)
             }
+            runCatching { Widgets.refresh(app) }
             runCatching { Sync.runAll(app, Journal.open(app), auto = true) }   // sauvegarde en partant, si configurée
         }
     }
@@ -165,6 +167,7 @@ private fun MainScreens(
     val snackbar = remember { SnackbarHostState() }
 
     var camera by remember { mutableStateOf(false) }
+    LaunchedEffect(Restore.openCamera) { if (Restore.openCamera) { camera = true; Restore.openCamera = false } }
     if (camera) {
         BackHandler { camera = false }
         CameraScreen(prefs, onClose = { camera = false }) { uri, isPhoto ->

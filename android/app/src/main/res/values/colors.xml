@@ -6,4 +6,7 @@
     <color name="sun">#FFC94A</color>
     <color name="ink">#1D1E22</color>
     <color name="white">#FFFFFF</color>
+    <color name="widget_bg">#FFFFFFFF</color>
+    <color name="widget_text">#FF1D1E22</color>
+    <color name="widget_sub">#FF5F6068</color>
 </resources>

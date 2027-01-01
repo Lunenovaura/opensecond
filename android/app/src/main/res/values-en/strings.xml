@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_flame_name">My flame</string>
+    <string name="widget_flame_desc">Your streak of the day, and a button to film your second.</string>
+    <string name="widget_project_name">My project</string>
+    <string name="widget_project_desc">Your project\'s ring, filling up day by day.</string>
+</resources>

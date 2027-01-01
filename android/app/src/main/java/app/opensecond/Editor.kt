@@ -94,6 +94,7 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
                 journal.save(draft.date, out, if (draft.isPhoto) "photo" else "video",
                     if (draft.isPhoto) (ex?.duration ?: 2.0) else clipMs / 1000.0, start, caption, forward,
                     rotation = if (draft.isSource) rotation else (((ex?.rotation ?: 0) + rotation) % 360), fit = if (crop != null) "recadrer" else fitOverride, crop = crop, source = source, motion = motion)
+                runCatching { Widgets.refresh(context) }
                 snackbar.showSnackbar(if (ex != null) tr("Seconde modifiée ✓") else tr("Seconde enregistrée ✓"))
                 onDone()
             } catch (e: Exception) {

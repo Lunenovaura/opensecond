@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_flame_name">La mia fiamma</string>
+    <string name="widget_flame_desc">La tua serie del giorno e un pulsante per girare il tuo secondo.</string>
+    <string name="widget_project_name">Il mio progetto</string>
+    <string name="widget_project_desc">L\'anello del tuo progetto, che si riempie giorno dopo giorno.</string>
+</resources>

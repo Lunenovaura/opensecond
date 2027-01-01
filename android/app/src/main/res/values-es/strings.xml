@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_flame_name">Mi llama</string>
+    <string name="widget_flame_desc">Tu racha del día y un botón para grabar tu segundo.</string>
+    <string name="widget_project_name">Mi proyecto</string>
+    <string name="widget_project_desc">El anillo de tu proyecto, que se llena día a día.</string>
+</resources>

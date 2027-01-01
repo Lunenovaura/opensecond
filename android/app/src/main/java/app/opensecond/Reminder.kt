@@ -95,6 +95,7 @@ object Reminder {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         I18n.init(context)
+        runCatching { Widgets.refresh(context) }
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
             else -> Reminder.notifyIfMissing(context, intent.getStringExtra("kind") ?: "fixe")

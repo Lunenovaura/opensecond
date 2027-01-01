@@ -18,6 +18,8 @@ object Restore {
     var version by mutableIntStateOf(0)
     /** Demande d'ouvrir les réglages de sauvegarde (depuis le guide de démarrage : « J'ai déjà une sauvegarde »). */
     var openBackup by androidx.compose.runtime.mutableStateOf(false)
+    /** Demande d'ouvrir la caméra (bouton « + » du widget). */
+    var openCamera by androidx.compose.runtime.mutableStateOf(false)
 
     private val STATE_FILES = setOf("reglages.json", "projets.json")
     fun isStateFile(rel: String) = rel in STATE_FILES
