@@ -177,7 +177,7 @@ object Drive {
         val idx = c.getSharedPreferences("$PREFS-index", Context.MODE_PRIVATE)
         val root = folder(c, "OpenSecond", null)
         var sent = 0; val errors = mutableListOf<String>()
-        // Jours à ne plus garder en ligne : ceux qui n'appartiennent qu'à des projets terminés marqués « ne pas garder »
+        // Vidéos entières à retirer : jours qui n'appartiennent qu'à des projets terminés réglés sur « seulement les secondes »
         val projects = Projects.load(c)
         fun excluded(date: java.time.LocalDate): Boolean {
             val inside = projects.filter { !date.isBefore(it.start) && !date.isAfter(it.end) }
@@ -189,16 +189,15 @@ object Drive {
             runCatching { http.newCall(api(c, "https://www.googleapis.com/drive/v3/files/$id").delete().build()).execute().close() }
             idx.edit().remove(key).apply()
         }
-        idx.all.keys.filter { it.startsWith("f:") || it.startsWith("oid:") }.forEach { k ->
-            val d = if (k.startsWith("oid:")) runCatching { java.time.LocalDate.parse(k.removePrefix("oid:")) }.getOrNull() else dateOf(k.removePrefix("f:"))
-            if (d != null && excluded(d)) { remove(k); if (k.startsWith("oid:")) idx.edit().remove("o:$d").apply() }
+        idx.all.keys.filter { it.startsWith("oid:") }.forEach { k ->
+            val d = runCatching { java.time.LocalDate.parse(k.removePrefix("oid:")) }.getOrNull()
+            if (d != null && excluded(d)) { remove(k); idx.edit().remove("o:$d").apply() }
         }
         val files = journal.root.walkTopDown().filter { it.isFile }
             .map { it to it.relativeTo(journal.root).invariantSeparatorsPath }
             .filter { (_, rel) -> !rel.startsWith(".cache") && !rel.startsWith("corbeille") && !rel.endsWith(".partiel") && rel != ".nomedia" }
             .toList()
         for ((f, rel) in files) {
-            if (dateOf(rel)?.let { excluded(it) } == true) continue
             val stamp = "${f.length()}:${f.lastModified()}"
             val known = idx.getString("f:$rel", null)
             if (known?.substringAfter('|') == stamp) continue
