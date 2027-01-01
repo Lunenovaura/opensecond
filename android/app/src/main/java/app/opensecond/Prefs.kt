@@ -34,6 +34,7 @@ data class Prefs(
     val fadeOut: Float = 3f,
     val duckLevel: Int = 25,            // % du volume de la musique sur les secondes au son mis en avant
     val dynamicIcon: Boolean = false,   // icône de l'appli qui suit le projet
+    val iconProject: String = "",       // projet suivi par l'icône (vide = celui qui est choisi dans l'Agenda)
 ) {
     /** Les réglages propres à un projet (format, durée, texte, musique…), en JSON. */
     fun filmJson(): String = org.json.JSONObject()
@@ -97,6 +98,7 @@ data class Prefs(
                 fadeOut = p.getFloat("fade_out", 3f),
                 duckLevel = p.getInt("duck", 25),
                 dynamicIcon = p.getBoolean("icone_projet", false),
+                iconProject = p.getString("icone_projet_id", "") ?: "",
             )
         }
 
@@ -130,6 +132,7 @@ data class Prefs(
                 .putFloat("fade_out", v.fadeOut)
                 .putInt("duck", v.duckLevel)
                 .putBoolean("icone_projet", v.dynamicIcon)
+                .putString("icone_projet_id", v.iconProject)
                 .apply()
         }
     }

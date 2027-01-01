@@ -71,7 +71,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
             runCatching {
                 val prefs = Prefs.load(app)
-                val seg = if (prefs.dynamicIcon) Projects.progress(Journal.open(app), Projects.active(app)).segments else 0
+                val followed = Projects.load(app).firstOrNull { it.id == prefs.iconProject } ?: Projects.active(app)
+                val seg = if (prefs.dynamicIcon) Projects.progress(Journal.open(app), followed).segments else 0
                 Projects.applyIcon(app, prefs.dynamicIcon, seg)
             }
             runCatching { Sync.runAll(app, Journal.open(app), auto = true) }   // sauvegarde en partant, si configurée

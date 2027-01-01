@@ -196,6 +196,17 @@ fun SettingsScreen(
                 ToggleRow("L'icône suit mon projet", "L'anneau de l'icône se remplit au fil de ton projet en cours (12 étapes).", prefs.dynamicIcon) {
                     update(prefs.copy(dynamicIcon = it))
                 }
+                if (prefs.dynamicIcon) {
+                    Label("Projet suivi par l'icône")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(selected = projects.none { it.id == prefs.iconProject }, onClick = { update(prefs.copy(iconProject = "")) },
+                            label = { Text("Celui affiché dans l'Agenda") })
+                        projects.filter { !it.end.isBefore(java.time.LocalDate.now()) }.forEach { p ->
+                            FilterChip(selected = prefs.iconProject == p.id, onClick = { update(prefs.copy(iconProject = p.id)) }, label = { Text(p.name) },
+                                leadingIcon = { Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent)) })
+                        }
+                    }
+                }
                 Note("L'icône change quand tu quittes l'appli. Sur certains téléphones, elle peut disparaître de l'écran d'accueil à chaque changement : il suffit de la remettre depuis la liste des applis. Le widget (bientôt) n'a pas ce souci.")
             }
 

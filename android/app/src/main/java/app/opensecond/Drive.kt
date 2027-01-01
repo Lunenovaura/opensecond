@@ -177,11 +177,28 @@ object Drive {
         val idx = c.getSharedPreferences("$PREFS-index", Context.MODE_PRIVATE)
         val root = folder(c, "OpenSecond", null)
         var sent = 0; val errors = mutableListOf<String>()
+        // Jours à ne plus garder en ligne : ceux qui n'appartiennent qu'à des projets terminés marqués « ne pas garder »
+        val projects = Projects.load(c)
+        fun excluded(date: java.time.LocalDate): Boolean {
+            val inside = projects.filter { !date.isBefore(it.start) && !date.isAfter(it.end) }
+            return inside.isNotEmpty() && inside.all { !it.keepInCloud && it.end.isBefore(java.time.LocalDate.now()) }
+        }
+        fun dateOf(rel: String) = runCatching { java.time.LocalDate.parse(rel.substringAfterLast('/').substringBefore('.')) }.getOrNull()
+        fun remove(key: String) {
+            val id = idx.getString(key, null)?.substringBefore('|') ?: return
+            runCatching { http.newCall(api(c, "https://www.googleapis.com/drive/v3/files/$id").delete().build()).execute().close() }
+            idx.edit().remove(key).apply()
+        }
+        idx.all.keys.filter { it.startsWith("f:") || it.startsWith("oid:") }.forEach { k ->
+            val d = if (k.startsWith("oid:")) runCatching { java.time.LocalDate.parse(k.removePrefix("oid:")) }.getOrNull() else dateOf(k.removePrefix("f:"))
+            if (d != null && excluded(d)) { remove(k); if (k.startsWith("oid:")) idx.edit().remove("o:$d").apply() }
+        }
         val files = journal.root.walkTopDown().filter { it.isFile }
             .map { it to it.relativeTo(journal.root).invariantSeparatorsPath }
             .filter { (_, rel) -> !rel.startsWith(".cache") && !rel.startsWith("corbeille") && !rel.endsWith(".partiel") && rel != ".nomedia" }
             .toList()
         for ((f, rel) in files) {
+            if (dateOf(rel)?.let { excluded(it) } == true) continue
             val stamp = "${f.length()}:${f.lastModified()}"
             val known = idx.getString("f:$rel", null)
             if (known?.substringAfter('|') == stamp) continue
@@ -200,6 +217,7 @@ object Drive {
         if (fullVideos(c)) {
             val dir = folder(c, "Vidéos entières", root)
             for (date in journal.allDays().sorted()) {
+                if (excluded(date)) continue
                 val src = journal.load(date)?.source?.takeIf { it.isNotEmpty() } ?: continue
                 if (idx.getString("o:$date", null) == src) continue
                 runCatching {
@@ -207,8 +225,8 @@ object Drive {
                     val size = c.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: return@runCatching
                     val mime = c.contentResolver.getType(uri) ?: "video/mp4"
                     val ext = if (mime.startsWith("image/")) "jpg" else "mp4"
-                    upload(c, "$date.$ext", dir, null, size, mime) { c.contentResolver.openInputStream(uri) ?: error("vidéo illisible") }
-                    idx.edit().putString("o:$date", src).apply(); sent++
+                    val id = upload(c, "$date.$ext", dir, null, size, mime) { c.contentResolver.openInputStream(uri) ?: error("vidéo illisible") }
+                    idx.edit().putString("o:$date", src).putString("oid:$date", id).apply(); sent++
                 }.onFailure { errors += "vidéo entière du $date : ${it.message}" }
             }
         }

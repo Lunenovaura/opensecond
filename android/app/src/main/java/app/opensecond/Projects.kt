@@ -66,7 +66,8 @@ import java.time.temporal.ChronoUnit
 
 /** Un projet vidéo : une période à remplir (une année, un été, la première année d'un enfant…). */
 data class Project(val id: String, val name: String, val start: LocalDate, val end: LocalDate, val color: Long = 0xFFFF5A36,
-                   val film: String = "") {   // réglages du film propres au projet (JSON, vide = ceux de l'appli)
+                   val film: String = "",     // réglages du film propres au projet (JSON, vide = ceux de l'appli)
+                   val keepInCloud: Boolean = true) {   // une fois terminé : garder ses secondes sur Google Drive
     val accent: Color get() = Color(color)
     val totalDays: Int get() = (ChronoUnit.DAYS.between(start, end) + 1).toInt().coerceAtLeast(1)
 }
@@ -99,7 +100,7 @@ object Projects {
             val a = JSONArray(raw ?: "[]")
             (0 until a.length()).map { a.getJSONObject(it) }.map {
                 Project(it.getString("id"), it.getString("nom"), LocalDate.parse(it.getString("debut")), LocalDate.parse(it.getString("fin")),
-                    it.optLong("couleur", 0xFFFF5A36), it.optString("film", ""))
+                    it.optLong("couleur", 0xFFFF5A36), it.optString("film", ""), it.optBoolean("garder_en_ligne", true))
             }
         }.getOrDefault(emptyList())
         return list.ifEmpty { listOf(defaultProject()) }
@@ -107,7 +108,7 @@ object Projects {
 
     fun save(c: Context, list: List<Project>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString()).put("couleur", it.color).put("film", it.film)) }
+        list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString()).put("couleur", it.color).put("film", it.film).put("garder_en_ligne", it.keepInCloud)) }
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("liste", a.toString()).apply()
         runCatching {   // copie dans le journal : elle part avec les sauvegardes (Google Drive, NAS)
             val f = File(Journal.open(c).root, "projets.json")
@@ -246,6 +247,15 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                         Text("${p.start.format(dfmt)} → ${p.end.format(dfmt)} · ${pr.done} / ${pr.total} jours",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LinearProgressIndicator(progress = { pr.fraction }, color = p.accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        if (p.end.isBefore(now) && Drive.connected(context)) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text("Garder sur mon Google Drive", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
+                                androidx.compose.material3.Switch(p.keepInCloud, { on -> Projects.upsert(context, p.copy(keepInCloud = on)) },
+                                    colors = androidx.compose.material3.SwitchDefaults.colors(checkedTrackColor = p.accent, uncheckedThumbColor = Color(0xFF6B6D75), uncheckedTrackColor = Color(0xFFE2E1DD)))
+                            }
+                            if (!p.keepInCloud) Text("Ses secondes sont retirées de ton Drive (elles restent sur le téléphone, et dans les autres projets qui les contiennent).",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         if (shots.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             shots.forEach { e -> Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(p.accent.copy(alpha = 0.2f))) { Thumb(journal, e, Modifier.size(14.dp)) } }
                         }
@@ -340,7 +350,7 @@ private fun ProjectDialog(initial: Project?, canDelete: Boolean, onDismiss: () -
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && !end.isBefore(start), onClick = {
-                onSave(Project(initial?.id ?: "p-${System.currentTimeMillis()}", name.trim(), start, end, color, initial?.film ?: ""))
+                onSave(Project(initial?.id ?: "p-${System.currentTimeMillis()}", name.trim(), start, end, color, initial?.film ?: "", initial?.keepInCloud ?: true))
             }) { Text(if (initial == null) "Créer" else "Enregistrer") }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },

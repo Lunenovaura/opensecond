@@ -46,7 +46,7 @@ val PROJECT_COLORS: List<Pair<Long, String>> = listOf(
 fun OpenSecondTheme(theme: String = "auto", accent: Color? = null, content: @Composable () -> Unit) {
     val dark = when (theme) { "clair" -> false; "sombre" -> true; else -> isSystemInDarkTheme() }
     var scheme = if (dark) Dark else Light
-    if (accent != null && accent != Orange) {
+    if (accent != null) {   // toujours la couleur exacte du projet (orange compris)
         val soft = androidx.compose.ui.graphics.lerp(accent, if (dark) Color.Black else Color.White, if (dark) 0.7f else 0.88f)
         scheme = scheme.copy(primary = accent, onPrimary = Color.White, primaryContainer = soft,
             onPrimaryContainer = if (dark) Color.White else Ink, secondaryContainer = soft,
