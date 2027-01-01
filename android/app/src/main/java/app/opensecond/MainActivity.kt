@@ -103,7 +103,6 @@ private fun Root() {
     val pv = Projects.version
     val project = remember(pv) { Projects.active(context) }
     val effective = prefs.withFilm(project.film)
-    LaunchedEffect(Restore.version) { if (Restore.version > 0) { prefs = Prefs.load(context); journal = Journal.open(context); guide = false } }
     fun saveGlobal(p: Prefs) { prefs = p; Prefs.save(context, p); Reminder.schedule(context, p) }
     fun update(p: Prefs) {
         val film = p.filmJson()
@@ -111,6 +110,7 @@ private fun Root() {
         saveGlobal(p.withFilm(prefs.filmJson()))   // les réglages de l'appli gardent leurs propres valeurs de film
     }
     var guide by remember { mutableStateOf(!prefs.onboarded) }
+    LaunchedEffect(Restore.version) { if (Restore.version > 0) { prefs = Prefs.load(context); journal = Journal.open(context); guide = false } }
     val scope = rememberCoroutineScope()
 
     fun moveStorage(target: String, done: (String?) -> Unit) {
