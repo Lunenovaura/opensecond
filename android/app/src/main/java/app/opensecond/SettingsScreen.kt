@@ -94,7 +94,7 @@ fun SettingsScreen(
     fun pickTime(initial: Int, onPicked: (Int) -> Unit) =
         TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true).show()
 
-    Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(modifier = modifier, topBar = { TopAppBar(colors = brandBarColors(), title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
             // ---------------- réglages du projet choisi (suivent la carte qu'on fait glisser dans l'Agenda)
@@ -115,18 +115,22 @@ fun SettingsScreen(
                     }
                     Text("${project.name} · du ${project.start.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))} au ${project.end.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))}",
                         fontWeight = FontWeight.SemiBold)
-                    Note("Les réglages ci-dessous (et le texte et la musique de l'onglet Film) sont propres à ce projet. Fais glisser la carte de la flamme dans l'Agenda pour changer de projet.")
+                    Note("Tout ce qui est dans ce cadre (et le texte et la musique de l'onglet Film) est propre à ce projet. Fais glisser la carte de la flamme dans l'Agenda pour changer de projet.")
                     OutlinedButton(onClick = { projectSheet = project.id }) { Text("Nom, dates et couleur du projet") }
-                }
-            }
-            projectSheet?.let { ProjectSheet(journal, 0, onDismiss = { projectSheet = null }, startWith = it) }
-
-            Section("🎬 Film du projet « ${project.name} »") {
-                Label("Durée de chaque seconde")
+                    androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp), color = project.accent.copy(alpha = 0.3f))
+                    Text("🎬 Le film de ce projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Label("Durée des séquences")
+                var customDur by remember(project.id) { mutableStateOf(prefs.durationS !in DURATIONS) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    DURATIONS.forEach { d -> FilterChip(selected = prefs.durationS == d, onClick = { update(prefs.copy(durationS = d)) }, label = { Text(fmtSeconds(d)) }) }
+                    DURATIONS.forEach { d -> FilterChip(selected = !customDur && prefs.durationS == d, onClick = { customDur = false; update(prefs.copy(durationS = d)) }, label = { Text(fmtSeconds(d)) }) }
+                    FilterChip(selected = customDur, onClick = { customDur = true }, label = { Text(if (customDur) "Personnalisée : ${fmtSeconds(prefs.durationS)}" else "Personnalisée") })
                 }
-                Note("S'applique aux secondes que tu ajoutes à partir de maintenant.")
+                if (customDur) {
+                    androidx.compose.material3.Slider(prefs.durationS, { v -> update(prefs.copy(durationS = (Math.round(v * 2) / 2f).coerceIn(0.5f, 10f))) },
+                        valueRange = 0.5f..10f, steps = 18)
+                    Note("De 0,5 à 10 secondes, par demi-seconde.")
+                }
+                Note("S'applique aux séquences que tu ajoutes à partir de maintenant.")
                 Label("Format du film")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ASPECTS.forEach { (id, name, _) -> FilterChip(selected = prefs.aspect == id, onClick = { update(prefs.copy(aspect = id)) }, label = { Text("$name $id") }) }
@@ -138,8 +142,9 @@ fun SettingsScreen(
                     FilterChip(selected = prefs.fit == "flou", onClick = { update(prefs.copy(fit = "flou")) }, label = { Text("Fond flouté") })
                 }
                 Note("Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.")
-                TextButton(onClick = onReplayGuide) { Text("Revoir le guide de démarrage") }
+                }
             }
+            projectSheet?.let { ProjectSheet(journal, 0, onDismiss = { projectSheet = null }, startWith = it) }
 
             Spacer(Modifier.height(6.dp))
             Text("Réglages de l'appli", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
@@ -212,6 +217,7 @@ fun SettingsScreen(
                     }
                 }
                 Note("« Automatique » suit le réglage du téléphone.")
+                TextButton(onClick = onReplayGuide) { Text("Revoir le guide de démarrage") }
             }
 
             Card(

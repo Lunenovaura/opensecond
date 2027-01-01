@@ -151,7 +151,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
 
     Scaffold(
         modifier = modifier,
-        topBar = { TopAppBar(title = { Row(verticalAlignment = Alignment.CenterVertically) { LogoTile(); Spacer(Modifier.width(10.dp)); Text("OpenSecond", fontWeight = FontWeight.Bold) } }) },
+        topBar = { TopAppBar(colors = brandBarColors(), title = { Row(verticalAlignment = Alignment.CenterVertically) { LogoTile(onColor = true); Spacer(Modifier.width(10.dp)); Text("OpenSecond", fontWeight = FontWeight.Bold) } }) },
         floatingActionButton = {
             FloatingActionButton(onClick = { sheetDay = today }, containerColor = MaterialTheme.colorScheme.primary) {
                 Icon(Icons.Filled.PhotoCamera, "Ajouter la seconde d'aujourd'hui", tint = Color.White)
@@ -411,8 +411,7 @@ private fun StreakCard(
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
-        border = androidx.compose.foundation.BorderStroke(1.5.dp, accent.copy(alpha = 0.6f)),
-        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        border = androidx.compose.foundation.BorderStroke(2.dp, accent.copy(alpha = 0.7f)),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
         Row(Modifier.padding(start = 8.dp, end = 12.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {

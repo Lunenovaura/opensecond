@@ -43,11 +43,20 @@ import java.util.Locale
 val FR: Locale = Locale.FRENCH
 
 @Composable
-fun LogoTile(size: Int = 30) {
-    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.23f).dp)).background(Orange), contentAlignment = Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_mark), null, tint = Color.White, modifier = Modifier.size((size * 0.76f).dp))
+fun LogoTile(size: Int = 30, onColor: Boolean = false) {
+    // sur la barre de couleur : tuile blanche, marque de la couleur du projet
+    Box(Modifier.size(size.dp).clip(RoundedCornerShape((size * 0.23f).dp)).background(if (onColor) Color.White else Orange), contentAlignment = Alignment.Center) {
+        Icon(painterResource(R.drawable.ic_mark), null, tint = if (onColor) MaterialTheme.colorScheme.primary else Color.White, modifier = Modifier.size((size * 0.76f).dp))
     }
 }
+
+/** Barre du haut de la couleur du projet choisi : elle change quand on passe d'un projet à l'autre. */
+@OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+@Composable
+fun brandBarColors() = androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+    containerColor = MaterialTheme.colorScheme.primary, titleContentColor = Color.White,
+    navigationIconContentColor = Color.White, actionIconContentColor = Color.White,
+)
 
 /**
  * La flamme de la série, dessinée (volumes, reflets, cœur jaune) : elle ne dépend pas
