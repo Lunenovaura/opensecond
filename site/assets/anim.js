@@ -4,7 +4,7 @@
   if (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   var days = [].slice.call(ph.querySelectorAll(".cal i[data-d]")), segs = [].slice.call(ph.querySelectorAll(".streak .ring .s"));
   var n = ph.querySelectorAll(".js-n, .js-n2, .js-n3"), date = document.querySelector(".js-date");
-  var fmt = new Intl.DateTimeFormat(document.documentElement.lang, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+  var fmt = new Intl.DateTimeFormat(document.documentElement.lang, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
   var d = 0;
   function show(k) {
     days.forEach(function (el, i) {
