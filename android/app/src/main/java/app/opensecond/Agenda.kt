@@ -96,7 +96,7 @@ fun monthLabel(ym: YearMonth): String = ym.month.getDisplayName(TextStyle.FULL_S
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onCamera: () -> Unit, onAdd: (Draft) -> Unit) {
+fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onCamera: () -> Unit, onOpenFilm: () -> Unit, onAdd: (Draft) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
@@ -171,6 +171,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
         Column(Modifier.padding(pad).fillMaxSize()) {
             Spacer(Modifier.height(12.dp))
             ProjectPager(journal, refresh, projects, project, streak, todayDone, Modifier.zIndex(1f)) { projectSheet = it }
+            YearBanner(projects, project, today, onOpenFilm)
             // reverseLayout : le mois en cours en bas, on remonte dans le temps en faisant défiler vers le haut
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {
                 item {
@@ -479,6 +480,48 @@ private fun DayCell(
         Text("${date.dayOfMonth}", label, fontSize = 11.sp, fontWeight = FontWeight.Bold,
             color = if (entry != null) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
     }
+}
+
+/**
+ * Fin d'année : proposer le projet de l'année suivante (dès le 20 décembre), puis,
+ * une fois un projet terminé, proposer d'exporter son film et de le supprimer.
+ */
+@Composable
+private fun YearBanner(projects: List<Project>, active: Project, today: LocalDate, onOpenFilm: () -> Unit) {
+    val context = LocalContext.current
+    var deleting by remember { mutableStateOf<Project?>(null) }
+    val dismissed = remember { context.getSharedPreferences("projets", android.content.Context.MODE_PRIVATE) }
+    var hidden by remember { mutableStateOf(dismissed.getString("bandeau_cache", "") ?: "") }
+    val nextYear = if (today.monthValue == 12 && today.dayOfMonth >= 20) today.year + 1 else today.year
+    val covered = projects.any { !it.start.isAfter(LocalDate.of(nextYear, 1, 1)) && !it.end.isBefore(LocalDate.of(nextYear, 1, 1)) }
+    val ended = projects.firstOrNull { it.id == active.id && it.end.isBefore(today) }
+    val key = if (!covered) "annee-$nextYear" else ended?.let { "fini-${it.id}" } ?: ""
+    if (key.isEmpty() || key == hidden) return
+    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(14.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(12.dp)) {
+            if (!covered) {
+                Text("🎉 Bientôt $nextYear ! Créer le projet « Année $nextYear » ?", fontWeight = FontWeight.Bold)
+                Text("Ton film de ${nextYear - 1} reste là : tu pourras l'exporter quand tu veux.", style = MaterialTheme.typography.bodySmall)
+                Row {
+                    TextButton(onClick = {
+                        val p = Project("annee-$nextYear", "Année $nextYear", LocalDate.of(nextYear, 1, 1), LocalDate.of(nextYear, 12, 31), active.color, active.film)
+                        Projects.upsert(context, p); Projects.setActive(context, p)
+                    }) { Text("Créer « Année $nextYear »") }
+                    TextButton(onClick = { hidden = key; dismissed.edit().putString("bandeau_cache", key).apply() }) { Text("Plus tard") }
+                }
+            } else if (ended != null) {
+                Text("✅ « ${ended.name} » est terminé", fontWeight = FontWeight.Bold)
+                Text("Exporte son film, puis supprime le projet si tu n'en as plus besoin (tes secondes restent).", style = MaterialTheme.typography.bodySmall)
+                Row {
+                    TextButton(onClick = onOpenFilm) { Text("Exporter le film") }
+                    if (projects.size > 1) TextButton(onClick = { deleting = ended }) { Text("Supprimer le projet") }
+                    TextButton(onClick = { hidden = key; dismissed.edit().putString("bandeau_cache", key).apply() }) { Text("Plus tard") }
+                }
+            }
+        }
+    }
+    deleting?.let { d -> DeleteProjectDialog(d, onDismiss = { deleting = null }) { Projects.delete(context, d); deleting = null } }
 }
 
 /** Miniatures déjà décodées, gardées en mémoire : pas de rechargement en faisant défiler. */

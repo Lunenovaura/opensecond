@@ -102,6 +102,7 @@ fun SettingsScreen(
             val projects = remember(pv) { Projects.load(context) }
             val project = remember(pv) { Projects.active(context) }
             var projectSheet by remember { mutableStateOf<String?>(null) }
+            var deleteProject by remember { mutableStateOf(false) }
             Text("Projet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.5.dp, project.accent.copy(alpha = 0.6f))) {
@@ -116,7 +117,11 @@ fun SettingsScreen(
                     Text("${project.name} · du ${project.start.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))} au ${project.end.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))}",
                         fontWeight = FontWeight.SemiBold)
                     Note("Tout ce qui est dans ce cadre (et le texte et la musique de l'onglet Film) est propre à ce projet. Fais glisser la carte de la flamme dans l'Agenda pour changer de projet.")
-                    OutlinedButton(onClick = { projectSheet = project.id }) { Text("Nom, dates et couleur du projet") }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { projectSheet = project.id }) { Text("Nom, dates et couleur") }
+                        if (projects.size > 1) TextButton(onClick = { deleteProject = true }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                    }
+                    if (deleteProject) DeleteProjectDialog(project, onDismiss = { deleteProject = false }) { Projects.delete(context, project); deleteProject = false }
                     androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp), color = project.accent.copy(alpha = 0.3f))
                     Text("🎬 Le film de ce projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                 Label("Durée des séquences")

@@ -114,6 +114,16 @@ object Projects {
         return list.firstOrNull { it.id == id } ?: list.first()
     }
 
+    /** Supprime un projet (jamais le dernier). Les secondes ne sont pas touchées. */
+    fun delete(c: Context, p: Project) {
+        val list = load(c)
+        if (list.size <= 1) return
+        val rest = list.filter { it.id != p.id }
+        save(c, rest)
+        if (active(c).id == p.id || rest.none { it.id == active(c).id }) setActive(c, rest.firstOrNull { it.start <= LocalDate.now() && it.end >= LocalDate.now() } ?: rest.first())
+        version++
+    }
+
     fun setActive(c: Context, p: Project) {
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("actif", p.id).apply()
         version++
@@ -179,6 +189,7 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
     val active = remember(v) { Projects.active(context) }
     var editing by remember { mutableStateOf<Project?>(if (startWith != null && startWith != "nouveau") projects.firstOrNull { it.id == startWith } else null) }
     var creating by remember { mutableStateOf(startWith == "nouveau") }
+    var deleting by remember { mutableStateOf<Project?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
             Text("Mes projets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -199,6 +210,9 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                         LinearProgressIndicator(progress = { pr.fraction }, color = p.accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
                     }
                     TextButton(onClick = { editing = p }) { Text("Modifier") }
+                    if (projects.size > 1) androidx.compose.material3.IconButton(onClick = { deleting = p }) {
+                        androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Filled.Delete, "Supprimer ce projet", tint = MaterialTheme.colorScheme.error)
+                    }
                 }
             }
             Spacer(Modifier.height(8.dp))
@@ -207,15 +221,25 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    deleting?.let { d -> DeleteProjectDialog(d, onDismiss = { deleting = null }) { Projects.delete(context, d); deleting = null } }
     if (creating) ProjectDialog(null, canDelete = false, onDismiss = { creating = false }, onDelete = {}) { p ->
         Projects.upsert(context, p); Projects.setActive(context, p); creating = false
     }
     editing?.let { e ->
         ProjectDialog(e, canDelete = projects.size > 1, onDismiss = { editing = null },
-            onDelete = { Projects.save(context, projects.filter { it.id != e.id }); Projects.version++; editing = null }) { p ->
+            onDelete = { Projects.delete(context, e); editing = null }) { p ->
             Projects.upsert(context, p); editing = null
         }
     }
+}
+
+@Composable
+fun DeleteProjectDialog(p: Project, onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(onDismissRequest = onDismiss,
+        title = { Text("Supprimer « ${p.name} » ?") },
+        text = { Text("Seul le projet disparaît : toutes tes secondes restent dans ton journal (et dans tes sauvegardes). Pense à exporter son film avant, si ce n'est pas déjà fait.") },
+        confirmButton = { TextButton(onClick = onConfirm) { Text("Supprimer", color = MaterialTheme.colorScheme.error) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } })
 }
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
