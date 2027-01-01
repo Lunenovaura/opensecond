@@ -2,15 +2,28 @@ package app.opensecond
 
 import android.content.ContentValues
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Paint
+import android.graphics.Typeface
 import android.net.Uri
 import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import androidx.media3.common.Effect
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
+import androidx.media3.common.audio.AudioProcessor
+import androidx.media3.common.audio.ChannelMixingAudioProcessor
+import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.BitmapOverlay
+import androidx.media3.effect.Crop
+import androidx.media3.effect.OverlayEffect
+import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.Presentation
+import androidx.media3.effect.TextureOverlay
 import androidx.media3.transformer.Composition
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
@@ -19,14 +32,17 @@ import androidx.media3.transformer.ExportException
 import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.ProgressHolder
 import androidx.media3.transformer.Transformer
+import com.google.common.collect.ImmutableList
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
 /** Monte les secondes d'une période en un film MP4, rangé dans Films/OpenSecond. */
+@UnstableApi
 object Exporter {
 
     fun size(aspect: String, shortSide: Int = 1080): Pair<Int, Int> = when (aspect) {
@@ -36,28 +52,99 @@ object Exporter {
         else -> shortSide * 16 / 9 to shortSide
     }
 
-    @androidx.annotation.OptIn(UnstableApi::class)
+    private fun volume(v: Float): AudioProcessor = ChannelMixingAudioProcessor().apply {
+        putChannelMixingMatrix(ChannelMixingMatrix.create(1, 1).scaleBy(v))
+        putChannelMixingMatrix(ChannelMixingMatrix.create(2, 2).scaleBy(v))
+    }
+
+    /** Recadrage (en coordonnées -1…1) qui garde la partie choisie à la main. */
+    private fun cropFor(src: Pair<Int, Int>, outAspect: Float, c: app.opensecond.Crop): Crop? {
+        val (sw, sh) = src
+        if (sw <= 0 || sh <= 0) return null
+        val srcAspect = sw.toFloat() / sh
+        var fw = 1f; var fh = 1f
+        if (srcAspect > outAspect) fw = outAspect / srcAspect else fh = srcAspect / outAspect
+        fw /= c.zoom; fh /= c.zoom
+        val left = -1f + 2f * (1f - fw) * c.x
+        val top = 1f - 2f * (1f - fh) * c.y
+        return Crop(left, left + 2f * fw, top - 2f * fh, top)
+    }
+
+    private fun textBitmap(text: String, outH: Int, typeface: Typeface): Bitmap {
+        val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = android.graphics.Color.WHITE; textSize = outH * 0.045f; this.typeface = typeface
+            setShadowLayer(textSize * 0.18f, 0f, textSize * 0.06f, 0xB4000000.toInt())
+        }
+        val lines = text.split("\n")
+        val lh = p.fontSpacing
+        val w = (lines.maxOf { p.measureText(it) } + lh).toInt().coerceAtLeast(2)
+        val h = (lh * lines.size + lh * 0.6f).toInt().coerceAtLeast(2)
+        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val cv = Canvas(bmp)
+        lines.forEachIndexed { i, l -> cv.drawText(l, lh * 0.5f, lh * (i + 1), p) }
+        return bmp
+    }
+
     suspend fun export(
-        context: Context, entries: List<DayEntry>, aspect: String, fit: String, fileName: String,
+        context: Context, journal: Journal, entries: List<DayEntry>, aspect: String, prefs: Prefs, fileName: String,
         onProgress: (Int) -> Unit,
     ): Uri {
         require(entries.isNotEmpty()) { "Aucune seconde sur cette période" }
         val (w, h) = size(aspect)
-        val layout = if (fit == "bandes") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP
-        val effects = Effects(listOf(), listOf(Presentation.createForWidthAndHeight(w, h, layout)))
-        val items = entries.map { e ->
-            val b = if (e.type == "photo") {
-                EditedMediaItem.Builder(
-                    MediaItem.Builder().setUri(Uri.fromFile(e.file)).setImageDurationMs((e.duration * 1000).toLong()).build()
-                ).setFrameRate(30)
-            } else {
-                EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(e.file)))
-            }
-            b.setEffects(effects).build()
+        val outAspect = w.toFloat() / h
+        val typeface = prefs.fontFile.takeIf { it.isNotEmpty() }?.let { runCatching { Typeface.createFromFile(File(journal.root, it)) }.getOrNull() }
+            ?: Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        val dateFmt = DateTimeFormatter.ofPattern("EEE d MMM yyyy", FR)
+        val (ax, ay) = when (prefs.textPosition) {
+            "bas-droite" -> 1f to -1f; "haut-gauche" -> -1f to 1f; "haut-droite" -> 1f to 1f; "bas-centre" -> 0f to -1f
+            else -> -1f to -1f
         }
-        val composition = Composition.Builder(EditedMediaItemSequence(items))
-            .experimentalSetForceAudioTrack(true)
-            .build()
+        val music = prefs.musicFile.takeIf { it.isNotEmpty() }?.let { File(journal.root, it) }?.takeIf { it.exists() }
+
+        val items = withContext(Dispatchers.IO) {
+            entries.map { e ->
+                val isPhoto = e.type == "photo"
+                val fit = if (e.crop != null) "recadrer" else (e.fit ?: prefs.fit)
+                val video = mutableListOf<Effect>()
+                e.crop?.let { c -> cropFor(Media.dimensions(e.file, isPhoto), outAspect, c)?.let { video += it } }
+                video += Presentation.createForWidthAndHeight(w, h,
+                    if (fit == "bandes" || fit == "flou") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                val date = e.date.format(dateFmt)
+                val text = when (prefs.textMode) {
+                    "date" -> date
+                    "legende" -> e.caption
+                    "les-deux" -> if (e.caption.isNotBlank()) "${e.caption}\n$date" else date
+                    else -> ""
+                }.trim()
+                if (text.isNotEmpty()) {
+                    val settings = OverlaySettings.Builder()
+                        .setOverlayFrameAnchor(ax, ay)
+                        .setBackgroundFrameAnchor(ax * 0.9f, ay * 0.88f)
+                        .build()
+                    val overlay: TextureOverlay = BitmapOverlay.createStaticBitmapOverlay(textBitmap(text, h, typeface), settings)
+                    video += OverlayEffect(ImmutableList.of(overlay))
+                }
+                val clipVol = when {
+                    isPhoto -> 0f
+                    music != null && prefs.musicOnly && !e.forward -> 0f
+                    else -> prefs.clipVolume / 100f
+                }
+                val b = if (isPhoto) {
+                    EditedMediaItem.Builder(
+                        MediaItem.Builder().setUri(Uri.fromFile(e.file)).setImageDurationMs((e.duration * 1000).toLong()).build()
+                    ).setFrameRate(30)
+                } else EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(e.file)))
+                b.setEffects(Effects(listOf(volume(clipVol)), video)).build()
+            }
+        }
+        val sequences = mutableListOf(EditedMediaItemSequence(items))
+        if (music != null) {
+            val m = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(music)))
+                .setEffects(Effects(listOf(volume(prefs.musicVolume / 100f)), listOf()))
+                .build()
+            sequences += EditedMediaItemSequence(listOf(m), /* isLooping= */ true)
+        }
+        val composition = Composition.Builder(sequences).experimentalSetForceAudioTrack(true).build()
         val tmp = File(context.cacheDir, "film-${System.currentTimeMillis()}.mp4")
 
         suspendCancellableCoroutine { cont ->
@@ -87,7 +174,6 @@ object Exporter {
             cont.invokeOnCancellation { handler.removeCallbacks(poll); transformer.cancel() }
         }
 
-        // Rangé dans la galerie : Films/OpenSecond
         return withContext(Dispatchers.IO) {
             val values = ContentValues().apply {
                 put(MediaStore.Video.Media.DISPLAY_NAME, "$fileName.mp4")

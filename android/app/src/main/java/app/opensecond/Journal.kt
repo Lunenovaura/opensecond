@@ -20,20 +20,51 @@ data class DayEntry(
     val duration: Double,
     val caption: String,
     val forward: Boolean = false,
+    val fit: String? = null,     // adaptation propre à cette seconde (null = réglage du film)
+    val crop: Crop? = null,      // cadrage à la main
+    val start: Double = 0.0,
+    val rotation: Int = 0,
+    val source: String = "",     // lien vers la vidéo d'origine (galerie), pour refaire le choix plus tard
 )
+
+/** Cadrage à la main : position dans ce qui dépasse (0 à 1) et zoom (1 à 4). */
+data class Crop(val x: Float = 0.5f, val y: Float = 0.5f, val zoom: Float = 1f)
 
 /**
  * Le journal, rangé sur le téléphone au format ouvert commun avec le serveur
  * (voir docs/FORMAT-JOURNAL.md) : « Une seconde/AAAA/AAAA-MM-JJ.json » + « .mp4 » ou « .jpg ».
  * Dossier privé de l'appli : aucune permission de stockage nécessaire.
  */
-class Journal(context: Context) {
-    val root: File = File(context.getExternalFilesDir(null) ?: context.filesDir, "Une seconde")
+class Journal(context: Context, val root: File = appRoot(context)) {
+
+    companion object {
+        fun appRoot(c: Context) = File(c.getExternalFilesDir(null) ?: c.filesDir, "Une seconde")
+        fun documentsRoot(): File =
+            File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "OpenSecond")
+        /** Le journal à l'endroit choisi dans les réglages. */
+        fun open(c: Context): Journal =
+            if (Prefs.load(c).storage == "documents") Journal(c, documentsRoot()) else Journal(c, appRoot(c))
+
+        /** Déplace tout le journal (fichiers vérifiés) vers un autre dossier. */
+        fun move(from: File, to: File) {
+            if (!from.exists() || from.canonicalPath == to.canonicalPath) return
+            to.mkdirs()
+            from.walkTopDown().filter { it.isFile && !it.path.contains("/.cache/") }.forEach { f ->
+                val dest = File(to, f.relativeTo(from).path)
+                dest.parentFile?.mkdirs()
+                f.copyTo(dest, overwrite = true)
+                if (dest.length() == f.length()) f.delete()
+            }
+            from.deleteRecursively()
+        }
+    }
     private val device: String = (Build.MANUFACTURER + "-" + Build.MODEL)
         .lowercase().replace(Regex("[^a-z0-9]+"), "-").trim('-').take(40)
 
     init {
         root.mkdirs()
+        // Dossier visible : on évite que chaque seconde apparaisse aussi dans la galerie.
+        if (root.path.contains("Documents")) runCatching { File(root, ".nomedia").createNewFile() }
         val info = File(root, "journal.json")
         if (!info.exists()) {
             info.writeText(
@@ -60,7 +91,11 @@ class Journal(context: Context) {
             val c = o.optJSONObject("choisi") ?: return null
             val media = File(root, c.getString("fichier"))
             if (!media.exists()) return null
-            DayEntry(date, media, c.optString("type", "video"), c.optDouble("duree", 1.0), o.optString("legende", ""), c.optBoolean("son_en_avant", false))
+            DayEntry(date, media, c.optString("type", "video"), c.optDouble("duree", 1.0), o.optString("legende", ""),
+                c.optBoolean("son_en_avant", false),
+                c.optString("adaptation", "").takeIf { it in listOf("recadrer", "bandes", "flou") },
+                c.optJSONObject("cadrage")?.let { Crop(it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat(), it.optDouble("zoom", 1.0).toFloat()) },
+                c.optDouble("debut", 0.0), c.optInt("rotation", 0), c.optString("source_android", ""))
         } catch (e: Exception) {
             null  // fichier abîmé : ignoré, jamais supprimé
         }
@@ -105,7 +140,8 @@ class Journal(context: Context) {
      * Range la seconde prête (déjà coupée) comme seconde du jour.
      * S'il y en avait déjà une, elle part dans la corbeille (30 jours).
      */
-    fun save(date: LocalDate, prepared: File, type: String, duration: Double, start: Double, caption: String, forward: Boolean = false) {
+    fun save(date: LocalDate, prepared: File, type: String, duration: Double, start: Double, caption: String,
+             forward: Boolean = false, rotation: Int = 0, fit: String? = null, crop: Crop? = null, source: String = "") {
         val ext = if (type == "photo") "jpg" else "mp4"
         val rel = "${date.year}/$date.$ext"
         val old = dayJson(date).takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
@@ -125,8 +161,11 @@ class Journal(context: Context) {
             .put("taille", dest.length())
             .put("ajoute", now())
             .put("debut", start)
-            .put("rotation", 0)
+            .put("rotation", rotation)
             .put("client_id", UUID.randomUUID().toString())
+        if (source.isNotEmpty()) item.put("source_android", source)
+        if (crop != null) item.put("cadrage", JSONObject().put("x", crop.x.toDouble()).put("y", crop.y.toDouble()).put("zoom", crop.zoom.toDouble()))
+        if (fit != null || crop != null) item.put("adaptation", if (crop != null) "recadrer" else fit)
         val day = (old ?: JSONObject().put("jour", date.toString()).put("reserve", org.json.JSONArray()))
             .put("choisi", item)
             .put("legende", caption.trim().take(120))
@@ -138,6 +177,30 @@ class Journal(context: Context) {
         tmp.renameTo(json)
         File(cacheDir(), "$date.jpg").delete()
     }
+
+    /** Importe une musique pour les films. Renvoie son chemin relatif. */
+    fun importMusic(context: Context, uri: android.net.Uri, name: String): String {
+        val ext = name.substringAfterLast('.', "m4a").lowercase().filter { it.isLetterOrDigit() }.take(4)
+        val rel = "musiques/${System.currentTimeMillis()}.$ext"
+        val dest = File(root, rel)
+        dest.parentFile?.mkdirs()
+        context.contentResolver.openInputStream(uri)?.use { input -> dest.outputStream().use { input.copyTo(it) } }
+        return rel
+    }
+
+    /** Importe une police (.ttf / .otf) pour le texte des films. */
+    fun importFont(context: Context, uri: android.net.Uri, name: String): File {
+        val clean = name.substringBeforeLast('.').replace(Regex("[^A-Za-z0-9 _-]"), "-").take(50).ifBlank { "Police" }
+        val ext = if (name.lowercase().endsWith(".otf")) "otf" else "ttf"
+        val dest = File(root, "polices/$clean.$ext")
+        dest.parentFile?.mkdirs()
+        context.contentResolver.openInputStream(uri)?.use { input -> dest.outputStream().use { input.copyTo(it) } }
+        // la police doit vraiment se lire
+        runCatching { android.graphics.Typeface.createFromFile(dest) }.onFailure { dest.delete(); throw IllegalArgumentException("Ce fichier n'est pas une police lisible") }
+        return dest
+    }
+
+    fun fonts(): List<File> = File(root, "polices").listFiles { f -> f.extension.lowercase() in listOf("ttf", "otf") }?.sortedBy { it.name } ?: emptyList()
 
     private fun toTrash(rel: String) {
         val src = File(root, rel)

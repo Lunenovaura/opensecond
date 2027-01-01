@@ -10,7 +10,9 @@ import androidx.exifinterface.media.ExifInterface
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.effect.ScaleAndRotateTransformation
 import androidx.media3.transformer.Composition
+import androidx.media3.transformer.Effects
 import androidx.media3.transformer.EditedMediaItem
 import androidx.media3.transformer.EditedMediaItemSequence
 import androidx.media3.transformer.ExportException
@@ -40,7 +42,7 @@ object Media {
      * orientation appliquée, sans métadonnées GPS. Doit être appelée depuis le fil principal.
      */
     @androidx.annotation.OptIn(UnstableApi::class)
-    suspend fun cutVideo(context: Context, uri: Uri, startMs: Long, durationMs: Long, out: File) =
+    suspend fun cutVideo(context: Context, uri: Uri, startMs: Long, durationMs: Long, out: File, rotation: Int = 0) =
         suspendCancellableCoroutine { cont ->
             val item = MediaItem.Builder()
                 .setUri(uri)
@@ -51,7 +53,13 @@ object Media {
                         .build()
                 )
                 .build()
-            val composition = Composition.Builder(EditedMediaItemSequence(EditedMediaItem.Builder(item).build()))
+            val edited = EditedMediaItem.Builder(item).apply {
+                if (rotation % 360 != 0) {
+                    // Media3 tourne dans le sens inverse des aiguilles d'une montre
+                    setEffects(Effects(listOf(), listOf(ScaleAndRotateTransformation.Builder().setRotationDegrees(((360 - rotation) % 360).toFloat()).build())))
+                }
+            }.build()
+            val composition = Composition.Builder(EditedMediaItemSequence(edited))
                 .experimentalSetForceAudioTrack(true)
                 .build()
             val transformer = Transformer.Builder(context)
@@ -71,7 +79,7 @@ object Media {
         }
 
     /** Photo : orientation appliquée, 2560 px maximum, sans aucune métadonnée. */
-    suspend fun preparePhoto(context: Context, uri: Uri, out: File) = withContext(Dispatchers.IO) {
+    suspend fun preparePhoto(context: Context, uri: Uri, out: File, extraRotation: Int = 0) = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
@@ -80,7 +88,7 @@ object Media {
         val bmp = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
         } ?: error("Photo illisible")
-        val rotation = resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0
+        val rotation = ((resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0) + extraRotation) % 360
         var result = bmp
         if (rotation != 0) {
             result = Bitmap.createBitmap(bmp, 0, 0, bmp.width, bmp.height, Matrix().apply { postRotate(rotation.toFloat()) }, true)
@@ -91,6 +99,35 @@ object Media {
         }
         out.outputStream().use { result.compress(Bitmap.CompressFormat.JPEG, 90, it) }
     }
+
+    /** Images régulières d'une vidéo, pour la bande façon logiciel de montage. */
+    suspend fun strip(context: Context, uri: Uri, count: Int, height: Int = 120): List<Bitmap> = withContext(Dispatchers.IO) {
+        runCatching {
+            MediaMetadataRetriever().use { r ->
+                r.setDataSource(context, uri)
+                val dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+                if (dur <= 0) return@use emptyList()
+                (0 until count).mapNotNull { i ->
+                    val t = (dur * (i + 0.5) / count).toLong() * 1000
+                    r.getScaledFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, height * 2, height)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    /** Largeur et hauteur affichées (rotation comprise) d'une vidéo ou d'une photo. */
+    fun dimensions(file: File, isPhoto: Boolean): Pair<Int, Int> = runCatching {
+        if (isPhoto) {
+            val o = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeFile(file.absolutePath, o); o.outWidth to o.outHeight
+        } else MediaMetadataRetriever().use { r ->
+            r.setDataSource(file.absolutePath)
+            val w = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val h = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val rot = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            if (rot % 180 != 0) h to w else w to h
+        }
+    }.getOrDefault(0 to 0)
 
     /** Miniature d'un jour pour l'agenda (mise en cache). */
     suspend fun thumbnail(journal: Journal, entry: DayEntry): Bitmap? = withContext(Dispatchers.IO) {

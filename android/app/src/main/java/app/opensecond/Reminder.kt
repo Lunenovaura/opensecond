@@ -14,45 +14,75 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
 import java.time.LocalDateTime
+import java.time.LocalTime
 import java.time.ZoneId
+import kotlin.random.Random
 
-/** Rappel quotidien : seulement si la seconde du jour manque. */
+/**
+ * Rappels, seulement si la seconde du jour manque :
+ * - « surprise » : 1 ou 2 fois par jour à une heure au hasard (façon BeReal) ;
+ * - « fin de journée » : ta flamme va s'éteindre ;
+ * - heures fixes choisies par l'utilisateur.
+ */
 object Reminder {
     private const val CHANNEL = "rappels"
+    private const val KIND = "kind"
 
-    private fun pending(c: Context) = PendingIntent.getBroadcast(
-        c, 1, Intent(c, ReminderReceiver::class.java),
+    private fun pending(c: Context, code: Int, kind: String) = PendingIntent.getBroadcast(
+        c, code, Intent(c, ReminderReceiver::class.java).putExtra(KIND, kind),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
     )
 
-    fun schedule(c: Context, p: Prefs = Prefs.load(c)) {
-        val am = c.getSystemService(AlarmManager::class.java) ?: return
-        am.cancel(pending(c))
-        if (!p.reminderOn) return
-        var next = LocalDateTime.now().withHour(p.reminderHour).withMinute(p.reminderMinute).withSecond(0).withNano(0)
-        if (!next.isAfter(LocalDateTime.now())) next = next.plusDays(1)
-        val at = next.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        // Alarme « approximative » : pas de permission spéciale, économe en batterie.
-        am.setInexactRepeating(AlarmManager.RTC_WAKEUP, at, AlarmManager.INTERVAL_DAY, pending(c))
+    /** Heure « surprise » du jour : tirée au hasard, mais la même pour toute la journée. */
+    fun surpriseTime(p: Prefs, day: LocalDate, slot: Int): LocalTime {
+        val from = p.surpriseFrom * 60; val to = maxOf(from + 30, p.surpriseTo * 60)
+        val span = (to - from) / maxOf(1, p.surpriseCount)
+        val m = from + slot * span + Random(day.toEpochDay() * 31 + slot).nextInt(maxOf(1, span))
+        return LocalTime.of(m / 60, m % 60)
     }
 
-    fun notifyIfMissing(c: Context) {
-        if (Journal(c).load(LocalDate.now()) != null) return
+    private fun nextAt(today: LocalDate, time: (LocalDate) -> LocalTime): Long {
+        val now = LocalDateTime.now()
+        var at = today.atTime(time(today))
+        if (!at.isAfter(now)) at = today.plusDays(1).let { it.atTime(time(it)) }
+        return at.atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+    }
+
+    fun schedule(c: Context, p: Prefs = Prefs.load(c)) {
+        val am = c.getSystemService(AlarmManager::class.java) ?: return
+        for (code in 10..29) am.cancel(pending(c, code, ""))
+        if (!p.remindersOn) return
+        val today = LocalDate.now()
+        fun set(code: Int, kind: String, time: (LocalDate) -> LocalTime) {
+            // Alarme approximative : pas de permission spéciale, économe en batterie.
+            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextAt(today, time), pending(c, code, kind))
+        }
+        for (slot in 0 until p.surpriseCount.coerceIn(0, 2)) set(10 + slot, "surprise") { surpriseTime(p, it, slot) }
+        if (p.eveningOn) set(12, "soir") { LocalTime.of(p.eveningHour, p.eveningMinute) }
+        p.fixedTimes.take(8).forEachIndexed { i, m -> set(20 + i, "fixe") { LocalTime.of(m / 60, m % 60) } }
+    }
+
+    fun notifyIfMissing(c: Context, kind: String) {
+        val journal = Journal.open(c)
+        if (journal.load(LocalDate.now()) != null) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
-        val nm = c.getSystemService(NotificationManager::class.java)
-        nm?.createNotificationChannel(NotificationChannel(CHANNEL, "Rappels", NotificationManager.IMPORTANCE_DEFAULT))
+        c.getSystemService(NotificationManager::class.java)
+            ?.createNotificationChannel(NotificationChannel(CHANNEL, "Rappels", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
-            c, 2, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            PendingIntent.FLAG_IMMUTABLE
+            c, 2, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
         )
-        val streak = Journal(c).streaks().first
-        val text = if (streak > 0) "Ta série de $streak jour${if (streak > 1) "s" else ""} t'attend : il reste la journée pour ta seconde."
-        else "Il reste la journée pour filmer ta seconde."
+        val streak = journal.streaks().first
+        val (title, text) = when (kind) {
+            "surprise" -> "📸 C'est le moment !" to "Filme ce qui se passe autour de toi, là, maintenant. Une seconde suffit."
+            "soir" -> if (streak > 0) "🔥 Ta flamme va s'éteindre" to "Ta série de $streak jour${if (streak > 1) "s" else ""} s'arrête à minuit si tu n'ajoutes pas ta seconde."
+            else "🌙 La journée se termine" to "Il reste quelques heures pour garder une seconde d'aujourd'hui."
+            else -> "Ta seconde du jour" to "Il reste la journée pour filmer ta seconde."
+        }
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_mark)
-            .setContentTitle("Ta seconde du jour")
+            .setContentTitle(title)
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(open)
@@ -65,8 +95,9 @@ object Reminder {
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         when (intent.action) {
-            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Reminder.schedule(context)
-            else -> Reminder.notifyIfMissing(context)
+            Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
+            else -> Reminder.notifyIfMissing(context, intent.getStringExtra("kind") ?: "fixe")
         }
+        Reminder.schedule(context)   // reprogramme les prochains rappels
     }
 }

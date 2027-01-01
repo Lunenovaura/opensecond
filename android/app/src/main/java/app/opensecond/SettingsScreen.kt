@@ -4,14 +4,15 @@ import android.app.TimePickerDialog
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import android.provider.OpenableColumns
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -20,40 +21,74 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 const val KOFI = "https://ko-fi.com/opensecond"
 const val GITHUB = "https://github.com/Lunenovaura/opensecond"
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun SettingsScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit, modifier: Modifier) {
+fun SettingsScreen(
+    journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit,
+    onMoveStorage: (String, (String?) -> Unit) -> Unit, modifier: Modifier,
+) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     fun open(url: String) = runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
-    val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        update(prefs.copy(reminderOn = ok))
+    val askNotif = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> update(prefs.copy(remindersOn = ok)) }
+    var fontsVersion by remember { mutableIntStateOf(0) }
+    val fonts = remember(fontsVersion, journal) { journal.fonts() }
+    var fontMsg by remember { mutableStateOf<String?>(null) }
+    val pickFont = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            val name = withContext(Dispatchers.IO) {
+                context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
+            } ?: "police.ttf"
+            runCatching { withContext(Dispatchers.IO) { journal.importFont(context, uri, name) } }
+                .onSuccess { fontMsg = "✓ ${it.nameWithoutExtension} importée"; fontsVersion++ }
+                .onFailure { fontMsg = it.message ?: "Police illisible" }
+        }
     }
-    val size by produceState(0L) { value = journal.sizeBytes() }
+    var moving by remember { mutableStateOf(false) }
+    var moveConfirm by remember { mutableStateOf<String?>(null) }
+    var moveMsg by remember { mutableStateOf<String?>(null) }
+    val size by produceState(0L, journal, moving) { value = withContext(Dispatchers.IO) { journal.sizeBytes() } }
+    fun pickTime(initial: Int, onPicked: (Int) -> Unit) =
+        TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true).show()
 
     Scaffold(modifier = modifier, topBar = { TopAppBar(title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -77,39 +112,80 @@ fun SettingsScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onRe
                 TextButton(onClick = onReplayGuide) { Text("Revoir le guide de démarrage") }
             }
 
-            Section("🔔 Rappel") {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Rappel quotidien", fontWeight = FontWeight.SemiBold)
-                        Note("Seulement si la seconde du jour manque.")
-                    }
-                    Switch(checked = prefs.reminderOn, onCheckedChange = { on ->
-                        if (on && Build.VERSION.SDK_INT >= 33) askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
-                        else update(prefs.copy(reminderOn = on))
-                    })
+            Section("🔔 Rappels") {
+                ToggleRow("Me rappeler de filmer", "Seulement les jours où ta seconde manque.", prefs.remindersOn) { on ->
+                    if (on && Build.VERSION.SDK_INT >= 33) askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    else update(prefs.copy(remindersOn = on))
                 }
-                if (prefs.reminderOn) {
-                    TextButton(onClick = {
-                        TimePickerDialog(context, { _, h, m -> update(prefs.copy(reminderHour = h, reminderMinute = m)) },
-                            prefs.reminderHour, prefs.reminderMinute, true).show()
-                    }) { Text("Heure : %02d:%02d".format(prefs.reminderHour, prefs.reminderMinute)) }
+                if (prefs.remindersOn) {
+                    Label("📸 Rappels surprise, à une heure au hasard")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to "Aucun", 1 to "1 par jour", 2 to "2 par jour").forEach { (n, l) ->
+                            FilterChip(selected = prefs.surpriseCount == n, onClick = { update(prefs.copy(surpriseCount = n)) }, label = { Text(l) })
+                        }
+                    }
+                    if (prefs.surpriseCount > 0) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text("Entre", Modifier.padding(end = 4.dp))
+                            TextButton(onClick = { pickTime(prefs.surpriseFrom * 60) { update(prefs.copy(surpriseFrom = (it / 60).coerceAtMost(prefs.surpriseTo - 1))) } }) { Text(fmtTime(prefs.surpriseFrom * 60)) }
+                            Text("et")
+                            TextButton(onClick = { pickTime(prefs.surpriseTo * 60) { update(prefs.copy(surpriseTo = (it / 60).coerceAtLeast(prefs.surpriseFrom + 1))) } }) { Text(fmtTime(prefs.surpriseTo * 60)) }
+                        }
+                        val times = (0 until prefs.surpriseCount).joinToString(" et ") { fmtTime(Reminder.surpriseTime(prefs, LocalDate.now(), it).let { t -> t.hour * 60 + t.minute }) }
+                        Note("Comme BeReal : filme ce qui se passe, là, maintenant. Aujourd'hui : $times.")
+                    }
+                    ToggleRow("🔥 Alerte de fin de journée", "« Ta flamme va s'éteindre » si tu n'as pas encore ta seconde.", prefs.eveningOn) { update(prefs.copy(eveningOn = it)) }
+                    if (prefs.eveningOn) TextButton(onClick = { pickTime(prefs.eveningHour * 60 + prefs.eveningMinute) { update(prefs.copy(eveningHour = it / 60, eveningMinute = it % 60)) } }) {
+                        Text("À " + fmtTime(prefs.eveningHour * 60 + prefs.eveningMinute))
+                    }
+                    Label("⏰ Rappels à heure fixe")
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        prefs.fixedTimes.forEach { m -> AssistChip(onClick = { update(prefs.copy(fixedTimes = prefs.fixedTimes - m)) }, label = { Text(fmtTime(m) + "  ✕") }) }
+                        AssistChip(onClick = { pickTime(12 * 60) { m -> update(prefs.copy(fixedTimes = (prefs.fixedTimes + m).distinct().sorted().take(8))) } }, label = { Text("＋ Ajouter") })
+                    }
                 }
             }
 
             Section("💾 Sauvegarde") {
                 Choice(prefs.backup == "telephone", Modifier.fillMaxWidth(), onClick = { update(prefs.copy(backup = "telephone")) }) {
                     Text("📱 Sur ce téléphone", fontWeight = FontWeight.Bold)
-                    Text("Si le téléphone est perdu ou cassé, les secondes disparaissent avec lui.", style = MaterialTheme.typography.bodySmall)
+                    Text("Tes vidéos entières restent dans ta galerie ; l'appli garde ses secondes et un lien vers chaque vidéo, pour rechoisir le moment plus tard. Si le téléphone est perdu, tout est perdu.",
+                        style = MaterialTheme.typography.bodySmall)
                 }
                 Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
                     Text("☁️ Google Drive · bientôt", fontWeight = FontWeight.Bold)
-                    Text("Tu pourras choisir « seulement mes secondes » (très léger) ou « les vidéos entières ».", style = MaterialTheme.typography.bodySmall)
+                    Text("Au choix : « seulement mes secondes » (très léger) ou « les vidéos entières ».", style = MaterialTheme.typography.bodySmall)
                 }
                 Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
                     Text("🖥️ Mon serveur ou mon NAS · bientôt", fontWeight = FontWeight.Bold)
                     Text("Le serveur OpenSecond (Docker) ou un NAS en WebDAV, en Wi-Fi à la maison.", style = MaterialTheme.typography.bodySmall)
                 }
                 TextButton(onClick = { open("$GITHUB/tree/main/server") }) { Text("Installer le serveur OpenSecond") }
+            }
+
+            Section("📂 Stockage") {
+                Text("Espace utilisé : ${"%.1f".format(size / 1_000_000.0)} Mo")
+                Choice(prefs.storage == "documents", Modifier.fillMaxWidth(), onClick = { if (prefs.storage != "documents") moveConfirm = "documents" }) {
+                    Text("📁 Documents/OpenSecond", fontWeight = FontWeight.Bold)
+                    Text("Visible dans ton explorateur de fichiers : facile à copier sur un ordinateur ou à sauvegarder.", style = MaterialTheme.typography.bodySmall)
+                }
+                Choice(prefs.storage == "appli", Modifier.fillMaxWidth(), onClick = { if (prefs.storage != "appli") moveConfirm = "appli" }) {
+                    Text("🔒 Dossier privé de l'appli", fontWeight = FontWeight.Bold)
+                    Text("Caché des autres applis. Attention : supprimé si tu désinstalles OpenSecond.", style = MaterialTheme.typography.bodySmall)
+                }
+                if (moving) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.padding(end = 10.dp)); Text("Déplacement de tes secondes…") }
+                moveMsg?.let { Note(it) }
+                Note("Emplacement actuel : ${journal.root.path.replace("/storage/emulated/0/", "")}")
+            }
+
+            Section("🔤 Polices") {
+                Note("Importe tes polices (.ttf ou .otf) pour écrire la date et les légendes dans tes films.")
+                fonts.forEach { f ->
+                    val family = remember(f) { runCatching { FontFamily(android.graphics.Typeface.createFromFile(f)) }.getOrDefault(FontFamily.Default) }
+                    Text(f.nameWithoutExtension, fontFamily = family, fontSize = 20.sp)
+                }
+                OutlinedButton(onClick = { pickFont.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream", "*/*")) }) { Text("＋ Importer une police") }
+                fontMsg?.let { Note(it) }
             }
 
             Section("🎨 Apparence") {
@@ -119,11 +195,6 @@ fun SettingsScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onRe
                     }
                 }
                 Note("« Automatique » suit le réglage du téléphone.")
-            }
-
-            Section("📂 Stockage") {
-                Text("Espace utilisé : ${"%.1f".format(size / 1_000_000.0)} Mo")
-                Note("Dossier : Android/data/${context.packageName}/files/Une seconde — un dossier par année, un fichier par jour, lisible sans l'appli.")
             }
 
             Card(
@@ -150,6 +221,21 @@ fun SettingsScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onRe
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+
+    moveConfirm?.let { target ->
+        AlertDialog(
+            onDismissRequest = { moveConfirm = null },
+            title = { Text(if (target == "documents") "Déplacer vers Documents/OpenSecond ?" else "Déplacer dans le dossier privé ?") },
+            text = { Text("Toutes tes secondes vont être déplacées. Chaque fichier est vérifié avant d'effacer l'ancien. Ne ferme pas l'appli pendant ce temps.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    moveConfirm = null; moving = true; moveMsg = null
+                    onMoveStorage(target) { err -> moving = false; moveMsg = err ?: "✓ Tes secondes sont à leur nouvel emplacement." }
+                }) { Text("Déplacer") }
+            },
+            dismissButton = { TextButton(onClick = { moveConfirm = null }) { Text("Annuler") } },
+        )
     }
 }
 

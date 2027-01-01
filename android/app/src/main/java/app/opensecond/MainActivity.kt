@@ -1,10 +1,12 @@
 package app.opensecond
 
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Movie
@@ -21,39 +23,60 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        val journal = Journal(applicationContext)
         Reminder.schedule(applicationContext)
-        setContent { Root(journal) }
+        setContent { Root() }
     }
 }
 
 @Composable
-private fun Root(journal: Journal) {
+private fun Root() {
     val context = LocalContext.current
     var prefs by remember { mutableStateOf(Prefs.load(context)) }
+    var journal by remember { mutableStateOf(Journal.open(context)) }
     fun update(p: Prefs) { prefs = p; Prefs.save(context, p); Reminder.schedule(context, p) }
     var guide by remember { mutableStateOf(!prefs.onboarded) }
+    val scope = rememberCoroutineScope()
+
+    fun moveStorage(target: String, done: (String?) -> Unit) {
+        scope.launch {
+            val err = withContext(Dispatchers.IO) {
+                runCatching {
+                    val to = if (target == "documents") Journal.documentsRoot() else Journal.appRoot(context)
+                    if (Build.VERSION.SDK_INT == 29 && target == "documents" && !android.os.Environment.isExternalStorageLegacy()) error("Accès au dossier Documents refusé")
+                    Journal.move(journal.root, to)
+                }.exceptionOrNull()?.let { "Le déplacement a échoué : ${it.message}. Rien n'a été effacé." }
+            }
+            if (err == null) { update(prefs.copy(storage = target)); journal = Journal.open(context) }
+            done(err)
+        }
+    }
 
     OpenSecondTheme(prefs.theme) {
         if (guide) {
             Onboarding(prefs, onFinish = { p -> update(p.copy(onboarded = true)); guide = false })
         } else {
-            MainScreens(journal, prefs, ::update, onReplayGuide = { guide = true })
+            MainScreens(journal, prefs, ::update, onReplayGuide = { guide = true }, onMoveStorage = ::moveStorage)
         }
     }
 }
 
 @Composable
-private fun MainScreens(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit) {
+private fun MainScreens(
+    journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit,
+    onMoveStorage: (String, (String?) -> Unit) -> Unit,
+) {
     var tab by remember { mutableIntStateOf(0) }
     var draft by remember { mutableStateOf<Draft?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
@@ -78,8 +101,8 @@ private fun MainScreens(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit,
         val m = Modifier.padding(pad)
         when (tab) {
             0 -> Agenda(journal, prefs, refresh, m) { draft = it }
-            1 -> FilmScreen(journal, prefs, refresh, m, snackbar)
-            else -> SettingsScreen(journal, prefs, update, onReplayGuide, m)
+            1 -> FilmScreen(journal, prefs, update, refresh, m, snackbar)
+            else -> SettingsScreen(journal, prefs, update, onReplayGuide, onMoveStorage, m)
         }
     }
 }
