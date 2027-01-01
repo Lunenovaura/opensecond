@@ -83,8 +83,8 @@ fun SettingsScreen(
                 context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c -> if (c.moveToFirst()) c.getString(0) else null }
             } ?: "police.ttf"
             runCatching { withContext(Dispatchers.IO) { journal.importFont(context, uri, name) } }
-                .onSuccess { fontMsg = "✓ ${it.nameWithoutExtension} importée"; fontsVersion++ }
-                .onFailure { fontMsg = it.message ?: "Police illisible" }
+                .onSuccess { fontMsg = tr("✓ {1} importée", it.nameWithoutExtension); fontsVersion++ }
+                .onFailure { fontMsg = it.message ?: tr("Police illisible") }
         }
     }
     var moving by remember { mutableStateOf(false) }
@@ -94,7 +94,7 @@ fun SettingsScreen(
     fun pickTime(initial: Int, onPicked: (Int) -> Unit) =
         TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true).show()
 
-    Scaffold(modifier = modifier, topBar = { StatusBarIcons(light = false); TopAppBar(title = { Text("Réglages", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(modifier = modifier, topBar = { StatusBarIcons(light = false); TopAppBar(title = { Text(tr("Réglages"), fontWeight = FontWeight.Bold) }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) {
 
             // ---------------- réglages du projet choisi (suivent la carte qu'on fait glisser dans l'Agenda)
@@ -103,7 +103,7 @@ fun SettingsScreen(
             val project = remember(pv) { Projects.active(context) }
             var projectSheet by remember { mutableStateOf<String?>(null) }
             var deleteProject by remember { mutableStateOf(false) }
-            Text("Projet", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(tr("Projet"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
             Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                 border = BorderStroke(1.5.dp, project.accent.copy(alpha = 0.6f))) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -112,128 +112,137 @@ fun SettingsScreen(
                             FilterChip(selected = p.id == project.id, onClick = { Projects.setActive(context, p) }, label = { Text(p.name) },
                                 leadingIcon = { Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent)) })
                         }
-                        AssistChip(onClick = { projectSheet = "nouveau" }, label = { Text("＋ Nouveau") })
+                        AssistChip(onClick = { projectSheet = "nouveau" }, label = { Text(tr("＋ Nouveau")) })
                     }
-                    Text("${project.name} · du ${project.start.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))} au ${project.end.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))}",
+                    Text(tr("{1} · du {2} au {3}", project.name, project.start.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR)), project.end.format(java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", FR))),
                         fontWeight = FontWeight.SemiBold)
-                    Note("Tout ce qui est dans ce cadre (et le texte et la musique de l'onglet Film) est propre à ce projet. Fais glisser la carte de la flamme dans l'Agenda pour changer de projet.")
+                    Note(tr("Tout ce qui est dans ce cadre (et le texte et la musique de l'onglet Film) est propre à ce projet. Fais glisser la carte de la flamme dans l'Agenda pour changer de projet."))
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedButton(onClick = { projectSheet = project.id }) { Text("Nom, dates et couleur") }
-                        if (projects.size > 1) TextButton(onClick = { deleteProject = true }) { Text("Supprimer", color = MaterialTheme.colorScheme.error) }
+                        OutlinedButton(onClick = { projectSheet = project.id }) { Text(tr("Nom, dates et couleur")) }
+                        if (projects.size > 1) TextButton(onClick = { deleteProject = true }) { Text(tr("Supprimer"), color = MaterialTheme.colorScheme.error) }
                     }
                     if (deleteProject) DeleteProjectDialog(project, onDismiss = { deleteProject = false }) { Projects.delete(context, project); deleteProject = false }
                     androidx.compose.material3.HorizontalDivider(Modifier.padding(vertical = 6.dp), color = project.accent.copy(alpha = 0.3f))
-                    Text("🎬 Le film de ce projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Label("Durée des séquences")
+                    Text(tr("🎬 Le film de ce projet"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                Label(tr("Durée des séquences"))
                 var customDur by remember(project.id) { mutableStateOf(prefs.durationS !in DURATIONS) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DURATIONS.forEach { d -> FilterChip(selected = !customDur && prefs.durationS == d, onClick = { customDur = false; update(prefs.copy(durationS = d)) }, label = { Text(fmtSeconds(d)) }) }
-                    FilterChip(selected = customDur, onClick = { customDur = true }, label = { Text(if (customDur) "Personnalisée : ${fmtSeconds(prefs.durationS)}" else "Personnalisée") })
+                    FilterChip(selected = customDur, onClick = { customDur = true }, label = { Text(if (customDur) tr("Personnalisée : {1}", fmtSeconds(prefs.durationS)) else tr("Personnalisée")) })
                 }
                 if (customDur) {
                     androidx.compose.material3.Slider(prefs.durationS, { v -> update(prefs.copy(durationS = (Math.round(v * 2) / 2f).coerceIn(0.5f, 10f))) },
                         valueRange = 0.5f..10f, steps = 18)
-                    Note("De 0,5 à 10 secondes, par demi-seconde.")
+                    Note(tr("De 0,5 à 10 secondes, par demi-seconde."))
                 }
-                Note("S'applique aux séquences que tu ajoutes à partir de maintenant.")
-                Label("Format du film")
+                Note(tr("S'applique aux séquences que tu ajoutes à partir de maintenant."))
+                Label(tr("Format du film"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ASPECTS.forEach { (id, name, _) -> FilterChip(selected = prefs.aspect == id, onClick = { update(prefs.copy(aspect = id)) }, label = { Text("$name $id") }) }
                 }
-                Label("Si une vidéo n'a pas ce format")
+                Label(tr("Si une vidéo n'a pas ce format"))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = prefs.fit == "recadrer", onClick = { update(prefs.copy(fit = "recadrer")) }, label = { Text("Recadrer (zoom)") })
-                    FilterChip(selected = prefs.fit == "bandes", onClick = { update(prefs.copy(fit = "bandes")) }, label = { Text("Fond noir") })
-                    FilterChip(selected = prefs.fit == "flou", onClick = { update(prefs.copy(fit = "flou")) }, label = { Text("Fond flouté") })
+                    FilterChip(selected = prefs.fit == "recadrer", onClick = { update(prefs.copy(fit = "recadrer")) }, label = { Text(tr("Recadrer (zoom)")) })
+                    FilterChip(selected = prefs.fit == "bandes", onClick = { update(prefs.copy(fit = "bandes")) }, label = { Text(tr("Fond noir")) })
+                    FilterChip(selected = prefs.fit == "flou", onClick = { update(prefs.copy(fit = "flou")) }, label = { Text(tr("Fond flouté")) })
                 }
-                Note("Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.")
+                Note(tr("Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage."))
                 }
             }
             projectSheet?.let { ProjectSheet(journal, 0, onDismiss = { projectSheet = null }, startWith = it) }
 
             Spacer(Modifier.height(6.dp))
-            Text("Réglages de l'appli", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(tr("Réglages de l'appli"), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
 
-            Section("🔔 Notifications") {
-                ToggleRow("Recevoir des notifications", "Seulement les jours où ta seconde manque.", prefs.remindersOn) { on ->
+            Section(tr("🔔 Notifications")) {
+                ToggleRow(tr("Recevoir des notifications"), tr("Seulement les jours où ta seconde manque."), prefs.remindersOn) { on ->
                     if (on && Build.VERSION.SDK_INT >= 33) askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     else update(prefs.copy(remindersOn = on))
                 }
                 if (prefs.remindersOn) {
-                    Label("📸 Notifications surprise, à une heure au hasard")
+                    Label(tr("📸 Notifications surprise, à une heure au hasard"))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0 to "Aucun", 1 to "1 par jour", 2 to "2 par jour").forEach { (n, l) ->
+                        listOf(0 to tr("Aucun"), 1 to tr("1 par jour"), 2 to tr("2 par jour")).forEach { (n, l) ->
                             FilterChip(selected = prefs.surpriseCount == n, onClick = { update(prefs.copy(surpriseCount = n)) }, label = { Text(l) })
                         }
                     }
                     if (prefs.surpriseCount > 0) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text("Entre", Modifier.padding(end = 4.dp))
+                            Text(tr("Entre"), Modifier.padding(end = 4.dp))
                             TextButton(onClick = { pickTime(prefs.surpriseFrom * 60) { update(prefs.copy(surpriseFrom = (it / 60).coerceAtMost(prefs.surpriseTo - 1))) } }) { Text(fmtTime(prefs.surpriseFrom * 60)) }
                             Text("et")
                             TextButton(onClick = { pickTime(prefs.surpriseTo * 60) { update(prefs.copy(surpriseTo = (it / 60).coerceAtLeast(prefs.surpriseFrom + 1))) } }) { Text(fmtTime(prefs.surpriseTo * 60)) }
                         }
                         val times = (0 until prefs.surpriseCount).joinToString(" et ") { fmtTime(Reminder.surpriseTime(prefs, LocalDate.now(), it).let { t -> t.hour * 60 + t.minute }) }
-                        Note("Tu ne sais pas quand elle arrive : filme ce qui se passe, là, tout de suite, sans mise en scène. Aujourd'hui : $times.")
+                        Note(tr("Tu ne sais pas quand elle arrive : filme ce qui se passe, là, tout de suite, sans mise en scène. Aujourd'hui : {1}.", times))
                     }
-                    ToggleRow("🔥 Notification de fin de journée", "« Ta flamme va s'éteindre » si tu n'as pas encore ta seconde.", prefs.eveningOn) { update(prefs.copy(eveningOn = it)) }
+                    ToggleRow(tr("🔥 Notification de fin de journée"), tr("« Ta flamme va s'éteindre » si tu n'as pas encore ta seconde."), prefs.eveningOn) { update(prefs.copy(eveningOn = it)) }
                     if (prefs.eveningOn) TextButton(onClick = { pickTime(prefs.eveningHour * 60 + prefs.eveningMinute) { update(prefs.copy(eveningHour = it / 60, eveningMinute = it % 60)) } }) {
-                        Text("À " + fmtTime(prefs.eveningHour * 60 + prefs.eveningMinute))
+                        Text(tr("À ") + fmtTime(prefs.eveningHour * 60 + prefs.eveningMinute))
                     }
-                    Label("⏰ Notifications à heure fixe")
+                    Label(tr("⏰ Notifications à heure fixe"))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         prefs.fixedTimes.forEach { m -> AssistChip(onClick = { update(prefs.copy(fixedTimes = prefs.fixedTimes - m)) }, label = { Text(fmtTime(m) + "  ✕") }) }
-                        AssistChip(onClick = { pickTime(12 * 60) { m -> update(prefs.copy(fixedTimes = (prefs.fixedTimes + m).distinct().sorted().take(8))) } }, label = { Text("＋ Ajouter") })
+                        AssistChip(onClick = { pickTime(12 * 60) { m -> update(prefs.copy(fixedTimes = (prefs.fixedTimes + m).distinct().sorted().take(8))) } }, label = { Text(tr("＋ Ajouter")) })
                     }
                 }
             }
 
-            Section("💾 Sauvegarde") {
+            Section(tr("💾 Sauvegarde")) {
                 BackupSection(journal) {}
             }
 
-            Section("⭕ Icône de l'appli") {
-                ToggleRow("L'icône suit mon projet", "L'anneau de l'icône se remplit au fil de ton projet en cours (12 étapes).", prefs.dynamicIcon) {
+            Section(tr("⭕ Icône de l'appli")) {
+                ToggleRow(tr("L'icône suit mon projet"), tr("L'anneau de l'icône se remplit au fil de ton projet en cours (12 étapes)."), prefs.dynamicIcon) {
                     update(prefs.copy(dynamicIcon = it))
                 }
                 if (prefs.dynamicIcon) {
-                    Label("Projet suivi par l'icône")
+                    Label(tr("Projet suivi par l'icône"))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(selected = projects.none { it.id == prefs.iconProject }, onClick = { update(prefs.copy(iconProject = "")) },
-                            label = { Text("Celui affiché dans l'Agenda") })
+                            label = { Text(tr("Celui affiché dans l'Agenda")) })
                         projects.filter { !it.end.isBefore(java.time.LocalDate.now()) }.forEach { p ->
                             FilterChip(selected = prefs.iconProject == p.id, onClick = { update(prefs.copy(iconProject = p.id)) }, label = { Text(p.name) },
                                 leadingIcon = { Box(Modifier.size(10.dp).clip(androidx.compose.foundation.shape.CircleShape).background(p.accent)) })
                         }
                     }
                 }
-                Note("L'icône change quand tu quittes l'appli. Sur certains téléphones, elle peut disparaître de l'écran d'accueil à chaque changement : il suffit de la remettre depuis la liste des applis. Le widget (bientôt) n'a pas ce souci.")
+                Note(tr("L'icône change quand tu quittes l'appli. Sur certains téléphones, elle peut disparaître de l'écran d'accueil à chaque changement : il suffit de la remettre depuis la liste des applis. Le widget (bientôt) n'a pas ce souci."))
             }
 
-            Section("📂 Stockage") {
-                Text("Espace utilisé : ${"%.1f".format(size / 1_000_000.0)} Mo")
-                Note("Les vidéos et photos utilisées pour ton film sont rangées dans le dossier Documents/OpenSecond du téléphone. Tu peux le copier sur un ordinateur ou le sauvegarder comme tu veux. Tes vidéos entières, elles, restent dans ta galerie.")
-                if (journal.root != Journal.documentsRoot()) Note("Pour l'instant, tes secondes sont encore dans le dossier de l'appli : elles seront déplacées au prochain lancement.")
+            Section(tr("📂 Stockage")) {
+                Text(tr("Espace utilisé : {1} Mo", "%.1f".format(size / 1_000_000.0)))
+                Note(tr("Les vidéos et photos utilisées pour ton film sont rangées dans le dossier Documents/OpenSecond du téléphone. Tu peux le copier sur un ordinateur ou le sauvegarder comme tu veux. Tes vidéos entières, elles, restent dans ta galerie."))
+                if (journal.root != Journal.documentsRoot()) Note(tr("Pour l'instant, tes secondes sont encore dans le dossier de l'appli : elles seront déplacées au prochain lancement."))
             }
 
-            Section("🔤 Polices") {
-                Note("Importe tes polices (.ttf ou .otf) pour écrire la date et les légendes dans tes films.")
+            Section(tr("🔤 Polices")) {
+                Note(tr("Importe tes polices (.ttf ou .otf) pour écrire la date et les légendes dans tes films."))
                 fonts.forEach { f ->
                     val family = remember(f) { runCatching { FontFamily(android.graphics.Typeface.createFromFile(f)) }.getOrDefault(FontFamily.Default) }
                     Text(f.nameWithoutExtension, fontFamily = family, fontSize = 20.sp)
                 }
-                OutlinedButton(onClick = { pickFont.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream", "*/*")) }) { Text("＋ Importer une police") }
+                OutlinedButton(onClick = { pickFont.launch(arrayOf("font/ttf", "font/otf", "application/x-font-ttf", "application/x-font-otf", "application/octet-stream", "*/*")) }) { Text(tr("＋ Importer une police")) }
                 fontMsg?.let { Note(it) }
             }
 
-            Section("🎨 Apparence") {
+            Section(tr("🌍 Langue")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("auto" to "Automatique", "clair" to "☀️ Clair", "sombre" to "🌙 Sombre").forEach { (id, l) ->
+                    FilterChip(selected = I18n.choice.isEmpty(), onClick = { I18n.set(context, "") }, label = { Text(tr("Langue du téléphone")) })
+                    I18n.LANGS.forEach { (code, name) ->
+                        FilterChip(selected = I18n.choice == code, onClick = { I18n.set(context, code) }, label = { Text(name) })
+                    }
+                }
+            }
+
+            Section(tr("🎨 Apparence")) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("auto" to tr("Automatique"), "clair" to tr("☀️ Clair"), "sombre" to tr("🌙 Sombre")).forEach { (id, l) ->
                         FilterChip(selected = prefs.theme == id, onClick = { update(prefs.copy(theme = id)) }, label = { Text(l) })
                     }
                 }
-                Note("« Automatique » suit le réglage du téléphone.")
-                TextButton(onClick = onReplayGuide) { Text("Revoir le guide de démarrage") }
+                Note(tr("« Automatique » suit le réglage du téléphone."))
+                TextButton(onClick = onReplayGuide) { Text(tr("Revoir le guide de démarrage")) }
             }
 
             Card(
@@ -242,21 +251,21 @@ fun SettingsScreen(
                 border = BorderStroke(1.dp, Sky.copy(alpha = 0.6f)),
             ) {
                 Column(Modifier.padding(16.dp)) {
-                    Text("💛 Soutenir le projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Text(tr("💛 Soutenir le projet"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.height(6.dp))
-                    Text("OpenSecond est gratuite, sans publicité et sans collecte de données. Elle est développée sur du temps libre. Si elle te plaît, un petit don aide à la faire vivre.",
+                    Text(tr("OpenSecond est gratuite, sans publicité et sans collecte de données. Elle est développée sur du temps libre. Si elle te plaît, un petit don aide à la faire vivre."),
                         style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(10.dp))
                     Button(onClick = { open(KOFI) }, Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = Color(0xFF0D3550))) { Text("☕ Faire un don sur Ko-fi", fontWeight = FontWeight.Bold) }
+                        colors = ButtonDefaults.buttonColors(containerColor = Sky, contentColor = Color(0xFF0D3550))) { Text(tr("☕ Faire un don sur Ko-fi"), fontWeight = FontWeight.Bold) }
                     Spacer(Modifier.height(6.dp))
-                    Text("Merci ! Même sans don, parler de l'appli autour de toi, ça aide beaucoup.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Merci ! Même sans don, parler de l'appli autour de toi, ça aide beaucoup."), style = MaterialTheme.typography.bodySmall)
                 }
             }
 
-            Section("ℹ️ À propos") {
-                Text("OpenSecond ${appVersion(context)} — libre (AGPL-3.0)")
-                TextButton(onClick = { open(GITHUB) }) { Text("Le projet sur GitHub") }
+            Section(tr("ℹ️ À propos")) {
+                Text(tr("OpenSecond {1} — libre (AGPL-3.0)", appVersion(context)))
+                TextButton(onClick = { open(GITHUB) }) { Text(tr("Le projet sur GitHub")) }
             }
             Spacer(Modifier.height(24.dp))
         }

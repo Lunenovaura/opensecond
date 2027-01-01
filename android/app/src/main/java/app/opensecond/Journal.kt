@@ -214,7 +214,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         dest.parentFile?.mkdirs()
         context.contentResolver.openInputStream(uri)?.use { input -> dest.outputStream().use { input.copyTo(it) } }
         // la police doit vraiment se lire
-        runCatching { android.graphics.Typeface.createFromFile(dest) }.onFailure { dest.delete(); throw IllegalArgumentException("Ce fichier n'est pas une police lisible") }
+        runCatching { android.graphics.Typeface.createFromFile(dest) }.onFailure { dest.delete(); throw IllegalArgumentException(tr("Ce fichier n'est pas une police lisible")) }
         return dest
     }
 

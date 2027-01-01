@@ -146,7 +146,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
             val readable = src != null && withContext(Dispatchers.IO) {
                 runCatching { context.contentResolver.openFileDescriptor(src, "r")?.close(); true }.getOrDefault(false)
             }
-            if (!readable && e.type == "video") message = "La vidéo d'origine n'est plus dans ta galerie : tu peux modifier le cadrage, le son et la légende, mais pas choisir un autre moment."
+            if (!readable && e.type == "video") message = tr("La vidéo d'origine n'est plus dans ta galerie : tu peux modifier le cadrage, le son et la légende, mais pas choisir un autre moment.")
             onAdd(Draft(e.date, if (readable && src != null) src else Uri.fromFile(e.file), e.type == "photo", existing = e, isSource = readable))
         }
     }
@@ -164,7 +164,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
         },
         floatingActionButton = {
             FloatingActionButton(onClick = { sheetDay = today }, containerColor = MaterialTheme.colorScheme.primary) {
-                Icon(Icons.Filled.PhotoCamera, "Ajouter la seconde d'aujourd'hui", tint = Color.White)
+                Icon(Icons.Filled.PhotoCamera, tr("Ajouter la seconde d'aujourd'hui"), tint = Color.White)
             }
         },
     ) { pad ->
@@ -205,11 +205,11 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                     if (e.caption.isNotBlank()) { Spacer(Modifier.height(8.dp)); Text(e.caption) }
                 }
             },
-            confirmButton = { TextButton(onClick = { viewing = null; edit(e) }) { Text("Modifier") } },
+            confirmButton = { TextButton(onClick = { viewing = null; edit(e) }) { Text(tr("Modifier")) } },
             dismissButton = {
                 Row {
-                    TextButton(onClick = { viewing = null; sheetDay = e.date }) { Text("Remplacer") }
-                    TextButton(onClick = { viewing = null }) { Text("Fermer") }
+                    TextButton(onClick = { viewing = null; sheetDay = e.date }) { Text(tr("Remplacer")) }
+                    TextButton(onClick = { viewing = null }) { Text(tr("Fermer")) }
                 }
             },
         )
@@ -224,11 +224,11 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
 private fun Legend(galleryOk: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(Icons.Filled.CloudDone, null, tint = Sky, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(6.dp))
-        Text("enregistrée", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("enregistrée"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (galleryOk) {
             Spacer(Modifier.width(14.dp))
             Box(Modifier.size(9.dp).clip(RoundedCornerShape(5.dp)).background(Sun)); Spacer(Modifier.width(6.dp))
-            Text("vidéos dans ta galerie", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("vidéos dans ta galerie"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -238,10 +238,10 @@ private fun GalleryInvite(onAllow: () -> Unit) {
     Spacer(Modifier.height(12.dp))
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.padding(14.dp)) {
-            Text("Repérer tes vidéos de chaque jour", fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            Text("Autorise l'accès à ta galerie : l'agenda marquera les jours où tu as filmé quelque chose, et te proposera directement les vidéos de ce jour-là. Rien ne quitte ton téléphone.",
+            Text(tr("Repérer tes vidéos de chaque jour"), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSecondaryContainer)
+            Text(tr("Autorise l'accès à ta galerie : l'agenda marquera les jours où tu as filmé quelque chose, et te proposera directement les vidéos de ce jour-là. Rien ne quitte ton téléphone."),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
-            TextButton(onClick = onAllow) { Text("Autoriser") }
+            TextButton(onClick = onAllow) { Text(tr("Autoriser")) }
         }
     }
 }
@@ -255,12 +255,12 @@ private fun MonthBlock(
     Column(Modifier.padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(monthLabel(ym), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            if (days.isNotEmpty()) Text("${days.size} / ${if (ym == YearMonth.from(today)) today.dayOfMonth else ym.lengthOfMonth()} jours",
+            if (days.isNotEmpty()) Text(tr("{1} / {2} jours", days.size, if (ym == YearMonth.from(today)) today.dayOfMonth else ym.lengthOfMonth()),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth()) {
-            listOf("L", "M", "M", "J", "V", "S", "D").forEach {
+            java.time.DayOfWeek.entries.map { d -> d.getDisplayName(TextStyle.NARROW_STANDALONE, FR) }.forEach {
                 Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -297,24 +297,24 @@ private fun DaySheet(
     val media by produceState(emptyList<GalleryItem>(), day, galleryOk, photosOk) { value = Gallery.forDay(context, day) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
-            Text("Seconde du " + dayLabel(day), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(tr("Seconde du ") + dayLabel(day), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             if (galleryOk) {
                 val videos = media.filter { !it.isPhoto }
                 val photos = media.filter { it.isPhoto }
                 var showPhotos by remember(media) { mutableStateOf(videos.isEmpty() && photos.isNotEmpty()) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(selected = !showPhotos, onClick = { showPhotos = false }, label = { Text("🎥 Vidéos (${videos.size})") })
-                    FilterChip(selected = showPhotos, onClick = { showPhotos = true }, label = { Text("📷 Photos (${photos.size})") })
+                    FilterChip(selected = !showPhotos, onClick = { showPhotos = false }, label = { Text(tr("🎥 Vidéos ({1})", videos.size)) })
+                    FilterChip(selected = showPhotos, onClick = { showPhotos = true }, label = { Text(tr("📷 Photos ({1})", photos.size)) })
                 }
                 Spacer(Modifier.height(8.dp))
                 val shown = if (showPhotos) photos else videos
                 if (showPhotos && !photosOk) {
-                    Text("OpenSecond n'a pas encore accès à tes photos (seulement à tes vidéos ou à une sélection).",
+                    Text(tr("OpenSecond n'a pas encore accès à tes photos (seulement à tes vidéos ou à une sélection)."),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton(onClick = { askPhotos.launch(Gallery.permissions) }) { Text("Autoriser l'accès aux photos") }
+                    TextButton(onClick = { askPhotos.launch(Gallery.permissions) }) { Text(tr("Autoriser l'accès aux photos")) }
                 } else if (shown.isEmpty()) {
-                    Text(if (showPhotos) "Aucune photo prise ce jour-là." else "Aucune vidéo prise ce jour-là.",
+                    Text(if (showPhotos) tr("Aucune photo prise ce jour-là.") else tr("Aucune vidéo prise ce jour-là."),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     LazyVerticalGrid(GridCells.Fixed(4), Modifier.heightIn(max = 340.dp),
@@ -332,10 +332,10 @@ private fun DaySheet(
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            if (isToday) TextButton(onClick = onFilm) { Icon(Icons.Filled.Videocam, null); Spacer(Modifier.width(8.dp)); Text("Filmer ou photographier maintenant") }
+            if (isToday) TextButton(onClick = onFilm) { Icon(Icons.Filled.Videocam, null); Spacer(Modifier.width(8.dp)); Text(tr("Filmer ou photographier maintenant")) }
             TextButton(onClick = onFile) {
                 Icon(if (galleryOk) Icons.Filled.FolderOpen else Icons.Filled.PhotoLibrary, null); Spacer(Modifier.width(8.dp))
-                Text(if (galleryOk) "Choisir un autre fichier" else "Choisir dans la galerie")
+                Text(if (galleryOk) tr("Choisir un autre fichier") else tr("Choisir dans la galerie"))
             }
         }
     }
@@ -370,7 +370,7 @@ private fun ProjectPager(
             val canLeft = pager.currentPage > 0
             val canRight = pager.currentPage < projects.size
             IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage - 1) } }, enabled = canLeft, modifier = Modifier.width(28.dp)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, "Projet précédent",
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, tr("Projet précédent"),
                     tint = if (canLeft) MaterialTheme.colorScheme.primary else Color.Transparent)
             }
             HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 10.dp) { i ->
@@ -382,7 +382,7 @@ private fun ProjectPager(
                 }
             }
             IconButton(onClick = { scope.launch { pager.animateScrollToPage(pager.currentPage + 1) } }, enabled = canRight, modifier = Modifier.width(28.dp)) {
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Projet suivant",
+                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, tr("Projet suivant"),
                     tint = if (canRight) MaterialTheme.colorScheme.primary else Color.Transparent)
             }
         }
@@ -412,14 +412,14 @@ private fun NewProjectCard(total: Int, onNew: () -> Unit, onAll: () -> Unit) {
                     Text("+", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Nouveau projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                Text(tr("Nouveau projet"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
             }
             Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onAll).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Box(Modifier.size(44.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
                     Text("$total", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("Tous mes projets", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
+                Text(tr("Tous mes projets"), fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -447,10 +447,10 @@ private fun StreakCard(
                 Row {
                     Text("$current", Modifier.alignByBaseline(), fontSize = 28.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (current > 1) "jours d'affilée" else "jour d'affilée", Modifier.alignByBaseline(), lineHeight = 18.sp)
+                    Text(if (current > 1) tr("jours d'affilée") else tr("jour d'affilée"), Modifier.alignByBaseline(), lineHeight = 18.sp)
                 }
                 Spacer(Modifier.height(3.dp))
-                Text(if (todayDone) "Record : $best · seconde du jour ✓" else "Record : $best · il reste la journée",
+                Text(if (todayDone) tr("Record : {1} · seconde du jour ✓", best) else tr("Record : {1} · il reste la journée", best),
                     style = MaterialTheme.typography.bodySmall, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Spacer(Modifier.width(8.dp))
@@ -481,7 +481,7 @@ private fun DayCell(
         if (entry != null) {
             Thumb(journal, entry, Modifier.fillMaxSize())
             Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(16.dp).clip(RoundedCornerShape(8.dp)).background(Sky), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.CloudDone, "Enregistrée", tint = Color(0xFF0D3550), modifier = Modifier.size(11.dp))
+                Icon(Icons.Filled.CloudDone, tr("Enregistrée"), tint = Color(0xFF0D3550), modifier = Modifier.size(11.dp))
             }
         } else if (hasMedia && !future) {
             Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(9.dp).clip(RoundedCornerShape(5.dp)).background(Sun))
@@ -513,14 +513,14 @@ private fun YearBanner(projects: List<Project>, active: Project, today: LocalDat
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
-            Text(if (ended) "🎉 Bravo, « ${active.name} » est terminé !" else "⏳ « ${active.name} » se termine bientôt", fontWeight = FontWeight.Bold)
-            Text(if (hasNext) "Exporte son film quand tu veux. Tu peux garder le projet pour le revoir, ou le supprimer (tes secondes restent)."
-                else "On enchaîne avec « ${next.name} » ? L'ancien projet reste consultable.", style = MaterialTheme.typography.bodySmall)
+            Text(if (ended) tr("🎉 Bravo, « {1} » est terminé !", active.name) else tr("⏳ « {1} » se termine bientôt", active.name), fontWeight = FontWeight.Bold)
+            Text(if (hasNext) tr("Exporte son film quand tu veux. Tu peux garder le projet pour le revoir, ou le supprimer (tes secondes restent).")
+                else tr("On enchaîne avec « {1} » ? L'ancien projet reste consultable.", next.name), style = MaterialTheme.typography.bodySmall)
             androidx.compose.foundation.layout.FlowRow {
-                if (!hasNext) TextButton(onClick = { Projects.upsert(context, next); Projects.setActive(context, next) }) { Text("Commencer « ${next.name} »") }
-                if (ended) TextButton(onClick = onOpenFilm) { Text("Exporter le film") }
-                if (ended && projects.size > 1) TextButton(onClick = { deleting = active }) { Text("Supprimer le projet") }
-                TextButton(onClick = { hidden = key; store.edit().putString("bandeau_cache", key).apply() }) { Text("Plus tard") }
+                if (!hasNext) TextButton(onClick = { Projects.upsert(context, next); Projects.setActive(context, next) }) { Text(tr("Commencer « {1} »", next.name)) }
+                if (ended) TextButton(onClick = onOpenFilm) { Text(tr("Exporter le film")) }
+                if (ended && projects.size > 1) TextButton(onClick = { deleting = active }) { Text(tr("Supprimer le projet")) }
+                TextButton(onClick = { hidden = key; store.edit().putString("bandeau_cache", key).apply() }) { Text(tr("Plus tard")) }
             }
         }
     }

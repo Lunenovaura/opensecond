@@ -69,16 +69,16 @@ object Reminder {
             ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
         c.getSystemService(NotificationManager::class.java)
-            ?.createNotificationChannel(NotificationChannel(CHANNEL, "Seconde du jour", NotificationManager.IMPORTANCE_DEFAULT))
+            ?.createNotificationChannel(NotificationChannel(CHANNEL, tr("Seconde du jour"), NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             c, 2, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
         )
         val streak = journal.streaks().first
         val (title, text) = when (kind) {
-            "surprise" -> "📸 C'est le moment !" to "Filme ce qui se passe autour de toi, là, maintenant. Une seconde suffit."
-            "soir" -> if (streak > 0) "🔥 Ta flamme va s'éteindre" to "Ta série de $streak jour${if (streak > 1) "s" else ""} s'arrête à minuit si tu n'ajoutes pas ta seconde."
-            else "🌙 La journée se termine" to "Il reste quelques heures pour garder une seconde d'aujourd'hui."
-            else -> "Ta seconde du jour" to "Il reste la journée pour filmer ta seconde."
+            "surprise" -> tr("📸 C'est le moment !") to tr("Filme ce qui se passe autour de toi, là, maintenant. Une seconde suffit.")
+            "soir" -> if (streak > 0) tr("🔥 Ta flamme va s'éteindre") to tr("Ta série de {1} jour{2} s'arrête à minuit si tu n'ajoutes pas ta seconde.", streak, if (streak > 1) "s" else "")
+            else tr("🌙 La journée se termine") to tr("Il reste quelques heures pour garder une seconde d'aujourd'hui.")
+            else -> tr("Ta seconde du jour") to tr("Il reste la journée pour filmer ta seconde.")
         }
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_mark)
@@ -94,6 +94,7 @@ object Reminder {
 
 class ReminderReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
+        I18n.init(context)
         when (intent.action) {
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> Unit
             else -> Reminder.notifyIfMissing(context, intent.getStringExtra("kind") ?: "fixe")

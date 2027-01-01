@@ -59,11 +59,11 @@ data class BackupConfig(
 /** Résultat d'une sauvegarde, à montrer à l'utilisateur. */
 data class SyncReport(val sent: Int = 0, val received: Int = 0, val conflicts: List<LocalDate> = emptyList(), val errors: List<String> = emptyList()) {
     fun text(): String = buildList {
-        if (sent > 0) add("$sent envoyée${if (sent > 1) "s" else ""}")
-        if (received > 0) add("$received récupérée${if (received > 1) "s" else ""}")
-        if (conflicts.isNotEmpty()) add("${conflicts.size} jour${if (conflicts.size > 1) "s" else ""} différent${if (conflicts.size > 1) "s" else ""} sur le serveur")
-        if (errors.isNotEmpty()) add("erreur : ${errors.first()}")
-        if (isEmpty()) add("tout est déjà à jour")
+        if (sent > 0) add(tr("{1} envoyée{2}", sent, if (sent > 1) "s" else ""))
+        if (received > 0) add(tr("{1} récupérée{2}", received, if (received > 1) "s" else ""))
+        if (conflicts.isNotEmpty()) add(tr("{1} jour{2} différent{3} sur le serveur", conflicts.size, if (conflicts.size > 1) "s" else "", if (conflicts.size > 1) "s" else ""))
+        if (errors.isNotEmpty()) add(tr("erreur : {1}", errors.first()))
+        if (isEmpty()) add(tr("tout est déjà à jour"))
     }.joinToString(" · ").replaceFirstChar { it.titlecase() }
 }
 
@@ -219,7 +219,7 @@ object Sync {
         val code = Http.call(cfg.davUrl.trimEnd('/') + "/", "PROPFIND", davAuth(cfg) + ("Depth" to "0")).use { it.code }
         when {
             code == 404 -> Http.text(Http.call(cfg.davUrl.trimEnd('/') + "/", "MKCOL", davAuth(cfg)))   // dossier créé
-            code == 401 || code == 403 -> throw HttpError(code, "identifiant ou mot de passe refusé")
+            code == 401 || code == 403 -> throw HttpError(code, tr("identifiant ou mot de passe refusé"))
             code >= 400 -> throw HttpError(code, "erreur $code")
         }
     }
@@ -282,12 +282,12 @@ object Sync {
                         override fun contentType() = mime.toMediaType()
                         override fun contentLength() = size
                         override fun writeTo(sink: okio.BufferedSink) {
-                            (context.contentResolver.openInputStream(uri) ?: error("vidéo illisible")).use { sink.writeAll(it.source()) }
+                            (context.contentResolver.openInputStream(uri) ?: error(tr("vidéo illisible"))).use { sink.writeAll(it.source()) }
                         }
                     }
                     Http.text(Http.call("$dir/${enc(name)}", "PUT", davAuth(cfg), body))
                     index.edit().putString(key, name).putString("$key:src", src).apply(); sent++
-                }.onFailure { errors += "vidéo entière du $date : ${it.message}" }
+                }.onFailure { errors += tr("vidéo entière du {1} : {2}", date, it.message) }
             }
         }
         SyncReport(sent = sent, errors = errors)
@@ -299,7 +299,7 @@ object Sync {
     private val running = kotlinx.coroutines.sync.Mutex()
 
     suspend fun runAll(context: Context, journal: Journal, auto: Boolean): SyncReport? {
-        if (!running.tryLock()) return if (auto) null else SyncReport(errors = listOf("une sauvegarde est déjà en cours"))
+        if (!running.tryLock()) return if (auto) null else SyncReport(errors = listOf(tr("une sauvegarde est déjà en cours")))
         try { return runAllLocked(context, journal, auto) } finally { running.unlock() }
     }
 
@@ -312,16 +312,16 @@ object Sync {
         if (cfg.serverOn) {
             if (reachable(cfg)) {
                 total = runCatching { syncServer(context, journal, cfg) }.getOrElse {
-                    SyncReport(errors = listOf(if (it is HttpError && it.code == 401) "ce téléphone a été déconnecté du serveur : reconnecte-le" else "serveur : ${it.message}"))
+                    SyncReport(errors = listOf(if (it is HttpError && it.code == 401) tr("ce téléphone a été déconnecté du serveur : reconnecte-le") else tr("serveur : {1}", it.message)))
                 }
-            } else if (!auto) total = SyncReport(errors = listOf("serveur injoignable (es-tu sur le Wi-Fi de la maison ?)"))
+            } else if (!auto) total = SyncReport(errors = listOf(tr("serveur injoignable (es-tu sur le Wi-Fi de la maison ?)")))
         }
         if (driveOn) {
-            val r = runCatching { Drive.sync(context, journal) }.getOrElse { SyncReport(errors = listOf("Google Drive : ${it.message}")) }
-            total = total.copy(sent = total.sent + r.sent, errors = total.errors + r.errors.map { "Drive : $it" })
+            val r = runCatching { Drive.sync(context, journal) }.getOrElse { SyncReport(errors = listOf(tr("Google Drive : {1}", it.message))) }
+            total = total.copy(sent = total.sent + r.sent, errors = total.errors + r.errors.map { tr("Drive : {1}", it) })
         }
         if (cfg.davOn) {
-            val r = runCatching { syncDav(context, journal, cfg) }.getOrElse { SyncReport(errors = listOf("NAS : ${it.message}")) }
+            val r = runCatching { syncDav(context, journal, cfg) }.getOrElse { SyncReport(errors = listOf(tr("NAS : {1}", it.message))) }
             total = total.copy(sent = total.sent + r.sent, errors = total.errors + r.errors)
         }
         BackupConfig.save(context, BackupConfig.load(context).copy(lastRun = LocalDateTime.now().format(ts), lastResult = total.text()))

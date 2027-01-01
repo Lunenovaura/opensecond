@@ -37,9 +37,9 @@ private val Dark = darkColorScheme(
 )
 
 /** Couleurs proposées pour un projet : elles deviennent la couleur principale de l'appli quand le projet est choisi. */
-val PROJECT_COLORS: List<Pair<Long, String>> = listOf(
-    0xFFFF5A36 to "Orange", 0xFF1F6FA8 to "Bleu", 0xFF4FA3D1 to "Ciel", 0xFFE8A200 to "Soleil",
-    0xFF2E9E6A to "Vert", 0xFFE0508C to "Rose", 0xFF7A5AD8 to "Violet", 0xFF5F6068 to "Gris",
+val PROJECT_COLORS: List<Pair<Long, String>> get() = listOf(
+    0xFFFF5A36 to tr("Orange"), 0xFF1F6FA8 to tr("Bleu"), 0xFF4FA3D1 to tr("Ciel"), 0xFFE8A200 to tr("Soleil"),
+    0xFF2E9E6A to tr("Vert"), 0xFFE0508C to tr("Rose"), 0xFF7A5AD8 to tr("Violet"), 0xFF5F6068 to tr("Gris"),
 )
 
 @Composable

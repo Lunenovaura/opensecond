@@ -85,9 +85,9 @@ object Drive {
     /** Retour de la page Google vers l'appli : échange du code contre un jeton. Renvoie un message d'erreur, ou null. */
     suspend fun finishLogin(c: Context, uri: Uri): String? = withContext(Dispatchers.IO) {
         val err = uri.getQueryParameter("error")
-        if (err != null) return@withContext if (err == "access_denied") "Connexion annulée" else "Google a refusé : $err"
-        val code = uri.getQueryParameter("code") ?: return@withContext "Réponse de Google incomplète"
-        if (uri.getQueryParameter("state") != p(c).getString("state", null)) return@withContext "Réponse inattendue : recommence la connexion"
+        if (err != null) return@withContext if (err == "access_denied") tr("Connexion annulée") else tr("Google a refusé : {1}", err)
+        val code = uri.getQueryParameter("code") ?: return@withContext tr("Réponse de Google incomplète")
+        if (uri.getQueryParameter("state") != p(c).getString("state", null)) return@withContext tr("Réponse inattendue : recommence la connexion")
         runCatching {
             val body = FormBody.Builder()
                 .add("code", code).add("client_id", CLIENT_ID).add("redirect_uri", redirectUri(c))
@@ -95,12 +95,12 @@ object Drive {
                 .build()
             val o = JSONObject(text(Request.Builder().url("https://oauth2.googleapis.com/token").post(body).build()))
             val refresh = o.optString("refresh_token")
-            if (refresh.isEmpty()) error("pas de jeton durable")
+            if (refresh.isEmpty()) error(tr("pas de jeton durable"))
             p(c).edit().putString("refresh", refresh).putString("access", o.optString("access_token"))
                 .putLong("expire", System.currentTimeMillis() + o.optLong("expires_in", 3000) * 1000 - 60_000)
                 .remove("verifier").remove("state").apply()
             version++
-        }.exceptionOrNull()?.let { "Connexion impossible : ${it.message}" }
+        }.exceptionOrNull()?.let { tr("Connexion impossible : {1}", it.message) }
     }
 
     private fun text(req: Request): String = http.newCall(req).execute().use { r ->
@@ -115,13 +115,13 @@ object Drive {
         val pr = p(c)
         val a = pr.getString("access", null)
         if (a != null && System.currentTimeMillis() < pr.getLong("expire", 0)) return a
-        val refresh = pr.getString("refresh", null) ?: throw HttpError(401, "Google Drive n'est pas connecté")
+        val refresh = pr.getString("refresh", null) ?: throw HttpError(401, tr("Google Drive n'est pas connecté"))
         val o = try {
             JSONObject(text(Request.Builder().url("https://oauth2.googleapis.com/token").post(FormBody.Builder()
                 .add("client_id", CLIENT_ID).add("refresh_token", refresh).add("grant_type", "refresh_token").build()).build()))
         } catch (e: HttpError) {
             if (e.code == 400 || e.code == 401) { pr.edit().remove("refresh").apply(); version++
-                throw HttpError(401, "la connexion à Google Drive a expiré : reconnecte-toi") }
+                throw HttpError(401, tr("la connexion à Google Drive a expiré : reconnecte-toi")) }
             throw e
         }
         pr.edit().putString("access", o.getString("access_token"))
@@ -164,7 +164,7 @@ object Drive {
         val location = http.newCall(start).execute().use { r ->
             if (r.code == 404 && existingId != null) return upload(c, name, parent, null, length, mime, open)   // supprimé du Drive entre-temps
             if (!r.isSuccessful) throw HttpError(r.code, "erreur ${r.code}")
-            r.header("Location") ?: throw HttpError(500, "adresse d'envoi manquante")
+            r.header("Location") ?: throw HttpError(500, tr("adresse d'envoi manquante"))
         }
         return JSONObject(text(Request.Builder().url(location).put(streamBody(length, mime, open)).build())).getString("id")
     }
@@ -211,7 +211,7 @@ object Drive {
             }
         }
         if (fullVideos(c)) {
-            val dir = folder(c, "Vidéos entières", root)
+            val dir = folder(c, tr("Vidéos entières"), root)
             for (date in journal.allDays().sorted()) {
                 if (excluded(date)) continue
                 val src = journal.load(date)?.source?.takeIf { it.isNotEmpty() } ?: continue
@@ -221,9 +221,9 @@ object Drive {
                     val size = c.contentResolver.openFileDescriptor(uri, "r")?.use { it.statSize } ?: return@runCatching
                     val mime = c.contentResolver.getType(uri) ?: "video/mp4"
                     val ext = if (mime.startsWith("image/")) "jpg" else "mp4"
-                    val id = upload(c, "$date.$ext", dir, null, size, mime) { c.contentResolver.openInputStream(uri) ?: error("vidéo illisible") }
+                    val id = upload(c, "$date.$ext", dir, null, size, mime) { c.contentResolver.openInputStream(uri) ?: error(tr("vidéo illisible")) }
                     idx.edit().putString("o:$date", src).putString("oid:$date", id).apply(); sent++
-                }.onFailure { errors += "vidéo entière du $date : ${it.message}" }
+                }.onFailure { errors += tr("vidéo entière du {1} : {2}", date, it.message) }
             }
         }
         SyncReport(sent = sent, errors = errors)

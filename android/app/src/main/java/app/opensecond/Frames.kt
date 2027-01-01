@@ -192,7 +192,7 @@ fun FilmStrip(uri: Uri, totalMs: Long, windowMs: Long, startMs: Long, onStart: (
             }
             drawRect(Color(0x99000000), size = size)
         }
-        if (frames.all { it == null }) Text("Chargement des images…", Modifier.align(Alignment.Center), color = Color.White,
+        if (frames.all { it == null }) Text(tr("Chargement des images…"), Modifier.align(Alignment.Center), color = Color.White,
             style = MaterialTheme.typography.bodySmall)
         val left = if (totalMs > 0) current.toFloat() / totalMs * w else 0f
         with(LocalDensity.current) {

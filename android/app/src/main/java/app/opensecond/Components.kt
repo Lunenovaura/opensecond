@@ -40,7 +40,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.util.Locale
 
-val FR: Locale = Locale.FRENCH
+/** Langue des dates et des nombres : celle de l'appli. */
+val FR: Locale get() = I18n.locale
 
 @Composable
 fun LogoTile(size: Int = 30, onColor: Boolean = false) {

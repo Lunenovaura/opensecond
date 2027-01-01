@@ -96,9 +96,9 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
     val (start, end, label) = when (period) {
         "projet" -> Triple(project.start, if (project.end.isAfter(today)) today else project.end, project.name)
         "mois" -> Triple(YearMonth.from(today).atDay(1), today, monthLabel(YearMonth.from(today)))
-        "tout" -> Triple(LocalDate.of(2000, 1, 1), today, "Depuis le début")
-        "perso" -> Triple(custom.first, custom.second, "Du ${custom.first.format(fmt)} au ${custom.second.format(fmt)}")
-        else -> Triple(LocalDate.of(today.year, 1, 1), today, "Année ${today.year}")
+        "tout" -> Triple(LocalDate.of(2000, 1, 1), today, tr("Depuis le début"))
+        "perso" -> Triple(custom.first, custom.second, tr("Du {1} au {2}", custom.first.format(fmt), custom.second.format(fmt)))
+        else -> Triple(LocalDate.of(today.year, 1, 1), today, tr("Année {1}", today.year))
     }
     val entries by produceState(emptyList<DayEntry>(), start, end, refresh, journal) { value = withContext(Dispatchers.IO) { journal.between(start, end) } }
     val total = entries.sumOf { it.duration }
@@ -110,48 +110,48 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
             } ?: "musique.m4a"
             runCatching { withContext(Dispatchers.IO) { journal.importMusic(context, uri, name) } }
                 .onSuccess { update(prefs.copy(musicFile = it, musicName = name.substringBeforeLast('.'))) }
-                .onFailure { error = "Musique illisible : ${it.message}" }
+                .onFailure { error = tr("Musique illisible : {1}", it.message) }
         }
     }
 
-    Scaffold(modifier = modifier, topBar = { StatusBarIcons(light = false); TopAppBar(title = { Text("Mon film", fontWeight = FontWeight.Bold) }) }) { pad ->
+    Scaffold(modifier = modifier, topBar = { StatusBarIcons(light = false); TopAppBar(title = { Text(tr("Mon film"), fontWeight = FontWeight.Bold) }) }) { pad ->
         Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val ratio = aspect.split(":").let { (a, b) -> a.toFloat() / b.toFloat() }
             FilmPreview(journal, entries, prefs, Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(12.dp)))
-            Text("${entries.size} séquence${if (entries.size > 1) "s" else ""} · ${(total / 60).toInt()} min ${"%02d".format((total % 60).toInt())} s",
+            Text(tr("{1} séquence{2} · {3} min {4} s", entries.size, if (entries.size > 1) "s" else "", (total / 60).toInt(), "%02d".format((total % 60).toInt())),
                 fontWeight = FontWeight.SemiBold)
 
-            Group("Période") {
+            Group(tr("Période")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("projet" to "Projet : ${project.name}", "annee" to "Cette année", "mois" to "Ce mois-ci", "tout" to "Tout", "perso" to "Personnalisée").forEach { (id, l) ->
+                    listOf("projet" to tr("Projet : {1}", project.name), "annee" to tr("Cette année"), "mois" to tr("Ce mois-ci"), "tout" to tr("Tout"), "perso" to tr("Personnalisée")).forEach { (id, l) ->
                         FilterChip(selected = period == id, onClick = { period = id; result = null; if (id == "perso") pickDates = true }, label = { Text(l) })
                     }
                 }
                 if (period == "perso") TextButton(onClick = { pickDates = true }) { Text(label) }
             }
-            Group("Format") {
+            Group(tr("Format")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ASPECTS.forEach { (id, name, _) -> FilterChip(selected = aspect == id, onClick = { aspect = id; result = null }, label = { Text("$name $id") }) }
                 }
-                if (aspect != prefs.aspect) Text("Format changé pour cet export seulement : le cadrage de certaines secondes peut changer.",
+                if (aspect != prefs.aspect) Text(tr("Format changé pour cet export seulement : le cadrage de certaines secondes peut changer."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.secondary)
             }
-            Group("Texte sur les images") {
+            Group(tr("Texte sur les images")) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("date" to "Date", "legende" to "Légende", "les-deux" to "Les deux", "aucun" to "Rien").forEach { (id, l) ->
+                    listOf("date" to tr("Date"), "legende" to tr("Légende"), "les-deux" to tr("Les deux"), "aucun" to tr("Rien")).forEach { (id, l) ->
                         FilterChip(selected = prefs.textMode == id, onClick = { update(prefs.copy(textMode = id)) }, label = { Text(l) })
                     }
                 }
                 if (prefs.textMode != "aucun") {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("bas-gauche" to "↙ Bas gauche", "bas-centre" to "↓ Bas centre", "bas-droite" to "↘ Bas droite",
-                            "haut-gauche" to "↖ Haut gauche", "haut-droite" to "↗ Haut droite").forEach { (id, l) ->
+                        listOf("bas-gauche" to tr("↙ Bas gauche"), "bas-centre" to tr("↓ Bas centre"), "bas-droite" to tr("↘ Bas droite"),
+                            "haut-gauche" to tr("↖ Haut gauche"), "haut-droite" to tr("↗ Haut droite")).forEach { (id, l) ->
                             FilterChip(selected = prefs.textPosition == id, onClick = { update(prefs.copy(textPosition = id)) }, label = { Text(l) })
                         }
                     }
                     val fonts = remember(refresh, journal) { journal.fonts() }
                     if (fonts.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilterChip(selected = prefs.fontFile.isEmpty(), onClick = { update(prefs.copy(fontFile = "")) }, label = { Text("Police de l'appli") })
+                        FilterChip(selected = prefs.fontFile.isEmpty(), onClick = { update(prefs.copy(fontFile = "")) }, label = { Text(tr("Police de l'appli")) })
                         fonts.forEach { f ->
                             val rel = "polices/${f.name}"
                             FilterChip(selected = prefs.fontFile == rel, onClick = { update(prefs.copy(fontFile = rel)) }, label = { Text("★ " + f.nameWithoutExtension) })
@@ -159,44 +159,44 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                     }
                 }
             }
-            Group("Musique") {
+            Group(tr("Musique")) {
                 if (prefs.musicFile.isEmpty()) {
-                    OutlinedButton(onClick = { pickMusic.launch(arrayOf("audio/*")) }) { Text("＋ Importer une musique") }
-                    Text("Sans musique, on entend le son de tes vidéos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    OutlinedButton(onClick = { pickMusic.launch(arrayOf("audio/*")) }) { Text(tr("＋ Importer une musique")) }
+                    Text(tr("Sans musique, on entend le son de tes vidéos."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("♪ ${prefs.musicName}", Modifier.weight(1f), fontWeight = FontWeight.SemiBold)
-                        TextButton(onClick = { update(prefs.copy(musicFile = "", musicName = "")) }) { Text("Retirer") }
+                        TextButton(onClick = { update(prefs.copy(musicFile = "", musicName = "")) }) { Text(tr("Retirer")) }
                     }
-                    Text("Volume de la musique : ${prefs.musicVolume} %", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Volume de la musique : {1} %", prefs.musicVolume), style = MaterialTheme.typography.bodySmall)
                     Slider(prefs.musicVolume.toFloat(), { update(prefs.copy(musicVolume = it.toInt())) }, valueRange = 0f..100f)
-                    ToggleRow("Musique seule", "On n'entend que la musique, sauf sur les secondes au son mis en avant.", prefs.musicOnly) { update(prefs.copy(musicOnly = it)) }
+                    ToggleRow(tr("Musique seule"), tr("On n'entend que la musique, sauf sur les secondes au son mis en avant."), prefs.musicOnly) { update(prefs.copy(musicOnly = it)) }
                     if (!prefs.musicOnly) {
-                        Text("Volume des vidéos : ${prefs.clipVolume} %", style = MaterialTheme.typography.bodySmall)
+                        Text(tr("Volume des vidéos : {1} %", prefs.clipVolume), style = MaterialTheme.typography.bodySmall)
                         Slider(prefs.clipVolume.toFloat(), { update(prefs.copy(clipVolume = it.toInt())) }, valueRange = 0f..100f)
                     }
-                    Text("Fondu au début", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Fondu au début"), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0f, 1f, 2f, 3f).forEach { v -> FilterChip(selected = prefs.fadeIn == v, onClick = { update(prefs.copy(fadeIn = v)) }, label = { Text(if (v == 0f) "Aucun" else fmtSeconds(v)) }) }
+                        listOf(0f, 1f, 2f, 3f).forEach { v -> FilterChip(selected = prefs.fadeIn == v, onClick = { update(prefs.copy(fadeIn = v)) }, label = { Text(if (v == 0f) tr("Aucun") else fmtSeconds(v)) }) }
                     }
-                    Text("Fondu à la fin", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Fondu à la fin"), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0f, 2f, 3f, 5f).forEach { v -> FilterChip(selected = prefs.fadeOut == v, onClick = { update(prefs.copy(fadeOut = v)) }, label = { Text(if (v == 0f) "Aucun" else fmtSeconds(v)) }) }
+                        listOf(0f, 2f, 3f, 5f).forEach { v -> FilterChip(selected = prefs.fadeOut == v, onClick = { update(prefs.copy(fadeOut = v)) }, label = { Text(if (v == 0f) tr("Aucun") else fmtSeconds(v)) }) }
                     }
-                    Text("Sur les secondes au son mis en avant, la musique baisse à", style = MaterialTheme.typography.labelLarge)
+                    Text(tr("Sur les secondes au son mis en avant, la musique baisse à"), style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0 to "Coupée", 15 to "15 %", 25 to "25 %", 50 to "50 %", 100 to "Ne baisse pas").forEach { (v, l) ->
+                        listOf(0 to tr("Coupée"), 15 to "15 %", 25 to "25 %", 50 to "50 %", 100 to tr("Ne baisse pas")).forEach { (v, l) ->
                             FilterChip(selected = prefs.duckLevel == v, onClick = { update(prefs.copy(duckLevel = v)) }, label = { Text(l) })
                         }
                     }
                 }
             }
-            Text("Qualité 1080p.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(tr("Qualité 1080p."), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (progress >= 0) {
                 LinearProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-                Text("Montage en cours… $progress %", style = MaterialTheme.typography.bodySmall)
+                Text(tr("Montage en cours… {1} %", progress), style = MaterialTheme.typography.bodySmall)
             } else {
                 Button(
                     onClick = {
@@ -205,27 +205,27 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                             try {
                                 val name = "OpenSecond " + label.replace(Regex("[^A-Za-z0-9À-ÿ-]+"), "-")
                                 result = Exporter.export(context, journal, entries, aspect, prefs, name) { progress = it }
-                                snackbar.showSnackbar("Film enregistré dans ta galerie (Films/OpenSecond) ✓")
+                                snackbar.showSnackbar(tr("Film enregistré dans ta galerie (Films/OpenSecond) ✓"))
                             } catch (e: Exception) {
-                                error = "Le montage a échoué : ${e.message ?: "erreur inconnue"}"
+                                error = tr("Le montage a échoué : {1}", e.message ?: "erreur inconnue")
                             }
                             progress = -1
                         }
                     },
                     enabled = entries.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) { Text("Créer le film", fontWeight = FontWeight.Bold) }
+                ) { Text(tr("Créer le film"), fontWeight = FontWeight.Bold) }
             }
             result?.let { uri ->
                 OutlinedButton(onClick = {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "video/mp4").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)) }
-                }, Modifier.fillMaxWidth()) { Text("▶ Regarder le film") }
+                }, Modifier.fillMaxWidth()) { Text(tr("▶ Regarder le film")) }
                 OutlinedButton(onClick = {
                     runCatching {
                         context.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("video/mp4")
-                            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), "Partager le film"))
+                            .putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), tr("Partager le film")))
                     }
-                }, Modifier.fillMaxWidth()) { Text("Partager") }
+                }, Modifier.fillMaxWidth()) { Text(tr("Partager")) }
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -245,11 +245,11 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                         custom = Instant.ofEpochMilli(a).atZone(ZoneOffset.UTC).toLocalDate() to Instant.ofEpochMilli(b).atZone(ZoneOffset.UTC).toLocalDate()
                     }
                     pickDates = false
-                }) { Text("Valider") }
+                }) { Text(tr("Valider")) }
             },
-            dismissButton = { TextButton(onClick = { pickDates = false }) { Text("Annuler") } },
+            dismissButton = { TextButton(onClick = { pickDates = false }) { Text(tr("Annuler")) } },
         ) {
-            DateRangePicker(state, Modifier.weight(1f), title = { Text("Choisis la période", Modifier.padding(16.dp)) })
+            DateRangePicker(state, Modifier.weight(1f), title = { Text(tr("Choisis la période"), Modifier.padding(16.dp)) })
         }
     }
 }
@@ -286,17 +286,17 @@ private fun FilmPreview(journal: Journal, entries: List<DayEntry>, prefs: Prefs,
     }
     Box(modifier.background(Color.Black).clickable(enabled = videos.isNotEmpty()) { playing = !playing }, contentAlignment = Alignment.Center) {
         if (videos.isEmpty()) {
-            Text(if (entries.isEmpty()) "Aucune seconde sur cette période" else "Aperçu des vidéos seulement", color = Color.White)
+            Text(if (entries.isEmpty()) tr("Aucune seconde sur cette période") else tr("Aperçu des vidéos seulement"), color = Color.White)
         } else {
             AndroidView(factory = { TextureView(it).also { tv -> player.setVideoTextureView(tv) } }, modifier = Modifier.fillMaxSize())
             if (!playing) {
                 Thumb(journal, videos[index.coerceIn(0, videos.lastIndex)], Modifier.fillMaxSize())
                 Box(Modifier.size(64.dp).clip(CircleShape).background(Color(0xCCFF5A36)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.PlayArrow, "Lire l'aperçu", tint = Color.White, modifier = Modifier.size(40.dp))
+                    Icon(Icons.Filled.PlayArrow, tr("Lire l'aperçu"), tint = Color.White, modifier = Modifier.size(40.dp))
                 }
             } else {
                 Box(Modifier.align(Alignment.BottomEnd).padding(8.dp).size(36.dp).clip(CircleShape).background(Color(0x99000000)), contentAlignment = Alignment.Center) {
-                    Icon(Icons.Filled.Pause, "Pause", tint = Color.White)
+                    Icon(Icons.Filled.Pause, tr("Pause"), tint = Color.White)
                 }
                 val e = videos.getOrNull(index)
                 if (e != null && prefs.textMode != "aucun") {

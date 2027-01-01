@@ -38,6 +38,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge(statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT))
         super.onCreate(savedInstanceState)
+        I18n.init(this)
         preferFastestRefreshRate()
         Reminder.schedule(applicationContext)
         val app = applicationContext
@@ -58,7 +59,7 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         lifecycleScope.launch {
             val err = Drive.finishLogin(app, uri)
-            Drive.lastMessage = err?.let { "⚠️ $it" } ?: "✓ Google Drive connecté. Première sauvegarde en cours…"
+            Drive.lastMessage = err?.let { "⚠️ $it" } ?: tr("✓ Google Drive connecté. Première sauvegarde en cours…")
             android.widget.Toast.makeText(app, Drive.lastMessage, android.widget.Toast.LENGTH_LONG).show()
             if (err == null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Sync.runAll(app, Journal.open(app), auto = false) } }
             Drive.version++
@@ -116,9 +117,9 @@ private fun Root() {
             val err = withContext(Dispatchers.IO) {
                 runCatching {
                     val to = if (target == "documents") Journal.documentsRoot() else Journal.appRoot(context)
-                    if (Build.VERSION.SDK_INT == 29 && target == "documents" && !android.os.Environment.isExternalStorageLegacy()) error("Accès au dossier Documents refusé")
+                    if (Build.VERSION.SDK_INT == 29 && target == "documents" && !android.os.Environment.isExternalStorageLegacy()) error(tr("Accès au dossier Documents refusé"))
                     Journal.move(journal.root, to)
-                }.exceptionOrNull()?.let { "Le déplacement a échoué : ${it.message}. Rien n'a été effacé." }
+                }.exceptionOrNull()?.let { tr("Le déplacement a échoué : {1}. Rien n'a été effacé.", it.message) }
             }
             if (err == null) { saveGlobal(prefs.copy(storage = target)); journal = Journal.open(context) }
             done(err)
@@ -141,8 +142,8 @@ private fun Root() {
     OpenSecondTheme(prefs.theme, accent = project.accent) {
         if (migrating) {
             androidx.compose.material3.AlertDialog(onDismissRequest = {}, confirmButton = {},
-                title = { Text("Rangement de tes secondes") },
-                text = { Text("OpenSecond les déplace dans Documents/OpenSecond. Chaque fichier est vérifié. Ne ferme pas l'appli.") })
+                title = { Text(tr("Rangement de tes secondes")) },
+                text = { Text(tr("OpenSecond les déplace dans Documents/OpenSecond. Chaque fichier est vérifié. Ne ferme pas l'appli.")) })
         }
         if (guide) {
             Onboarding(effective, onFinish = { p -> saveGlobal(p.copy(onboarded = true)); update(p.copy(onboarded = true)); guide = false })
@@ -180,9 +181,9 @@ private fun MainScreens(
         snackbarHost = { SnackbarHost(snackbar) },
         bottomBar = {
             NavigationBar {
-                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.CalendarMonth, null) }, label = { Text("Agenda") })
-                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.Movie, null) }, label = { Text("Film") })
-                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Filled.Settings, null) }, label = { Text("Réglages") })
+                NavigationBarItem(selected = tab == 0, onClick = { tab = 0 }, icon = { Icon(Icons.Filled.CalendarMonth, null) }, label = { Text(tr("Agenda")) })
+                NavigationBarItem(selected = tab == 1, onClick = { tab = 1 }, icon = { Icon(Icons.Filled.Movie, null) }, label = { Text(tr("Film")) })
+                NavigationBarItem(selected = tab == 2, onClick = { tab = 2 }, icon = { Icon(Icons.Filled.Settings, null) }, label = { Text(tr("Réglages")) })
             }
         },
     ) { pad ->

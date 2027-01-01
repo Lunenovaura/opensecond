@@ -83,7 +83,7 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         }
     }
 
-    Text("📱 Sur ce téléphone, toujours : dans Documents/OpenSecond. Tes vidéos entières restent dans ta galerie.",
+    Text(tr("📱 Sur ce téléphone, toujours : dans Documents/OpenSecond. Tes vidéos entières restent dans ta galerie."),
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     // ---- Google Drive
@@ -91,79 +91,79 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     val driveOn = remember(dv) { Drive.connected(context) }
     val driveFull = remember(dv) { Drive.fullVideos(context) }
     Choice(driveOn, Modifier.fillMaxWidth(), onClick = { if (!driveOn) Drive.startLogin(context) }) {
-        Text("☁️ Google Drive", fontWeight = FontWeight.Bold)
-        if (driveOn) Text("Connecté. Tes secondes sont copiées dans le dossier « OpenSecond » de ton Drive, automatiquement à l'ouverture et à la fermeture de l'appli.",
+        Text(tr("☁️ Google Drive"), fontWeight = FontWeight.Bold)
+        if (driveOn) Text(tr("Connecté. Tes secondes sont copiées dans le dossier « OpenSecond » de ton Drive, automatiquement à l'ouverture et à la fermeture de l'appli."),
             style = MaterialTheme.typography.bodySmall)
-        else Text("Touche pour te connecter à ton compte Google. OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.",
+        else Text(tr("Touche pour te connecter à ton compte Google. OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive."),
             style = MaterialTheme.typography.bodySmall)
     }
     Drive.lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
         color = if (it.startsWith("⚠️")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
     if (driveOn) {
-        TextButton(onClick = { Drive.disconnect(context) }) { Text("Déconnecter Google Drive") }
+        TextButton(onClick = { Drive.disconnect(context) }) { Text(tr("Déconnecter Google Drive")) }
     }
 
     // ---- options avancées : serveur maison et NAS
     var advanced by remember { mutableStateOf(cfg.serverOn || cfg.davOn) }
     TextButton(onClick = { advanced = !advanced }) {
-        Text((if (advanced) "▾ " else "▸ ") + "Options avancées (Docker, WebDAV)")
+        Text((if (advanced) "▾ " else "▸ ") + tr("Options avancées (Docker, WebDAV)"))
     }
     if (advanced) {
         // ---- serveur OpenSecond
         Choice(cfg.serverOn, Modifier.fillMaxWidth(), onClick = { if (!cfg.serverOn) pairing = true }) {
-            Text("🖥️ Mon serveur (Docker)", fontWeight = FontWeight.Bold)
+            Text(tr("🖥️ Mon serveur (Docker)"), fontWeight = FontWeight.Bold)
             if (cfg.serverOn) {
-                Text("Connecté à ${cfg.serverUrl} (compte ${cfg.serverUser}). Sauvegarde automatique à l'ouverture et à la fermeture de l'appli, quand le serveur est joignable.",
+                Text(tr("Connecté à {1} (compte {2}). Sauvegarde automatique à l'ouverture et à la fermeture de l'appli, quand le serveur est joignable.", cfg.serverUrl, cfg.serverUser),
                     style = MaterialTheme.typography.bodySmall)
-            } else Text("Le serveur Docker OpenSecond, chez toi. Envoie tes secondes et récupère celles ajoutées depuis l'ordinateur.",
+            } else Text(tr("Le serveur Docker OpenSecond, chez toi. Envoie tes secondes et récupère celles ajoutées depuis l'ordinateur."),
                 style = MaterialTheme.typography.bodySmall)
         }
         if (cfg.serverOn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = { save(cfg.copy(serverUrl = "", serverToken = "", serverUser = "")) }) { Text("Déconnecter") }
+            TextButton(onClick = { save(cfg.copy(serverUrl = "", serverToken = "", serverUser = "")) }) { Text(tr("Déconnecter")) }
         }
 
         // ---- NAS WebDAV
         Choice(cfg.davOn, Modifier.fillMaxWidth(), onClick = { davEdit = true }) {
-            Text("🗄️ Mon NAS (WebDAV)", fontWeight = FontWeight.Bold)
-            if (cfg.davOn) Text("Copie vers ${cfg.davUrl}. Seuls les fichiers nouveaux ou modifiés sont envoyés ; rien n'est jamais supprimé sur le NAS.",
+            Text(tr("🗄️ Mon NAS (WebDAV)"), fontWeight = FontWeight.Bold)
+            if (cfg.davOn) Text(tr("Copie vers {1}. Seuls les fichiers nouveaux ou modifiés sont envoyés ; rien n'est jamais supprimé sur le NAS.", cfg.davUrl),
                 style = MaterialTheme.typography.bodySmall)
-            else Text("Synology, QNAP, Nextcloud… : une copie de ton dossier OpenSecond, avec la même organisation.",
+            else Text(tr("Synology, QNAP, Nextcloud… : une copie de ton dossier OpenSecond, avec la même organisation."),
                 style = MaterialTheme.typography.bodySmall)
         }
         TextButton(onClick = {
             runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$GITHUB/tree/main/server"))) }
-        }) { Text("Installer le serveur OpenSecond (Docker)") }
+        }) { Text(tr("Installer le serveur OpenSecond (Docker)")) }
     }
 
     if (cfg.serverOn || cfg.davOn || driveOn) {
-        Text("Que sauvegarder ?", fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        Text(tr("Que sauvegarder ?"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
         Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
-            Text("Seulement mes secondes", fontWeight = FontWeight.SemiBold)
-            Text("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…).", style = MaterialTheme.typography.bodySmall)
+            Text(tr("Seulement mes secondes"), fontWeight = FontWeight.SemiBold)
+            Text(tr("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…)."), style = MaterialTheme.typography.bodySmall)
         }
         Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
-            Text("Aussi les vidéos entières", fontWeight = FontWeight.SemiBold)
-            Text("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone. Pour les projets terminés, tu peux ensuite ne garder que les secondes (Mes projets).",
+            Text(tr("Aussi les vidéos entières"), fontWeight = FontWeight.SemiBold)
+            Text(tr("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone. Pour les projets terminés, tu peux ensuite ne garder que les secondes (Mes projets)."),
                 style = MaterialTheme.typography.bodySmall)
         }
-        if (driveFull && cfg.serverOn) Text("Le serveur Docker reçoit pour l'instant les secondes seulement ; les vidéos entières vont sur Google Drive et le NAS.",
+        if (driveFull && cfg.serverOn) Text(tr("Le serveur Docker reçoit pour l'instant les secondes seulement ; les vidéos entières vont sur Google Drive et le NAS."),
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        ToggleRow("Seulement en Wi-Fi", "Pour les sauvegardes automatiques.", cfg.wifiOnly) { save(cfg.copy(wifiOnly = it)) }
+        ToggleRow(tr("Seulement en Wi-Fi"), tr("Pour les sauvegardes automatiques."), cfg.wifiOnly) { save(cfg.copy(wifiOnly = it)) }
         Button(onClick = { run { Sync.runAll(context, journal, auto = false) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
-            if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("  Sauvegarde en cours…") } else Text("Sauvegarder maintenant")
+            if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text(tr("  Sauvegarde en cours…")) } else Text(tr("Sauvegarder maintenant"))
         }
-        if (cfg.lastRun.isNotEmpty()) Text("Dernière sauvegarde : ${cfg.lastRun} — ${cfg.lastResult}", style = MaterialTheme.typography.bodySmall,
+        if (cfg.lastRun.isNotEmpty()) Text(tr("Dernière sauvegarde : {1} — {2}", cfg.lastRun, cfg.lastResult), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
     message?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) } }
     if (conflicts.isNotEmpty()) {
-        Text("Ces jours ont une seconde différente sur le téléphone et sur le serveur : ${conflicts.take(6).joinToString { dayLabel(it) }}${if (conflicts.size > 6) "…" else ""}. Laquelle garder ?",
+        Text(tr("Ces jours ont une seconde différente sur le téléphone et sur le serveur : {1}{2}. Laquelle garder ?", conflicts.take(6).joinToString { dayLabel(it) }, if (conflicts.size > 6) "…" else ""),
             style = MaterialTheme.typography.bodySmall)
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = { val only = conflicts.toSet(); run { Sync.syncServer(context, journal, cfg, "telephone", only) } }) { Text("Celles du téléphone") }
-            OutlinedButton(onClick = { val only = conflicts.toSet(); run { Sync.syncServer(context, journal, cfg, "serveur", only) } }) { Text("Celles du serveur") }
+            OutlinedButton(onClick = { val only = conflicts.toSet(); run { Sync.syncServer(context, journal, cfg, "telephone", only) } }) { Text(tr("Celles du téléphone")) }
+            OutlinedButton(onClick = { val only = conflicts.toSet(); run { Sync.syncServer(context, journal, cfg, "serveur", only) } }) { Text(tr("Celles du serveur")) }
         }
-        Text("Rien n'est perdu : la seconde remplacée part dans la corbeille (30 jours).", style = MaterialTheme.typography.bodySmall,
+        Text(tr("Rien n'est perdu : la seconde remplacée part dans la corbeille (30 jours)."), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 
@@ -190,37 +190,37 @@ private fun PairDialog(onDismiss: () -> Unit, onPaired: (BackupConfig) -> Unit) 
         scope.launch {
             runCatching { Sync.pair(s, c) }
                 .onSuccess { onPaired(it) }
-                .onFailure { error = it.message ?: "Connexion impossible" }
+                .onFailure { error = it.message ?: tr("Connexion impossible") }
             busy = false
         }
     }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Connecter mon serveur") },
+        title = { Text(tr("Connecter mon serveur")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Sur l'ordinateur, dans l'appli web OpenSecond : Réglages → Téléphones connectés → Connecter un téléphone. Puis scanne le QR code.",
+                Text(tr("Sur l'ordinateur, dans l'appli web OpenSecond : Réglages → Téléphones connectés → Connecter un téléphone. Puis scanne le QR code."),
                     style = MaterialTheme.typography.bodySmall)
                 if (scanning) {
-                    Text("Vise le QR code affiché sur l'ordinateur, à 20-30 cm.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Vise le QR code affiché sur l'ordinateur, à 20-30 cm."), style = MaterialTheme.typography.bodySmall)
                     QrScanner(Modifier.fillMaxWidth().height(260.dp).clip(RoundedCornerShape(12.dp))) { text ->
                         val parsed = Sync.parseQr(text)
                         if (parsed != null && !busy) { scanning = false; server = parsed.first; code = parsed.second; go(parsed.first, parsed.second) }
-                        else if (parsed == null) error = "Ce QR code n'est pas celui d'OpenSecond"
+                        else if (parsed == null) error = tr("Ce QR code n'est pas celui d'OpenSecond")
                     }
-                } else Button(onClick = { scanning = true }, modifier = Modifier.fillMaxWidth()) { Text("📷 Scanner le QR code") }
-                Text("Ou à la main :", style = MaterialTheme.typography.labelLarge)
-                OutlinedTextField(server, { server = it.trim() }, label = { Text("Adresse (ex. 192.168.1.20:8095)") }, singleLine = true,
+                } else Button(onClick = { scanning = true }, modifier = Modifier.fillMaxWidth()) { Text(tr("📷 Scanner le QR code")) }
+                Text(tr("Ou à la main :"), style = MaterialTheme.typography.labelLarge)
+                OutlinedTextField(server, { server = it.trim() }, label = { Text(tr("Adresse (ex. 192.168.1.1:8095)")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                OutlinedTextField(code, { code = it.trim() }, label = { Text("Code affiché sous le QR code") }, singleLine = true)
+                OutlinedTextField(code, { code = it.trim() }, label = { Text(tr("Code affiché sous le QR code")) }, singleLine = true)
                 if (busy) CircularProgressIndicator()
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                Text("Le téléphone reçoit un accès propre à ton compte, que tu peux retirer depuis l'appli web. Aucune donnée ne passe par Internet si le serveur est chez toi.",
+                Text(tr("Le téléphone reçoit un accès propre à ton compte, que tu peux retirer depuis l'appli web. Aucune donnée ne passe par Internet si le serveur est chez toi."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         },
-        confirmButton = { TextButton(enabled = server.isNotBlank() && code.isNotBlank() && !busy, onClick = { go(server, code) }) { Text("Connecter") } },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        confirmButton = { TextButton(enabled = server.isNotBlank() && code.isNotBlank() && !busy, onClick = { go(server, code) }) { Text(tr("Connecter")) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annuler")) } },
     )
 }
 
@@ -234,21 +234,21 @@ private fun DavDialog(cfg: BackupConfig, onDismiss: () -> Unit, onRemove: () -> 
     var error by remember { mutableStateOf<String?>(null) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Mon NAS (WebDAV)") },
+        title = { Text(tr("Mon NAS (WebDAV)")) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Synology : installe le paquet « WebDAV Server », puis indique l'adresse du dossier, par ex. http://192.168.1.30:5005/home/OpenSecond (il est créé s'il n'existe pas).",
+                Text(tr("Synology : installe le paquet « WebDAV Server », puis indique l'adresse du dossier, par ex. http://192.168.1.30:5005/home/OpenSecond (il est créé s'il n'existe pas)."),
                     style = MaterialTheme.typography.bodySmall)
-                OutlinedTextField(url, { url = it.trim() }, label = { Text("Adresse du dossier") }, singleLine = true,
+                OutlinedTextField(url, { url = it.trim() }, label = { Text(tr("Adresse du dossier")) }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
-                OutlinedTextField(user, { user = it.trim() }, label = { Text("Identifiant") }, singleLine = true)
-                OutlinedTextField(pass, { pass = it }, label = { Text("Mot de passe") }, singleLine = true,
+                OutlinedTextField(user, { user = it.trim() }, label = { Text(tr("Identifiant")) }, singleLine = true)
+                OutlinedTextField(pass, { pass = it }, label = { Text(tr("Mot de passe")) }, singleLine = true,
                     visualTransformation = PasswordVisualTransformation(), keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password))
-                Text("Conseil : crée sur le NAS un compte réservé à OpenSecond, qui n'a accès qu'à ce dossier. Le mot de passe reste dans l'espace privé de l'appli.",
+                Text(tr("Conseil : crée sur le NAS un compte réservé à OpenSecond, qui n'a accès qu'à ce dossier. Le mot de passe reste dans l'espace privé de l'appli."),
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (busy) CircularProgressIndicator()
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-                if (cfg.davOn) TextButton(onClick = onRemove) { Text("Ne plus sauvegarder sur le NAS", color = MaterialTheme.colorScheme.error) }
+                if (cfg.davOn) TextButton(onClick = onRemove) { Text(tr("Ne plus sauvegarder sur le NAS"), color = MaterialTheme.colorScheme.error) }
             }
         },
         confirmButton = {
@@ -256,12 +256,12 @@ private fun DavDialog(cfg: BackupConfig, onDismiss: () -> Unit, onRemove: () -> 
                 val c = cfg.copy(davUrl = Sync.cleanUrl(url), davUser = user, davPassword = pass)
                 busy = true; error = null
                 scope.launch {
-                    runCatching { Sync.testDav(c) }.onSuccess { onSave(c) }.onFailure { error = "Connexion impossible : ${it.message}" }
+                    runCatching { Sync.testDav(c) }.onSuccess { onSave(c) }.onFailure { error = tr("Connexion impossible : {1}", it.message) }
                     busy = false
                 }
-            }) { Text("Tester et enregistrer") }
+            }) { Text(tr("Tester et enregistrer")) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annuler") } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annuler")) } },
     )
 }
 
@@ -306,6 +306,6 @@ fun QrScanner(modifier: Modifier, onText: (String) -> Unit) {
     }
     Box(modifier, contentAlignment = Alignment.Center) {
         if (ok) AndroidView({ view }, Modifier.fillMaxWidth().height(260.dp))
-        else Text("Autorise la caméra pour scanner.", Modifier.padding(12.dp))
+        else Text(tr("Autorise la caméra pour scanner."), Modifier.padding(12.dp))
     }
 }

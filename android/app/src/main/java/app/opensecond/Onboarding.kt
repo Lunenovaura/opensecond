@@ -63,25 +63,25 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                     0 -> {
                         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LogoTile(96) }
                         Spacer(Modifier.height(18.dp))
-                        Title("Bienvenue !")
-                        Body("Chaque jour, garde une seconde de ta journée : un rire, un paysage, un plat, un moment banal. Au bout d'un mois, d'un été ou d'une année, OpenSecond en fait un petit film.")
-                        Hint("Quelques questions pour démarrer, et c'est parti.")
+                        Title(tr("Bienvenue !"))
+                        Body(tr("Chaque jour, garde une seconde de ta journée : un rire, un paysage, un plat, un moment banal. Au bout d'un mois, d'un été ou d'une année, OpenSecond en fait un petit film."))
+                        Hint(tr("Quelques questions pour démarrer, et c'est parti."))
                     }
                     1 -> {
-                        Title("⏱️ Combien de temps par jour ?")
-                        Hint("La durée de chaque moment dans ton film.")
+                        Title(tr("⏱️ Combien de temps par jour ?"))
+                        Hint(tr("La durée de chaque moment dans ton film."))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             DURATIONS.forEach { d ->
                                 FilterChip(selected = p.durationS == d, onClick = { p = p.copy(durationS = d) }, label = { Text(fmtSeconds(d), fontSize = 17.sp) })
                             }
                         }
                         val year = (365 * p.durationS).toInt()
-                        Info("Un mois ≈ ${(30 * p.durationS).toInt()} s de film · une année ≈ ${year / 60} min ${"%02d".format(year % 60)} s")
-                        Hint("1 seconde, c'est le classique : rythmé, et ça donne envie de tout revoir.")
+                        Info(tr("Un mois ≈ {1} s de film · une année ≈ {2} min {3} s", (30 * p.durationS).toInt(), year / 60, "%02d".format(year % 60)))
+                        Hint(tr("1 seconde, c'est le classique : rythmé, et ça donne envie de tout revoir."))
                     }
                     2 -> {
-                        Title("🎬 Quel format pour ton film ?")
-                        Hint("Là où tu comptes le regarder ou le partager.")
+                        Title(tr("🎬 Quel format pour ton film ?"))
+                        Hint(tr("Là où tu comptes le regarder ou le partager."))
                         ASPECTS.chunked(2).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(bottom = 10.dp)) {
                                 row.forEach { (id, name, use) ->
@@ -94,55 +94,55 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                                 }
                             }
                         }
-                        Text("Et si une vidéo n'a pas ce format ?", fontWeight = FontWeight.SemiBold)
+                        Text(tr("Et si une vidéo n'a pas ce format ?"), fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = p.fit == "recadrer", onClick = { p = p.copy(fit = "recadrer") }, label = { Text("Zoom") })
-                            FilterChip(selected = p.fit == "bandes", onClick = { p = p.copy(fit = "bandes") }, label = { Text("Fond noir") })
-                            FilterChip(selected = p.fit == "flou", onClick = { p = p.copy(fit = "flou") }, label = { Text("Fond flouté") })
+                            FilterChip(selected = p.fit == "recadrer", onClick = { p = p.copy(fit = "recadrer") }, label = { Text(tr("Zoom")) })
+                            FilterChip(selected = p.fit == "bandes", onClick = { p = p.copy(fit = "bandes") }, label = { Text(tr("Fond noir")) })
+                            FilterChip(selected = p.fit == "flou", onClick = { p = p.copy(fit = "flou") }, label = { Text(tr("Fond flouté")) })
                         }
-                        Hint(if (p.fit == "recadrer") "La vidéo est zoomée pour remplir l'écran : plein cadre, mais les bords sont coupés."
-                        else if (p.fit == "flou") "La vidéo garde tout son cadre, sur un fond fait de la même image, agrandie et floutée."
-                        else "La vidéo garde tout son cadre, avec un fond noir autour. Sobre, façon cinéma.")
+                        Hint(if (p.fit == "recadrer") tr("La vidéo est zoomée pour remplir l'écran : plein cadre, mais les bords sont coupés.")
+                        else if (p.fit == "flou") tr("La vidéo garde tout son cadre, sur un fond fait de la même image, agrandie et floutée.")
+                        else tr("La vidéo garde tout son cadre, avec un fond noir autour. Sobre, façon cinéma."))
                     }
                     3 -> {
-                        Title("💾 Où garder tes secondes ?")
+                        Title(tr("💾 Où garder tes secondes ?"))
                         Choice(p.backup == "telephone", Modifier.fillMaxWidth(), onClick = { p = p.copy(backup = "telephone") }) {
-                            Text("📱 Seulement sur ce téléphone", fontWeight = FontWeight.Bold)
-                            Text("Rien à configurer, tout marche sans Internet.", style = MaterialTheme.typography.bodySmall)
-                            Text("⚠️ Si ton téléphone est perdu, volé ou cassé, tes secondes disparaissent avec lui.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("📱 Seulement sur ce téléphone"), fontWeight = FontWeight.Bold)
+                            Text(tr("Rien à configurer, tout marche sans Internet."), style = MaterialTheme.typography.bodySmall)
+                            Text(tr("⚠️ Si ton téléphone est perdu, volé ou cassé, tes secondes disparaissent avec lui."), style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(10.dp))
                         Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
-                            Text("☁️ Google Drive · bientôt", fontWeight = FontWeight.Bold)
-                            Text("Une copie automatique en Wi-Fi, dans un dossier réservé à l'appli.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("☁️ Google Drive"), fontWeight = FontWeight.Bold)
+                            Text(tr("Une copie automatique en Wi-Fi, dans un dossier réservé à l'appli."), style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(10.dp))
                         Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
-                            Text("🖥️ Mon propre serveur · bientôt", fontWeight = FontWeight.Bold)
-                            Text("Pour celles et ceux qui ont un NAS ou le serveur OpenSecond (Docker). Voir la page GitHub du projet.", style = MaterialTheme.typography.bodySmall)
+                            Text(tr("🖥️ Mon propre serveur"), fontWeight = FontWeight.Bold)
+                            Text(tr("Pour celles et ceux qui ont un NAS ou le serveur OpenSecond (Docker). Voir la page GitHub du projet."), style = MaterialTheme.typography.bodySmall)
                         }
-                        Hint("Tu pourras changer de choix à tout moment dans les réglages, sans rien perdre.")
+                        Hint(tr("Tu pourras changer de choix à tout moment dans les réglages, sans rien perdre."))
                     }
                     else -> {
-                        Title("✨ C'est noté !")
-                        Recap("Durée par jour", fmtSeconds(p.durationS))
-                        Recap("Format", ASPECTS.first { it.first == p.aspect }.let { "${it.second} ${it.first}" })
-                        Recap("Si le format diffère", when (p.fit) { "bandes" -> "fond noir"; "flou" -> "fond flouté"; else -> "recadré (zoom)" })
-                        Recap("Sauvegarde", "sur ce téléphone")
+                        Title(tr("✨ C'est noté !"))
+                        Recap(tr("Durée par jour"), fmtSeconds(p.durationS))
+                        Recap(tr("Format"), ASPECTS.first { it.first == p.aspect }.let { "${it.second} ${it.first}" })
+                        Recap(tr("Si le format diffère"), when (p.fit) { "bandes" -> tr("fond noir"); "flou" -> tr("fond flouté"); else -> tr("recadré (zoom)") })
+                        Recap(tr("Sauvegarde"), tr("sur ce téléphone"))
                         Spacer(Modifier.height(10.dp))
-                        Info("🪨 Rien n'est gravé dans le marbre. Tu peux tout changer plus tard dans Réglages → Mon film. Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.")
-                        Hint("Pour ta première seconde : touche le bouton caméra en bas à droite, ou n'importe quel jour de l'agenda.")
+                        Info(tr("🪨 Rien n'est gravé dans le marbre. Tu peux tout changer plus tard dans Réglages → Mon film. Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage."))
+                        Hint(tr("Pour ta première seconde : touche le bouton caméra en bas à droite, ou n'importe quel jour de l'agenda."))
                     }
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                if (step > 0) OutlinedButton(onClick = { step-- }, Modifier.weight(1f).height(50.dp)) { Text("Retour") }
+                if (step > 0) OutlinedButton(onClick = { step-- }, Modifier.weight(1f).height(50.dp)) { Text(tr("Retour")) }
                 Button(onClick = { if (step < last) step++ else onFinish(p) }, Modifier.weight(1f).height(50.dp)) {
-                    Text(when (step) { 0 -> "Commencer"; last -> "C'est parti !"; else -> "Suivant" }, fontWeight = FontWeight.Bold)
+                    Text(when (step) { 0 -> tr("Commencer"); last -> tr("C'est parti !"); else -> tr("Suivant") }, fontWeight = FontWeight.Bold)
                 }
             }
-            if (step < last) TextButton(onClick = { onFinish(start) }, Modifier.align(Alignment.CenterHorizontally)) { Text("Passer, je verrai plus tard") }
+            if (step < last) TextButton(onClick = { onFinish(start) }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Passer, je verrai plus tard")) }
         }
     }
 }

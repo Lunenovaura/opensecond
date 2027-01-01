@@ -127,7 +127,7 @@ fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -
             val cam = if (back) CameraSelector.DEFAULT_BACK_CAMERA else CameraSelector.DEFAULT_FRONT_CAMERA
             if (photoMode) provider.bindToLifecycle(lifecycleOwner, cam, preview, imageCapture)
             else provider.bindToLifecycle(lifecycleOwner, cam, preview, videoCapture)
-        }.onFailure { error = "Caméra indisponible : ${it.message}" }
+        }.onFailure { error = tr("Caméra indisponible : {1}", it.message) }
     }
     LaunchedEffect(portrait) {
         val rot = previewView.display?.rotation ?: return@LaunchedEffect
@@ -157,8 +157,8 @@ fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -
             val opts = ImageCapture.OutputFileOptions.Builder(context.contentResolver, MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
                 values("image/jpeg", "jpg", Environment.DIRECTORY_DCIM)).build()
             imageCapture.takePicture(opts, ContextCompat.getMainExecutor(context), object : ImageCapture.OnImageSavedCallback {
-                override fun onImageSaved(r: ImageCapture.OutputFileResults) { busy = false; r.savedUri?.let { onCaptured(it, true) } ?: run { error = "Photo introuvable" } }
-                override fun onError(e: ImageCaptureException) { busy = false; error = "La photo a échoué : ${e.message}" }
+                override fun onImageSaved(r: ImageCapture.OutputFileResults) { busy = false; r.savedUri?.let { onCaptured(it, true) } ?: run { error = tr("Photo introuvable") } }
+                override fun onError(e: ImageCaptureException) { busy = false; error = tr("La photo a échoué : {1}", e.message) }
             })
             return
         }
@@ -174,7 +174,7 @@ fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -
             if (ev is VideoRecordEvent.Finalize) {
                 recording = null; busy = false
                 val ok = !ev.hasError() || ev.error == VideoRecordEvent.Finalize.ERROR_DURATION_LIMIT_REACHED
-                if (ok) onCaptured(ev.outputResults.outputUri, false) else error = "La vidéo a échoué (code ${ev.error})"
+                if (ok) onCaptured(ev.outputResults.outputUri, false) else error = tr("La vidéo a échoué (code {1})", ev.error)
             }
         }
     }
@@ -202,18 +202,18 @@ fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -
             }
         } else {
             Column(Modifier.align(Alignment.Center).padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("OpenSecond a besoin de la caméra pour filmer ta seconde.", color = Color.White)
-                TextButton(onClick = { ask.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }) { Text("Autoriser") }
+                Text(tr("OpenSecond a besoin de la caméra pour filmer ta seconde."), color = Color.White)
+                TextButton(onClick = { ask.launch(arrayOf(Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO)) }) { Text(tr("Autoriser")) }
             }
         }
 
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, "Fermer", tint = Color.White) }
+            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, tr("Fermer"), tint = Color.White) }
             Spacer(Modifier.weight(1f))
-            Text("Cadre du film ${prefs.aspect}", color = Color.White, fontWeight = FontWeight.SemiBold,
+            Text(tr("Cadre du film {1}", prefs.aspect), color = Color.White, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x66000000)).padding(horizontal = 8.dp, vertical = 3.dp))
             Spacer(Modifier.weight(1f))
-            IconButton(onClick = { if (recording == null) back = !back }) { Icon(Icons.Filled.Cameraswitch, "Changer de caméra", tint = Color.White) }
+            IconButton(onClick = { if (recording == null) back = !back }) { Icon(Icons.Filled.Cameraswitch, tr("Changer de caméra"), tint = Color.White) }
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(bottom = 18.dp),
@@ -224,7 +224,7 @@ fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -
                     modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xCCE53935)).padding(horizontal = 10.dp, vertical = 3.dp))
                 Spacer(Modifier.height(10.dp))
             } else if (!photoMode && portrait && prefs.aspectRatio > 1f) {
-                Text("↻ Tourne le téléphone pour remplir le cadre", color = Color.White, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x66000000)).padding(6.dp))
+                Text(tr("↻ Tourne le téléphone pour remplir le cadre"), color = Color.White, modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0x66000000)).padding(6.dp))
                 Spacer(Modifier.height(10.dp))
             }
             Box(Modifier.size(78.dp).border(4.dp, Color.White, CircleShape).padding(7.dp).clip(if (recording != null) RoundedCornerShape(12.dp) else CircleShape)
@@ -232,7 +232,7 @@ fun CameraScreen(prefs: Prefs, onClose: () -> Unit, onCaptured: (Uri, Boolean) -
                 .clickable(enabled = camOk && !busy) { shoot() })
             Spacer(Modifier.height(12.dp))
             if (recording == null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(false to "Vidéo", true to "Photo").forEach { (p, l) ->
+                listOf(false to tr("Vidéo"), true to tr("Photo")).forEach { (p, l) ->
                     Text(l, color = if (photoMode == p) Color.Black else Color.White, fontWeight = FontWeight.Bold,
                         modifier = Modifier.clip(RoundedCornerShape(50)).background(if (photoMode == p) Sun else Color(0x55000000))
                             .clickable { photoMode = p }.padding(horizontal = 16.dp, vertical = 6.dp))

@@ -91,7 +91,7 @@ object Exporter {
         context: Context, journal: Journal, entries: List<DayEntry>, aspect: String, prefs: Prefs, fileName: String,
         onProgress: (Int) -> Unit,
     ): Uri {
-        require(entries.isNotEmpty()) { "Aucune seconde sur cette période" }
+        require(entries.isNotEmpty()) { tr("Aucune seconde sur cette période") }
         val (w, h) = size(aspect)
         val outAspect = w.toFloat() / h
         val typeface = prefs.fontFile.takeIf { it.isNotEmpty() }?.let { runCatching { Typeface.createFromFile(File(journal.root, it)) }.getOrNull() }
@@ -207,7 +207,7 @@ object Exporter {
                 put(MediaStore.Video.Media.IS_PENDING, 1)
             }
             val resolver = context.contentResolver
-            val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: error("Impossible d'enregistrer le film")
+            val uri = resolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values) ?: error(tr("Impossible d'enregistrer le film"))
             resolver.openOutputStream(uri)?.use { out -> tmp.inputStream().use { it.copyTo(out) } }
             values.clear(); values.put(MediaStore.Video.Media.IS_PENDING, 0)
             resolver.update(uri, values, null, null)

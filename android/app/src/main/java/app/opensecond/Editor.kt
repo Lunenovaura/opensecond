@@ -94,10 +94,10 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
                 journal.save(draft.date, out, if (draft.isPhoto) "photo" else "video",
                     if (draft.isPhoto) (ex?.duration ?: 2.0) else clipMs / 1000.0, start, caption, forward,
                     rotation = if (draft.isSource) rotation else (((ex?.rotation ?: 0) + rotation) % 360), fit = if (crop != null) "recadrer" else fitOverride, crop = crop, source = source, motion = motion)
-                snackbar.showSnackbar(if (ex != null) "Seconde modifiée ✓" else "Seconde enregistrée ✓")
+                snackbar.showSnackbar(if (ex != null) tr("Seconde modifiée ✓") else tr("Seconde enregistrée ✓"))
                 onDone()
             } catch (e: Exception) {
-                error = "Impossible de préparer ce fichier : ${e.message ?: "erreur inconnue"}"
+                error = tr("Impossible de préparer ce fichier : {1}", e.message ?: "erreur inconnue")
                 busy = false
             }
         }
@@ -107,21 +107,21 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
         topBar = {
             StatusBarIcons(light = false)
             TopAppBar(
-                title = { Text("Seconde du " + dayLabel(draft.date)) },
-                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Retour") } },
+                title = { Text(tr("Seconde du ") + dayLabel(draft.date)) },
+                navigationIcon = { IconButton(onClick = onDone) { Icon(Icons.AutoMirrored.Filled.ArrowBack, tr("Retour")) } },
             )
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { pad ->
         Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
-            Text("Format du film : ${prefs.aspect} · ${fmtSeconds(clipMs / 1000f)}", style = MaterialTheme.typography.bodySmall,
+            Text(tr("Format du film : {1} · {2}", prefs.aspect, fmtSeconds(clipMs / 1000f)), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
             val frame = Modifier.fillMaxWidth().aspectRatio(prefs.aspectRatio).clip(RoundedCornerShape(12.dp))
             if (draft.isPhoto) PhotoFrame(draft.uri, fit, crop, rotation, frame, onCrop = { crop = it })
             else VideoFrame(draft.uri, startMs, clipMs, fit, crop, rotation, frame, onCrop = { crop = it })
             Spacer(Modifier.height(6.dp))
-            Text(if (crop != null) "Cadré à la main · pince pour zoomer" else "✋ Fais glisser l'image pour la cadrer, pince pour zoomer.",
+            Text(if (crop != null) tr("Cadré à la main · pince pour zoomer") else tr("✋ Fais glisser l'image pour la cadrer, pince pour zoomer."),
                 style = MaterialTheme.typography.bodySmall, color = if (crop != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
 
             if (!draft.isPhoto && draft.isSource) {
@@ -130,65 +130,65 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
                     FilmStrip(draft.uri, totalMs, clipMs, startMs) { startMs = it }
                     Spacer(Modifier.height(4.dp))
                     Row {
-                        Text("Début %.1f s · durée %s".format(FR, startMs / 1000f, fmtSeconds(clipMs / 1000f)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
-                        Text("vidéo de %.0f s".format(FR, totalMs / 1000f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(tr("Début %.1f s · durée %s").format(FR, startMs / 1000f, fmtSeconds(clipMs / 1000f)), style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
+                        Text(tr("vidéo de %.0f s").format(FR, totalMs / 1000f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Text("Fais glisser le cadre orange sur le passage que tu veux garder.", style = MaterialTheme.typography.bodySmall,
+                    Text(tr("Fais glisser le cadre orange sur le passage que tu veux garder."), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else if (totalMs > 0) {
-                    Text("Vidéo courte : elle sera prise en entier.", style = MaterialTheme.typography.bodySmall)
+                    Text(tr("Vidéo courte : elle sera prise en entier."), style = MaterialTheme.typography.bodySmall)
                 }
             }
 
             Spacer(Modifier.height(16.dp))
-            Text("Cette seconde dans le cadre", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Cette seconde dans le cadre"), style = MaterialTheme.typography.labelLarge)
             Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = crop == null && fitOverride == null, onClick = { crop = null; fitOverride = null }, label = { Text("Par défaut") })
-                FilterChip(selected = crop != null || fitOverride == "recadrer", onClick = { crop = null; fitOverride = "recadrer" }, label = { Text("Zoom") })
-                FilterChip(selected = crop == null && fitOverride == "bandes", onClick = { crop = null; fitOverride = "bandes" }, label = { Text("Fond noir") })
-                FilterChip(selected = crop == null && fitOverride == "flou", onClick = { crop = null; fitOverride = "flou" }, label = { Text("Fond flouté") })
+                FilterChip(selected = crop == null && fitOverride == null, onClick = { crop = null; fitOverride = null }, label = { Text(tr("Par défaut")) })
+                FilterChip(selected = crop != null || fitOverride == "recadrer", onClick = { crop = null; fitOverride = "recadrer" }, label = { Text(tr("Zoom")) })
+                FilterChip(selected = crop == null && fitOverride == "bandes", onClick = { crop = null; fitOverride = "bandes" }, label = { Text(tr("Fond noir")) })
+                FilterChip(selected = crop == null && fitOverride == "flou", onClick = { crop = null; fitOverride = "flou" }, label = { Text(tr("Fond flouté")) })
             }
 
             Spacer(Modifier.height(12.dp))
-            Text("Rotation", style = MaterialTheme.typography.labelLarge)
+            Text(tr("Rotation"), style = MaterialTheme.typography.labelLarge)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = { rotation = (rotation + 270) % 360 }) { Icon(Icons.AutoMirrored.Filled.RotateLeft, null); Spacer(Modifier.width(6.dp)); Text("Gauche") }
+                OutlinedButton(onClick = { rotation = (rotation + 270) % 360 }) { Icon(Icons.AutoMirrored.Filled.RotateLeft, null); Spacer(Modifier.width(6.dp)); Text(tr("Gauche")) }
                 Spacer(Modifier.width(8.dp))
-                OutlinedButton(onClick = { rotation = (rotation + 90) % 360 }) { Icon(Icons.AutoMirrored.Filled.RotateRight, null); Spacer(Modifier.width(6.dp)); Text("Droite") }
+                OutlinedButton(onClick = { rotation = (rotation + 90) % 360 }) { Icon(Icons.AutoMirrored.Filled.RotateRight, null); Spacer(Modifier.width(6.dp)); Text(tr("Droite")) }
                 Spacer(Modifier.width(10.dp))
                 Text("$rotation°", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
             if (draft.isPhoto) {
                 Spacer(Modifier.height(12.dp))
-                Text("Mouvement de la photo dans le film", style = MaterialTheme.typography.labelLarge)
+                Text(tr("Mouvement de la photo dans le film"), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.height(4.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("zoom" to "🔍 Zoom lent", "defilement" to "↔ Défilement", "aucune" to "Immobile").forEach { (id, l) ->
+                    listOf("zoom" to tr("🔍 Zoom lent"), "defilement" to tr("↔ Défilement"), "aucune" to tr("Immobile")).forEach { (id, l) ->
                         FilterChip(selected = motion == id, onClick = { motion = id }, label = { Text(l) })
                     }
                 }
                 Text(when (motion) {
-                    "zoom" -> "La photo s'approche doucement pendant qu'elle est affichée."
-                    "defilement" -> "La photo glisse doucement de gauche à droite."
-                    else -> "La photo reste fixe."
+                    "zoom" -> tr("La photo s'approche doucement pendant qu'elle est affichée.")
+                    "defilement" -> tr("La photo glisse doucement de gauche à droite.")
+                    else -> tr("La photo reste fixe.")
                 }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             if (!draft.isPhoto) {
                 Spacer(Modifier.height(10.dp))
-                ToggleRow("Mettre le son en avant", "La musique du film baisse pendant cette séquence (un rire, une blague…).", forward) { forward = it }
+                ToggleRow(tr("Mettre le son en avant"), tr("La musique du film baisse pendant cette séquence (un rire, une blague…)."), forward) { forward = it }
             }
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(caption, { caption = it.take(120) }, Modifier.fillMaxWidth(), label = { Text("Légende (facultatif)") }, singleLine = true)
+            OutlinedTextField(caption, { caption = it.take(120) }, Modifier.fillMaxWidth(), label = { Text(tr("Légende (facultatif)")) }, singleLine = true)
             Spacer(Modifier.height(20.dp))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error); Spacer(Modifier.height(8.dp)) }
             Button(
                 onClick = { if (ex == null && existingOther != null) confirmReplace = true else save() },
                 enabled = !busy, modifier = Modifier.fillMaxWidth().height(52.dp), contentPadding = PaddingValues(12.dp),
             ) {
-                if (busy) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White); Spacer(Modifier.width(10.dp)); Text("Préparation…") }
-                else Text("Enregistrer", fontWeight = FontWeight.Bold)
+                if (busy) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp, color = Color.White); Spacer(Modifier.width(10.dp)); Text(tr("Préparation…")) }
+                else Text(tr("Enregistrer"), fontWeight = FontWeight.Bold)
             }
             Spacer(Modifier.height(24.dp))
         }
@@ -196,10 +196,10 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
     if (confirmReplace) {
         AlertDialog(
             onDismissRequest = { confirmReplace = false },
-            title = { Text("Remplacer la seconde ?") },
-            text = { Text("Ce jour a déjà une seconde. L'ancienne est gardée 30 jours dans la corbeille.") },
-            confirmButton = { TextButton(onClick = { confirmReplace = false; save() }) { Text("Remplacer") } },
-            dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text("Annuler") } },
+            title = { Text(tr("Remplacer la seconde ?")) },
+            text = { Text(tr("Ce jour a déjà une seconde. L'ancienne est gardée 30 jours dans la corbeille.")) },
+            confirmButton = { TextButton(onClick = { confirmReplace = false; save() }) { Text(tr("Remplacer")) } },
+            dismissButton = { TextButton(onClick = { confirmReplace = false }) { Text(tr("Annuler")) } },
         )
     }
 }

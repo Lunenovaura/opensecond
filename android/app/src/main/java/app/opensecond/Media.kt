@@ -90,7 +90,7 @@ object Media {
         while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 2560) sample *= 2
         val bmp = resolver.openInputStream(uri)?.use {
             BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
-        } ?: error("Photo illisible")
+        } ?: error(tr("Photo illisible"))
         val rotation = ((resolver.openInputStream(uri)?.use { ExifInterface(it).rotationDegrees } ?: 0) + extraRotation) % 360
         var result = bmp
         if (rotation != 0) {

@@ -138,11 +138,11 @@ data class Prefs(
     }
 }
 
-val ASPECTS = listOf(
-    Triple("16:9", "Paysage", "TV, ordinateur, YouTube"),
-    Triple("9:16", "Portrait", "téléphone, Reels, Stories"),
-    Triple("1:1", "Carré", "réseaux sociaux"),
-    Triple("4:5", "Vertical", "Instagram"),
+val ASPECTS get() = listOf(
+    Triple("16:9", tr("Paysage"), tr("TV, ordinateur, YouTube")),
+    Triple("9:16", tr("Portrait"), tr("téléphone, Reels, Stories")),
+    Triple("1:1", tr("Carré"), tr("réseaux sociaux")),
+    Triple("4:5", tr("Vertical"), tr("Instagram")),
 )
 val DURATIONS = listOf(1f, 1.5f, 2f, 3f)
 
