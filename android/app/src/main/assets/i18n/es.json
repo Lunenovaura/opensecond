@@ -369,5 +369,16 @@
  "🖥️ Mon serveur (Docker)": "🖥️ Mi servidor (Docker)",
  "🗄️ Mon NAS (WebDAV)": "🗄️ Mi NAS (WebDAV)",
  "🪨 Rien n'est gravé dans le marbre. Tu peux tout changer plus tard dans Réglages → Mon film. Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.": "🪨 Nada es definitivo. Puedes cambiarlo todo más tarde en Ajustes → Mi película. Tus vídeos nunca se modifican: el formato solo sirve para el montaje.",
- "🖥️ Mon propre serveur": "🖥️ Mi propio servidor"
+ "🖥️ Mon propre serveur": "🖥️ Mi propio servidor",
+ "J'ai déjà une sauvegarde : la restaurer": "Ya tengo una copia: restaurarla",
+ "♻️ Restaurer une sauvegarde": "♻️ Restaurar una copia",
+ "Nouveau téléphone ou appli réinstallée : récupère tes secondes, tes projets et tes réglages.": "Teléfono nuevo o app reinstalada: recupera tus segundos, tus proyectos y tus ajustes.",
+ "Depuis Google Drive": "Desde Google Drive",
+ "Depuis mon NAS": "Desde mi NAS",
+ "Depuis mon serveur": "Desde mi servidor",
+ "Restaurer la sauvegarde ?": "¿Restaurar la copia?",
+ "OpenSecond récupère ce qui manque sur ce téléphone : secondes, projets, réglages et séries. Rien n'est effacé, ni ici ni dans la sauvegarde. Ça peut prendre quelques minutes.": "OpenSecond recupera lo que falta en este teléfono: segundos, proyectos, ajustes y rachas. No se borra nada, ni aquí ni en la copia. Puede tardar unos minutos.",
+ "Restaurer": "Restaurar",
+ "Pour restaurer une sauvegarde, connecte d'abord Google Drive, ton serveur ou ton NAS : le bouton « Restaurer » apparaîtra ici.": "Para restaurar una copia, conecta primero Google Drive, tu servidor o tu NAS: el botón « Restaurar » aparecerá aquí.",
+ "NAS non configuré": "NAS no configurado"
 }

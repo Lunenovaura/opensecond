@@ -169,6 +169,48 @@ object Drive {
         return JSONObject(text(Request.Builder().url(location).put(streamBody(length, mime, open)).build())).getString("id")
     }
 
+    /** Récupère tout le dossier « OpenSecond » du Drive vers le téléphone (fichiers absents seulement). */
+    suspend fun restore(c: Context, journal: Journal): SyncReport = withContext(Dispatchers.IO) {
+        val idx = c.getSharedPreferences("$PREFS-index", Context.MODE_PRIVATE)
+        val root = folder(c, "OpenSecond", null)
+        var got = 0; val errors = mutableListOf<String>()
+        fun walk(folderId: String, rel: String) {
+            var page: String? = null
+            do {
+                val q = Uri.encode("'$folderId' in parents and trashed = false")
+                val url = "https://www.googleapis.com/drive/v3/files?pageSize=1000&fields=nextPageToken,files(id,name,mimeType,size)&q=$q" +
+                    (page?.let { "&pageToken=" + Uri.encode(it) } ?: "")
+                val o = JSONObject(text(api(c, url).get().build()))
+                val files = o.optJSONArray("files")
+                for (i in 0 until (files?.length() ?: 0)) {
+                    val f = files!!.getJSONObject(i)
+                    val name = f.getString("name"); val path = if (rel.isEmpty()) name else "$rel/$name"
+                    if (f.getString("mimeType") == FOLDER) {
+                        if (name != "Vidéos entières") walk(f.getString("id"), path)   // les vidéos entières restent sur le Drive
+                        continue
+                    }
+                    if (name.contains("..") || name.contains('/')) continue
+                    val dest = File(journal.root, path)
+                    if (dest.exists() && dest.length() == f.optLong("size", -1)) continue
+                    runCatching {
+                        dest.parentFile?.mkdirs()
+                        val tmp = File(dest.parentFile, dest.name + ".partiel")
+                        http.newCall(api(c, "https://www.googleapis.com/drive/v3/files/${f.getString("id")}?alt=media").get().build()).execute().use { r ->
+                            if (!r.isSuccessful) throw HttpError(r.code, "erreur ${r.code}")
+                            r.body!!.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                        }
+                        tmp.renameTo(dest)
+                        idx.edit().putString("f:$path", "${f.getString("id")}|${dest.length()}:${dest.lastModified()}").apply()
+                        if (name.endsWith(".mp4") || name.endsWith(".jpg")) got++
+                    }.onFailure { errors += "$path : ${it.message}" }
+                }
+                page = o.optString("nextPageToken").takeIf { it.isNotEmpty() }
+            } while (page != null)
+        }
+        walk(root, "")
+        SyncReport(received = got, errors = errors)
+    }
+
     /**
      * Copie le journal dans « OpenSecond » sur le Drive (même organisation : 2027/2027-01-01.mp4…).
      * Avec l'option « vidéos entières », les vidéos d'origine de la galerie vont dans « OpenSecond/Vidéos entières ».

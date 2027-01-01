@@ -134,6 +134,7 @@ data class Prefs(
                 .putBoolean("icone_projet", v.dynamicIcon)
                 .putString("icone_projet_id", v.iconProject)
                 .apply()
+            Restore.exportSettings(c)
         }
     }
 }

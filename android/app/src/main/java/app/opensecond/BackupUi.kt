@@ -60,6 +60,7 @@ import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 
 /** Les deux sauvegardes possibles : le serveur OpenSecond (Docker) et un NAS en WebDAV. */
+@kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     val context = LocalContext.current
@@ -165,6 +166,29 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         }
         Text(tr("Rien n'est perdu : la seconde remplacée part dans la corbeille (30 jours)."), style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+
+    // ---- restauration (nouveau téléphone, réinstallation)
+    if (cfg.serverOn || cfg.davOn || driveOn) {
+        var restoreFrom by remember { mutableStateOf<String?>(null) }
+        Text(tr("♻️ Restaurer une sauvegarde"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp))
+        Text(tr("Nouveau téléphone ou appli réinstallée : récupère tes secondes, tes projets et tes réglages."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (driveOn) OutlinedButton(onClick = { restoreFrom = "drive" }, enabled = !busy) { Text(tr("Depuis Google Drive")) }
+            if (cfg.davOn) OutlinedButton(onClick = { restoreFrom = "nas" }, enabled = !busy) { Text(tr("Depuis mon NAS")) }
+            if (cfg.serverOn) OutlinedButton(onClick = { restoreFrom = "serveur" }, enabled = !busy) { Text(tr("Depuis mon serveur")) }
+        }
+        restoreFrom?.let { from ->
+            AlertDialog(onDismissRequest = { restoreFrom = null },
+                title = { Text(tr("Restaurer la sauvegarde ?")) },
+                text = { Text(tr("OpenSecond récupère ce qui manque sur ce téléphone : secondes, projets, réglages et séries. Rien n'est effacé, ni ici ni dans la sauvegarde. Ça peut prendre quelques minutes.")) },
+                confirmButton = { TextButton(onClick = { restoreFrom = null; run { Restore.run(context, from) } }) { Text(tr("Restaurer")) } },
+                dismissButton = { TextButton(onClick = { restoreFrom = null }) { Text(tr("Annuler")) } })
+        }
+    } else if (Restore.openBackup.not()) {
+        Text(tr("Pour restaurer une sauvegarde, connecte d'abord Google Drive, ton serveur ou ton NAS : le bouton « Restaurer » apparaîtra ici."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 8.dp))
     }
 
     if (pairing) PairDialog(onDismiss = { pairing = false }) { c ->

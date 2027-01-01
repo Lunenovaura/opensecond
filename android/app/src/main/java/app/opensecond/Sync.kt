@@ -209,11 +209,11 @@ object Sync {
 
     // ------------------------------------------------------------------ NAS en WebDAV
 
-    private fun davAuth(cfg: BackupConfig): Map<String, String> =
+    fun davAuth(cfg: BackupConfig): Map<String, String> =
         if (cfg.davUser.isEmpty()) emptyMap()
         else mapOf("Authorization" to "Basic " + Base64.encodeToString("${cfg.davUser}:${cfg.davPassword}".toByteArray(), Base64.NO_WRAP))
 
-    private fun enc(path: String) = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
+    fun enc(path: String) = path.split("/").joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
 
     suspend fun testDav(cfg: BackupConfig) = withContext(Dispatchers.IO) {
         val code = Http.call(cfg.davUrl.trimEnd('/') + "/", "PROPFIND", davAuth(cfg) + ("Depth" to "0")).use { it.code }
@@ -291,6 +291,45 @@ object Sync {
             }
         }
         SyncReport(sent = sent, errors = errors)
+    }
+
+    /** Récupère le dossier du NAS vers le téléphone (fichiers absents seulement), dossier par dossier. */
+    suspend fun restoreDav(context: Context, journal: Journal, cfg: BackupConfig): SyncReport = withContext(Dispatchers.IO) {
+        if (!cfg.davOn) return@withContext SyncReport(errors = listOf(tr("NAS non configuré")))
+        val base = java.net.URI(cfg.davUrl.trimEnd('/') + "/")
+        var got = 0; val errors = mutableListOf<String>()
+        val propfind = """<?xml version="1.0"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/></d:prop></d:propfind>"""
+        fun walk(rel: String) {
+            val url = base.resolve(enc(rel).let { if (it.isEmpty()) "" else "$it/" }).toString()
+            val xml = Http.text(Http.call(url, "PROPFIND", davAuth(cfg) + ("Depth" to "1"), propfind.toRequestBody("application/xml".toMediaType())))
+            // chaque <response> : href, dossier ou non, taille
+            Regex("<(?:\\w+:)?response>(.*?)</(?:\\w+:)?response>", RegexOption.DOT_MATCHES_ALL).findAll(xml).forEach { m ->
+                val block = m.groupValues[1]
+                val href = Regex("<(?:\\w+:)?href>(.*?)</(?:\\w+:)?href>").find(block)?.groupValues?.get(1) ?: return@forEach
+                val path = java.net.URLDecoder.decode(java.net.URI(href).path ?: href, "UTF-8")
+                val basePath = java.net.URLDecoder.decode(base.path, "UTF-8")
+                if (!path.startsWith(basePath)) return@forEach
+                val childRel = path.removePrefix(basePath).trim('/')
+                if (childRel.isEmpty() || childRel == rel.trim('/') || childRel.contains("..")) return@forEach
+                val isDir = Regex("<(?:\\w+:)?collection\\s*/>").containsMatchIn(block)
+                if (isDir) { if (!childRel.startsWith("Vidéos entières")) walk(childRel); return@forEach }
+                val size = Regex("<(?:\\w+:)?getcontentlength>(\\d+)<").find(block)?.groupValues?.get(1)?.toLongOrNull() ?: -1
+                val dest = File(journal.root, childRel)
+                if (dest.exists() && dest.length() == size) return@forEach
+                runCatching {
+                    dest.parentFile?.mkdirs()
+                    val tmp = File(dest.parentFile, dest.name + ".partiel")
+                    Http.call(base.resolve(enc(childRel)).toString(), "GET", davAuth(cfg)).use { r ->
+                        if (!r.isSuccessful) throw HttpError(r.code, "erreur ${r.code}")
+                        r.body!!.byteStream().use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                    }
+                    tmp.renameTo(dest)
+                    if (childRel.endsWith(".mp4") || childRel.endsWith(".jpg")) got++
+                }.onFailure { errors += "$childRel : ${it.message}" }
+            }
+        }
+        runCatching { walk("") }.onFailure { errors += "NAS : ${it.message}" }
+        SyncReport(received = got, errors = errors)
     }
 
     // ------------------------------------------------------------------ tout

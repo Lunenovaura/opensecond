@@ -103,6 +103,7 @@ private fun Root() {
     val pv = Projects.version
     val project = remember(pv) { Projects.active(context) }
     val effective = prefs.withFilm(project.film)
+    LaunchedEffect(Restore.version) { if (Restore.version > 0) { prefs = Prefs.load(context); journal = Journal.open(context); guide = false } }
     fun saveGlobal(p: Prefs) { prefs = p; Prefs.save(context, p); Reminder.schedule(context, p) }
     fun update(p: Prefs) {
         val film = p.filmJson()
@@ -158,6 +159,7 @@ private fun MainScreens(
     journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
+    LaunchedEffect(Restore.openBackup) { if (Restore.openBackup) { tab = 2; Restore.openBackup = false } }
     var draft by remember { mutableStateOf<Draft?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }

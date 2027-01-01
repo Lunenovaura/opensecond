@@ -38,6 +38,7 @@ object I18n {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("langue", code).apply()
         choice = code
         lang = resolve(code)
+        Restore.exportSettings(c)
     }
 
     private fun resolve(code: String): String {

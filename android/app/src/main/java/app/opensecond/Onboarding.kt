@@ -143,6 +143,9 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                 }
             }
             if (step < last) TextButton(onClick = { onFinish(start) }, Modifier.align(Alignment.CenterHorizontally)) { Text(tr("Passer, je verrai plus tard")) }
+            if (step == 0) TextButton(onClick = { Restore.openBackup = true; onFinish(start) }, Modifier.align(Alignment.CenterHorizontally)) {
+                Text(tr("J'ai déjà une sauvegarde : la restaurer"))
+            }
         }
     }
 }
