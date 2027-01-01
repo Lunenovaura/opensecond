@@ -29,7 +29,10 @@ import java.util.concurrent.TimeUnit
  * Autorisation « drive.file » : l'appli ne voit que les fichiers qu'elle a créés (son dossier OpenSecond).
  */
 object Drive {
-    const val CLIENT_ID = "293362328955-spbbfrmmancvjevs7huudt040pui5a68.apps.googleusercontent.com"
+    /** Chaque version (test, publique) a son propre identifiant Google. */
+    val CLIENT_ID: String = BuildConfig.DRIVE_CLIENT_ID
+    /** Faux tant que la version publique n'a pas d'identifiant : Google Drive n'est alors pas proposé. */
+    val available get() = CLIENT_ID.isNotEmpty()
     private const val SCOPE = "https://www.googleapis.com/auth/drive.file"
     private const val FOLDER = "application/vnd.google-apps.folder"
     private const val PREFS = "google_drive"

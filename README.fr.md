@@ -54,7 +54,8 @@ Pas de compte, pas de pub, pas de pistage, pas besoin des services Google. Tes s
 
 OpenSecond est en test (version 0.11).
 
-- **APK de test** : [télécharger OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk) (Android 10 ou plus récent), reconstruit automatiquement à chaque modification. Il s'installe par-dessus la version précédente.
+- **Télécharger** : [OpenSecond.apk](../../releases/latest/download/OpenSecond.apk) (Android 10 ou plus récent), la dernière version publique.
+- **Version de test** (pour essayer les nouveautés avant leur sortie) : [OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk). Elle s'installe à part, sous le nom « OpenSecond test », à côté de la version publique.
 - Google Play et F-Droid : prévus pour la version 1.0.
 
 ## En option : ton propre serveur de sauvegarde 🖥️

@@ -54,7 +54,8 @@ No account, no ads, no tracking, no Google services required. Your memories stay
 
 OpenSecond is in testing (version 0.11).
 
-- **Test APK**: [download OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk) (Android 10 or later), rebuilt automatically on every change. New test builds install over the previous one.
+- **Download**: [OpenSecond.apk](../../releases/latest/download/OpenSecond.apk) (Android 10 or later), the latest public version.
+- **Test build** (for trying new features before they ship): [OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk). It installs as a separate app, "OpenSecond test", next to the public one.
 - Google Play and F-Droid: planned for version 1.0.
 
 ## Optional: your own backup server 🖥️

@@ -112,8 +112,8 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                             Text(tr("Rien à configurer, tout marche sans Internet."), style = MaterialTheme.typography.bodySmall)
                             Text(tr("⚠️ Si ton téléphone est perdu, volé ou cassé, tes secondes disparaissent avec lui."), style = MaterialTheme.typography.bodySmall)
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
+                        if (Drive.available) Spacer(Modifier.height(10.dp))
+                        if (Drive.available) Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
                             Text(tr("☁️ Google Drive"), fontWeight = FontWeight.Bold)
                             Text(tr("Une copie automatique en Wi-Fi, dans un dossier réservé à l'appli."), style = MaterialTheme.typography.bodySmall)
                         }

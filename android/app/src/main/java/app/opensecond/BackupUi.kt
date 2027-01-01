@@ -62,12 +62,12 @@ import kotlin.coroutines.resume
 /** Les deux sauvegardes possibles : le serveur OpenSecond (Docker) et un NAS en WebDAV. */
 /** Où sauvegarder : un seul moyen à la fois, choisi dans une liste (Google Drive par défaut). */
 object BackupMethod {
-    val ALL = listOf("drive", "serveur", "nas", "aucune")
+    val ALL get() = listOf("drive", "serveur", "nas", "aucune").filter { it != "drive" || Drive.available }
     fun get(c: android.content.Context): String {
         val p = c.getSharedPreferences("sauvegarde_options", android.content.Context.MODE_PRIVATE)
-        p.getString("methode", null)?.let { return it }
+        p.getString("methode", null)?.takeIf { it in ALL }?.let { return it }
         val cfg = BackupConfig.load(c)   // ancienne configuration : on garde ce qui était branché
-        return when { cfg.serverOn -> "serveur"; cfg.davOn -> "nas"; else -> "drive" }
+        return when { cfg.serverOn -> "serveur"; cfg.davOn -> "nas"; Drive.available -> "drive"; else -> "aucune" }
     }
     fun set(c: android.content.Context, m: String) =
         c.getSharedPreferences("sauvegarde_options", android.content.Context.MODE_PRIVATE).edit().putString("methode", m).apply()

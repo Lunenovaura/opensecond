@@ -25,6 +25,15 @@ android {
             keyAlias = "test"
             keyPassword = "opensecond-test"
         }
+        // Clé PUBLIQUE de l'appli : jamais dans le dépôt. GitHub la fournit à partir des secrets
+        // RELEASE_KEYSTORE_B64 et RELEASE_PASSWORD, seulement quand on publie une version (tag v…).
+        val ks = System.getenv("RELEASE_KEYSTORE")
+        if (ks != null) create("release") {
+            storeFile = file(ks)
+            storePassword = System.getenv("RELEASE_PASSWORD")
+            keyAlias = "opensecond"
+            keyPassword = System.getenv("RELEASE_PASSWORD")
+        }
     }
 
     buildTypes {
@@ -34,12 +43,14 @@ android {
             versionNameSuffix = "-test"
             // Version de test non « débogable » : Android l'optimise comme une vraie appli (défilement bien plus fluide)
             isDebuggable = false
+            buildConfigField("String", "DRIVE_CLIENT_ID", "\"293362328955-spbbfrmmancvjevs7huudt040pui5a68.apps.googleusercontent.com\"")
         }
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            signingConfig = signingConfigs.getByName("test")
+            // Pas de réduction du code pour l'instant : même comportement que la version de test qu'on a essayée
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("test")
+            // Identifiant Google de la version publique (vide = Google Drive masqué dans l'appli)
+            buildConfigField("String", "DRIVE_CLIENT_ID", "\"\"")
         }
     }
 
@@ -48,7 +59,7 @@ android {
         targetCompatibility = JavaVersion.VERSION_17
     }
     kotlinOptions { jvmTarget = "17" }
-    buildFeatures { compose = true }
+    buildFeatures { compose = true; buildConfig = true }
     // Pas de dépendance aux services Google (GrapheneOS, F-Droid)
     dependenciesInfo {
         includeInApk = false

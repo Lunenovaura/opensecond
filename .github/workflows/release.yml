@@ -1,0 +1,58 @@
+name: Version publique
+
+# Se lance quand on crée une version numérotée (tag v0.13.0, v1.0.0…).
+# L'APK est signé avec la clé secrète de l'appli et publié dans « Releases » comme dernière version.
+on:
+  push:
+    tags: ["v*"]
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+
+      - name: Récupérer la clé de signature
+        env:
+          KS: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+          PW: ${{ secrets.RELEASE_PASSWORD }}
+        run: |
+          if [ -z "$KS" ] || [ -z "$PW" ]; then
+            echo "::error::Secrets RELEASE_KEYSTORE_B64 et RELEASE_PASSWORD manquants (Settings → Secrets and variables → Actions)."
+            exit 1
+          fi
+          echo "$KS" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          echo "RELEASE_KEYSTORE=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+
+      - name: Construire l'APK public
+        env:
+          RELEASE_PASSWORD: ${{ secrets.RELEASE_PASSWORD }}
+        run: gradle --no-daemon -p android assembleRelease
+
+      - name: Vérifier la signature
+        run: |
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)
+          "$APKSIGNER" verify --print-certs android/app/build/outputs/apk/release/app-release.apk | grep -i "SHA-1"
+
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk OpenSecond.apk
+          cp OpenSecond.apk "OpenSecond-$TAG.apk"
+          NOTES="notes/$TAG.md"
+          [ -f "$NOTES" ] || { echo "Nouvelle version d'OpenSecond." > /tmp/notes.md; NOTES=/tmp/notes.md; }
+          gh release create "$TAG" OpenSecond.apk "OpenSecond-$TAG.apk" --title "OpenSecond $TAG" --notes-file "$NOTES" --latest

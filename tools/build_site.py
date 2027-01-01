@@ -4,7 +4,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.join(HERE, '..', 'site')
 RING = open(os.path.join(HERE, 'ring_paths.txt')).read()
 ONE = open(os.path.join(HERE, 'one_s.txt')).read()
-APK = 'https://github.com/Lunenovaura/opensecond/releases/download/test/OpenSecond-test.apk'
+APK = 'https://github.com/Lunenovaura/opensecond/releases/latest/download/OpenSecond.apk'
 GH = 'https://github.com/Lunenovaura/opensecond'
 
 
