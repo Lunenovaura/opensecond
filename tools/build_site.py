@@ -82,10 +82,23 @@ def phone_film(t, a):
 
 
 def widget(t, a):
-    return f'''<div class="home-screen"><div class="wall">
-  <div class="w-done sc sunset"><span class="w-bar">✓ {t['proj']} · 🔥 26<br>26 / 365 {t['days']}</span></div>
-  <div class="w-todo"><div class="w-ring">{ring(1)}<img src="{a}assets/flamme.svg" alt=""></div><b>{t['proj']}</b><span>25 / 365 {t['days']}</span>
-    <strong>🔥 25 {t['d']} · {t['w_warn']}</strong><i>+</i></div>
+    icon = lambda g, bg, lab: f'<span class="app"><i style="background:{bg}">{g}</i><small>{lab}</small></span>'
+    apps = ''.join(icon(g, bg, lab) for g, bg, lab in t['w_apps'])
+    dock = ''.join(f'<i style="background:{bg}">{g}</i>' for g, bg in [
+        ('<svg viewBox="0 0 24 24"><path d="M6.6 10.8a15 15 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.6 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/></svg>', 'linear-gradient(#5fd87a,#2fb350)'),
+        ('<svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H8l-4 4V6a2 2 0 0 1 2-2z"/></svg>', 'linear-gradient(#6ee07f,#22b24c)'),
+        ('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2"/><path d="M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18M3 12h18"/></svg>', 'linear-gradient(#5cb4ff,#1f6fe0)'),
+    ]) + f'<i class="os"><img src="{a}assets/logo-blanc.svg" alt=""></i>'
+    return f'''<div class="phone home-phone"><div class="scr hs">
+  <div class="status"><span>9:41</span><span class="ic"></span></div>
+  <div class="hs-grid">
+    <div class="w-done sc sunset"><span class="w-bar"><b>✓ {t['proj']}</b>🔥 26 {t['d']} · 26 / 365</span></div>
+    <div class="w-todo"><div class="w-ring">{ring(1)}<img src="{a}assets/flamme.svg" alt=""></div><b>{t['proj']}</b><span>25 / 365 {t['days']}</span>
+      <strong>{t['w_warn']}</strong><i>+</i></div>
+    {apps}
+  </div>
+  <div class="hs-dots"><i class="on"></i><i></i><i></i></div>
+  <div class="dock">{dock}</div>
 </div></div>'''
 
 
@@ -157,11 +170,19 @@ def page(t, a):
 
 <section class="faq" id="questions"><div class="wrap"><h2>{t['faq_h']}</h2><div class="qs">{faq}</div></div></section>
 
-<section class="get"><div class="wrap getrow">
-  <div><h2>{t['get_h']}</h2><p>{t['get_p']}</p><div class="actions"><a class="btn main" href="{APK}">{t['cta']}</a></div></div>
-  <figure class="qr"><img src="{a}assets/qr-apk.svg" alt="{t['qr_alt']}"><figcaption>{t['qr']}</figcaption></figure>
-</div>
-  <div class="wrap"><div class="kofi"><img src="{a}assets/flamme.svg" alt=""><p>{t['kofi']}</p><a class="btn alt" href="https://ko-fi.com/opensecond">{t['kofi_b']}</a></div></div></section>
+<section class="get" id="telecharger"><div class="wrap">
+  <div class="getcard">
+    <div class="getmain"><h2>{t['get_h']}</h2><p>{t['get_p']}</p>
+      <a class="btn main big" href="{APK}">{t['cta']}</a>
+      <p class="stores-h">{t['stores_h']}</p>
+      <ul class="stores">{''.join(f'<li><b>{name}</b><span>{t["soon"]}</span></li>' for name in ['F-Droid', 'Google Play', 'Obtainium'])}</ul>
+    </div>
+    <figure class="qr"><img src="{a}assets/qr-apk.svg" alt="{t['qr_alt']}"><figcaption>{t['qr']}</figcaption></figure>
+  </div>
+  <div class="kofi"><img src="{a}assets/flamme.svg" alt="">
+    <div><h3>{t['kofi_h']}</h3><p>{t['kofi']}</p></div>
+    <a class="btn kofi-btn" href="https://ko-fi.com/opensecond">☕ {t['kofi_b']}</a></div>
+</div></section>
 </main>
 <footer><div class="wrap"><span>{t['rights']}</span><nav><a href="{t['foot'][1]}">{t['foot'][0]}</a><a href="{GH}">{t['foot'][2]}</a><a href="{GH}/blob/main/LICENSE">{t['foot'][3]}</a><a href="{t['other']}">{t['other_label']}</a></nav></div></footer>
 <script src="{a}assets/anim.js"></script>
@@ -195,6 +216,15 @@ FR = dict(
              ('Été 2026', '#E8A200', '94 jours', 12, 'beach', "Les vacances, les apéros, les orages : tout l'été, sans rien oublier."),
              ('Février 2027', '#2E9E6A', '28 jours', 9, 'snow', "Un mois, un défi : une seconde par jour, et on enchaîne sur le suivant."),
              ('Tour de Bretagne', '#7A5AD8', '15 jours', 12, 'sea', "Quinze jours de route, quinze secondes. Le film du voyage est prêt au retour.")],
+    w_apps=[('<svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5A4.5 4.5 0 1 1 7.5 13 4.5 4.5 0 0 1 12 8.5z"/></svg>', 'linear-gradient(#9aa0ab,#5d626c)', 'Appareil'),
+            ('<svg viewBox="0 0 24 24"><path d="M12 2c1 3 1 5 0 8-1-3-1-5 0-8zm0 20c-1-3-1-5 0-8 1 3 1 5 0 8zM2 12c3-1 5-1 8 0-3 1-5 1-8 0zm20 0c-3 1-5 1-8 0 3-1 5-1 8 0z"/></svg>', 'linear-gradient(#ffd36e,#ff8a3d)', 'Photos'),
+            ('<svg viewBox="0 0 24 24"><path d="M7 3v2M17 3v2"/><rect x="3" y="5" width="18" height="16" rx="3"/></svg>', 'linear-gradient(#fff,#e9e9ee)', 'Agenda'),
+            ('<svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="4"/><path d="M8 20h10a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0 1 6z"/></svg>', 'linear-gradient(#79c6f5,#2e7fd6)', 'Météo'),
+            ('<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>', 'linear-gradient(#ff7a8a,#f0364f)', 'Musique'),
+            ('<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></svg>', 'linear-gradient(#8fe0a4,#38b36b)', 'Plans'),
+            ('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M11 7h2v5.5l3.5 2-1 1.7-4.5-2.6z"/></svg>', 'linear-gradient(#3a3d46,#15161a)', 'Horloge'),
+            ('<svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg>', 'linear-gradient(#ffb457,#f08a1c)', 'Notes')],
+    stores_h='Bientôt aussi sur :', soon='Bientôt', kofi_h='Tu aimes OpenSecond ?',
     w_h='Ta seconde du jour, sur ton écran d\'accueil.',
     w_p="Tant que tu n'as rien filmé, le widget te rappelle ta série et te propose un bouton pour filmer. Une fois ta seconde enregistrée, c'est elle qui s'affiche.",
     w_warn="ta flamme s'éteint à minuit",
@@ -266,6 +296,15 @@ EN = dict(
              ('Summer 2026', '#E8A200', '94 days', 12, 'beach', "Holidays, drinks, thunderstorms: the whole summer, nothing forgotten."),
              ('February 2027', '#2E9E6A', '28 days', 9, 'snow', "One month, one challenge: a second a day, then on to the next."),
              ('Brittany road trip', '#7A5AD8', '15 days', 12, 'sea', "Fifteen days on the road, fifteen seconds. The trip film is ready when you're home.")],
+    w_apps=[('<svg viewBox="0 0 24 24"><path d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4zm3 4.5A4.5 4.5 0 1 1 7.5 13 4.5 4.5 0 0 1 12 8.5z"/></svg>', 'linear-gradient(#9aa0ab,#5d626c)', 'Camera'),
+            ('<svg viewBox="0 0 24 24"><path d="M12 2c1 3 1 5 0 8-1-3-1-5 0-8zm0 20c-1-3-1-5 0-8 1 3 1 5 0 8zM2 12c3-1 5-1 8 0-3 1-5 1-8 0zm20 0c-3 1-5 1-8 0 3-1 5-1 8 0z"/></svg>', 'linear-gradient(#ffd36e,#ff8a3d)', 'Photos'),
+            ('<svg viewBox="0 0 24 24"><path d="M7 3v2M17 3v2"/><rect x="3" y="5" width="18" height="16" rx="3"/></svg>', 'linear-gradient(#fff,#e9e9ee)', 'Calendar'),
+            ('<svg viewBox="0 0 24 24"><circle cx="9" cy="10" r="4"/><path d="M8 20h10a4 4 0 0 0 0-8 6 6 0 0 0-11 2 3 3 0 0 0 1 6z"/></svg>', 'linear-gradient(#79c6f5,#2e7fd6)', 'Weather'),
+            ('<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg>', 'linear-gradient(#ff7a8a,#f0364f)', 'Music'),
+            ('<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></svg>', 'linear-gradient(#8fe0a4,#38b36b)', 'Maps'),
+            ('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M11 7h2v5.5l3.5 2-1 1.7-4.5-2.6z"/></svg>', 'linear-gradient(#3a3d46,#15161a)', 'Clock'),
+            ('<svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg>', 'linear-gradient(#ffb457,#f08a1c)', 'Notes')],
+    stores_h='Coming soon to:', soon='Soon', kofi_h='Enjoying OpenSecond?',
     w_h='Today\'s second, on your home screen.',
     w_p="Until you've filmed something, the widget reminds you of your streak and gives you a button to film. Once your second is saved, it shows up right there.",
     w_warn='your flame goes out at midnight',
