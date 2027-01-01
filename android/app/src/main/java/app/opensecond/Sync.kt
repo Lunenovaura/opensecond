@@ -419,6 +419,8 @@ object Sync {
         }
         if (driveOn) {
             val r = runCatching { Drive.sync(context, journal) }.getOrElse { SyncReport(errors = listOf(tr("Google Drive : {1}", it.message))) }
+            // remplace « Première sauvegarde en cours… » une fois la sauvegarde finie
+            Drive.lastMessage = if (r.errors.isEmpty()) null else "⚠️ " + r.errors.first()
             total = total.copy(sent = total.sent + r.sent, errors = total.errors + r.errors.map { tr("Drive : {1}", it) })
         }
         if (cfg.davOn) {
