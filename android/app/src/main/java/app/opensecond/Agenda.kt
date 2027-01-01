@@ -437,11 +437,6 @@ private fun StreakCard(
                 Box(Modifier.size(56.dp).clip(CircleShape).border(1.5.dp, accent.copy(alpha = 0.5f), CircleShape)
                     .background(accent.copy(alpha = 0.07f)).clickable(onClick = onRing), contentAlignment = Alignment.Center) {
                     ProjectRing(progress?.segments ?: 0, 40, accent)
-                    Box(Modifier.align(Alignment.BottomEnd).size(20.dp).clip(CircleShape).background(accent)
-                        .border(2.dp, MaterialTheme.colorScheme.surface, CircleShape), contentAlignment = Alignment.Center) {
-                        if (single) Text("+", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, lineHeight = 13.sp)
-                        else Icon(Icons.Filled.Edit, "Modifier le projet", tint = Color.White, modifier = Modifier.size(11.dp))
-                    }
                 }
                 Spacer(Modifier.height(3.dp))
                 Text(progress?.let { "${it.done}/${it.total}" } ?: "", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
