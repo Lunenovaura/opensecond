@@ -55,6 +55,7 @@ No account, no ads, no tracking, no Google services required. Your memories stay
 OpenSecond is in testing (version 0.11).
 
 - **Download**: [OpenSecond.apk](../../releases/latest/download/OpenSecond.apk) (Android 10 or later), the latest public version.
+- **Automatic updates with [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/Lunenovaura/opensecond)**: tap the link on your phone (with Obtainium installed), or add `https://github.com/Lunenovaura/opensecond` in Obtainium. New public versions then arrive on their own.
 - **Test build** (for trying new features before they ship): [OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk). It installs as a separate app, "OpenSecond test", next to the public one.
 - Google Play and F-Droid: planned for version 1.0.
 
