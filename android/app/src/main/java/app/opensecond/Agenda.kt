@@ -355,7 +355,8 @@ private fun ProjectPager(
     val scope = rememberCoroutineScope()
     val total = allProjects.size
     val projects = remember(allProjects, active.id) {
-        val recent = allProjects.sortedByDescending { it.start }.filter { it.id != active.id }.take(3) + active
+        // les projets terminés restent dans « Mes projets », pas dans les cartes (sauf s'il est choisi)
+        val recent = allProjects.filter { !it.end.isBefore(LocalDate.now()) && it.id != active.id }.sortedByDescending { it.start }.take(3) + active
         recent.distinctBy { it.id }.sortedBy { it.start }
     }
     val activeIdx = projects.indexOfFirst { it.id == active.id }.coerceAtLeast(0)

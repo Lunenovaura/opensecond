@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
+import java.io.File
 import org.json.JSONObject
 import java.time.Instant
 import java.time.LocalDate
@@ -93,6 +94,7 @@ object Projects {
 
     fun load(c: Context): List<Project> {
         val raw = c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString("liste", null)
+            ?: runCatching { File(Journal.open(c).root, "projets.json").takeIf { it.exists() }?.readText() }.getOrNull()   // nouveau téléphone
         val list = runCatching {
             val a = JSONArray(raw ?: "[]")
             (0 until a.length()).map { a.getJSONObject(it) }.map {
@@ -107,6 +109,11 @@ object Projects {
         val a = JSONArray()
         list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString()).put("couleur", it.color).put("film", it.film)) }
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("liste", a.toString()).apply()
+        runCatching {   // copie dans le journal : elle part avec les sauvegardes (Google Drive, NAS)
+            val f = File(Journal.open(c).root, "projets.json")
+            f.parentFile?.mkdirs()
+            val tmp = File(f.parentFile, "projets.json.partiel"); tmp.writeText(a.toString(2)); tmp.renameTo(f)
+        }
     }
 
     fun active(c: Context): Project {
@@ -209,11 +216,19 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
     var deleting by remember { mutableStateOf<Project?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
-            Text("Tous mes projets (${projects.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text("Un projet, c'est une période à remplir, une seconde par jour : une année, un été, la première année d'un enfant… Fais glisser la carte de la flamme pour passer de l'un à l'autre.",
+            Text("Mes projets (${projects.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Un projet, c'est une période à remplir, une seconde par jour : une année, un été, la première année d'un enfant… Fais glisser la carte de la flamme pour passer de l'un à l'autre. Les projets terminés restent ici, pour les revoir quand tu veux.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
-            projects.sortedByDescending { it.start }.forEach { p ->
+            // en cours et à venir, puis l'historique des projets terminés (du plus récent au plus ancien)
+            val now = LocalDate.now()
+            listOf(
+                "En cours et à venir" to projects.filter { !it.end.isBefore(now) }.sortedBy { it.start },
+                "🏁 Projets terminés" to projects.filter { it.end.isBefore(now) }.sortedByDescending { it.start },
+            ).forEach { (title, group) -> if (group.isNotEmpty()) {
+            Text(title, Modifier.padding(top = 10.dp, bottom = 2.dp), style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            group.forEach { p ->
                 val pr by produceState(ProjectProgress(0, p.totalDays), p, refresh) { value = withContext(Dispatchers.IO) { Projects.progress(journal, p) } }
                 val shots by produceState(emptyList<DayEntry>(), p, refresh) {
                     value = withContext(Dispatchers.IO) {
@@ -241,6 +256,7 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                     }
                 }
             }
+            } }
             Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = { creating = true }) { Text("＋ Nouveau projet") }
             Text("Tes secondes ne sont jamais supprimées avec un projet : il ne fait que choisir une période.",
