@@ -415,5 +415,6 @@
  "Idéal pour partager et regarder sur un téléphone.": "Ideal zum Teilen und Anschauen auf dem Handy.",
  "Google Drive (connexion juste après)": "Google Drive (Anmeldung direkt danach)",
  "mon serveur (à relier dans Réglages)": "mein Server (in den Einstellungen verbinden)",
- "Impossible d'écrire la fiche du jour dans {1}": "Der Tageseintrag konnte nicht in {1} gespeichert werden"
+ "Impossible d'écrire la fiche du jour dans {1}": "Der Tageseintrag konnte nicht in {1} gespeichert werden",
+ "La seconde du {1} n'a pas pu être préparée : {2}": "Die Sekunde vom {1} konnte nicht vorbereitet werden: {2}"
 }

@@ -46,6 +46,7 @@ import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -485,11 +486,14 @@ private fun DayCell(
     Box(m) {
         if (entry != null) {
             Thumb(journal, entry, Modifier.fillMaxSize())
-            Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(16.dp).clip(RoundedCornerShape(8.dp)).background(Sky), contentAlignment = Alignment.Center) {
+            if (date !in Pending.days) Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(16.dp).clip(RoundedCornerShape(8.dp)).background(Sky), contentAlignment = Alignment.Center) {
                 Icon(Icons.Filled.CloudDone, tr("Enregistrée"), tint = Color(0xFF0D3550), modifier = Modifier.size(11.dp))
             }
         } else if (hasMedia && !future) {
             Box(Modifier.align(Alignment.BottomEnd).padding(5.dp).size(9.dp).clip(RoundedCornerShape(5.dp)).background(Sun))
+        }
+        if (date in Pending.days) Box(Modifier.fillMaxSize().background(Color(0x66000000)), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = Color.White)
         }
         val label = if (entry != null) Modifier.padding(3.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x8C000000)).padding(horizontal = 4.dp)
         else Modifier.padding(4.dp)

@@ -205,8 +205,8 @@ private fun MainScreens(
     ) { pad ->
         val m = Modifier.padding(pad)
         when (tab) {
-            0 -> Agenda(journal, prefs, refresh, m, onCamera = { camera = true }, onOpenFilm = { tab = 1 }) { draft = it }
-            1 -> FilmScreen(journal, prefs, update, refresh, m, snackbar)
+            0 -> Agenda(journal, prefs, refresh + Pending.done, m, onCamera = { camera = true }, onOpenFilm = { tab = 1 }) { draft = it }
+            1 -> FilmScreen(journal, prefs, update, refresh + Pending.done, m, snackbar)
             else -> SettingsScreen(journal, prefs, update, onReplayGuide, m)
         }
     }

@@ -415,5 +415,6 @@
  "Idéal pour partager et regarder sur un téléphone.": "Ideal para compartir y ver en un teléfono.",
  "Google Drive (connexion juste après)": "Google Drive (inicio de sesión justo después)",
  "mon serveur (à relier dans Réglages)": "mi servidor (conéctalo en Ajustes)",
- "Impossible d'écrire la fiche du jour dans {1}": "No se pudo escribir la ficha del día en {1}"
+ "Impossible d'écrire la fiche du jour dans {1}": "No se pudo escribir la ficha del día en {1}",
+ "La seconde du {1} n'a pas pu être préparée : {2}": "No se pudo preparar el segundo del {1}: {2}"
 }

@@ -53,6 +53,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import java.io.File
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -79,29 +81,41 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
     LaunchedEffect(draft.uri) { if (!draft.isPhoto) totalMs = Media.durationMs(context, draft.uri) }
 
     fun save() {
-        busy = true; error = null
-        scope.launch {
+        // Tout est capturé maintenant : l'éditeur se ferme tout de suite et la découpe continue en arrière-plan
+        val date = draft.date; val uri = draft.uri; val isPhoto = draft.isPhoto
+        val cutStart = startMs; val cutLen = if (totalMs in 1 until clipMs) totalMs else clipMs
+        val source = when {
+            draft.isSource && draft.uri.scheme == "content" -> draft.uri.toString()
+            ex != null -> ex.source
+            else -> ""
+        }
+        val start = if (draft.isSource) startMs / 1000.0 else (ex?.start ?: 0.0)
+        val duration = if (isPhoto) (ex?.duration ?: 2.0) else clipMs / 1000.0
+        val rot = rotation
+        val savedRotation = if (draft.isSource) rotation else (((ex?.rotation ?: 0) + rotation) % 360)
+        val savedFit = if (crop != null) "recadrer" else fitOverride
+        val savedCrop = crop; val cap = caption; val fwd = forward; val mot = motion
+        val app = context.applicationContext
+        val done = if (ex != null) tr("Seconde modifiée ✓") else tr("Seconde enregistrée ✓")
+        Pending.days.add(date)
+        Pending.scope.launch {
             try {
-                val out = File(context.cacheDir, "prep-${System.currentTimeMillis()}." + if (draft.isPhoto) "jpg" else "mp4")
-                if (draft.isPhoto) Media.preparePhoto(context, draft.uri, out, rotation)
-                else Media.cutVideo(context, draft.uri, startMs, if (totalMs in 1 until clipMs) totalMs else clipMs, out, rotation)
-                val source = when {
-                    draft.isSource && draft.uri.scheme == "content" -> draft.uri.toString()
-                    ex != null -> ex.source
-                    else -> ""
+                val out = File(app.cacheDir, "prep-${System.currentTimeMillis()}." + if (isPhoto) "jpg" else "mp4")
+                if (isPhoto) Media.preparePhoto(app, uri, out, rot)
+                else Media.cutVideo(app, uri, cutStart, cutLen, out, rot)
+                withContext(Dispatchers.IO) {
+                    journal.save(date, out, if (isPhoto) "photo" else "video", duration, start, cap, fwd,
+                        rotation = savedRotation, fit = savedFit, crop = savedCrop, source = source, motion = mot)
                 }
-                val start = if (draft.isSource) startMs / 1000.0 else (ex?.start ?: 0.0)
-                journal.save(draft.date, out, if (draft.isPhoto) "photo" else "video",
-                    if (draft.isPhoto) (ex?.duration ?: 2.0) else clipMs / 1000.0, start, caption, forward,
-                    rotation = if (draft.isSource) rotation else (((ex?.rotation ?: 0) + rotation) % 360), fit = if (crop != null) "recadrer" else fitOverride, crop = crop, source = source, motion = motion)
-                runCatching { Widgets.refresh(context) }
-                snackbar.showSnackbar(if (ex != null) tr("Seconde modifiée ✓") else tr("Seconde enregistrée ✓"))
-                onDone()
+                runCatching { Widgets.refresh(app) }
             } catch (e: Exception) {
-                error = tr("Impossible de préparer ce fichier : {1}", e.message ?: "erreur inconnue")
-                busy = false
+                launch { snackbar.showSnackbar(tr("La seconde du {1} n'a pas pu être préparée : {2}", dayLabel(date), e.message ?: "erreur inconnue")) }
+            } finally {
+                Pending.days.remove(date); Pending.done++
             }
         }
+        Pending.scope.launch { snackbar.showSnackbar(done) }
+        onDone()
     }
 
     Scaffold(

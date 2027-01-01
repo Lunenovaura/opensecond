@@ -415,5 +415,6 @@
  "Idéal pour partager et regarder sur un téléphone.": "Great for sharing and watching on a phone.",
  "Google Drive (connexion juste après)": "Google Drive (sign-in right after)",
  "mon serveur (à relier dans Réglages)": "my server (connect it in Settings)",
- "Impossible d'écrire la fiche du jour dans {1}": "Couldn't write the day's record in {1}"
+ "Impossible d'écrire la fiche du jour dans {1}": "Couldn't write the day's record in {1}",
+ "La seconde du {1} n'a pas pu être préparée : {2}": "The second for {1} couldn't be prepared: {2}"
 }
