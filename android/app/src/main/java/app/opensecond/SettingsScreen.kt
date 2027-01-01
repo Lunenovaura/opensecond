@@ -180,7 +180,6 @@ fun SettingsScreen(
 
             Section("💾 Sauvegarde") {
                 BackupSection(journal) {}
-                TextButton(onClick = { open("$GITHUB/tree/main/server") }) { Text("Installer le serveur OpenSecond") }
             }
 
             Section("⭕ Icône de l'appli") {

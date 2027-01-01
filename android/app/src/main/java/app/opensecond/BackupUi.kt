@@ -82,32 +82,42 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     Text("📱 Sur ce téléphone, toujours : dans Documents/OpenSecond. Tes vidéos entières restent dans ta galerie.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
-    // ---- serveur OpenSecond
-    Choice(cfg.serverOn, Modifier.fillMaxWidth(), onClick = { if (!cfg.serverOn) pairing = true }) {
-        Text("🖥️ Mon serveur OpenSecond", fontWeight = FontWeight.Bold)
-        if (cfg.serverOn) {
-            Text("Connecté à ${cfg.serverUrl} (compte ${cfg.serverUser}). Sauvegarde automatique à l'ouverture et à la fermeture de l'appli, quand le serveur est joignable.",
-                style = MaterialTheme.typography.bodySmall)
-        } else Text("Le serveur Docker OpenSecond, chez toi. Envoie tes secondes et récupère celles ajoutées depuis l'ordinateur.",
-            style = MaterialTheme.typography.bodySmall)
-    }
-    if (cfg.serverOn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        TextButton(onClick = { save(cfg.copy(serverUrl = "", serverToken = "", serverUser = "")) }) { Text("Déconnecter") }
-    }
-
-    // ---- NAS WebDAV
-    Choice(cfg.davOn, Modifier.fillMaxWidth(), onClick = { davEdit = true }) {
-        Text("🗄️ Mon NAS (WebDAV)", fontWeight = FontWeight.Bold)
-        if (cfg.davOn) Text("Copie vers ${cfg.davUrl}. Seuls les fichiers nouveaux ou modifiés sont envoyés ; rien n'est jamais supprimé sur le NAS.",
-            style = MaterialTheme.typography.bodySmall)
-        else Text("Synology, QNAP, Nextcloud… : une copie de ton dossier OpenSecond, avec la même organisation.",
-            style = MaterialTheme.typography.bodySmall)
-    }
-
     // ---- Google Drive
     Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
         Text("☁️ Google Drive · bientôt", fontWeight = FontWeight.Bold)
         Text("Demande une autorisation de Google propre au projet : en préparation.", style = MaterialTheme.typography.bodySmall)
+    }
+
+    // ---- options avancées : serveur maison et NAS
+    var advanced by remember { mutableStateOf(cfg.serverOn || cfg.davOn) }
+    TextButton(onClick = { advanced = !advanced }) {
+        Text((if (advanced) "▾ " else "▸ ") + "Options avancées (Docker, WebDAV)")
+    }
+    if (advanced) {
+        // ---- serveur OpenSecond
+        Choice(cfg.serverOn, Modifier.fillMaxWidth(), onClick = { if (!cfg.serverOn) pairing = true }) {
+            Text("🖥️ Mon serveur (Docker)", fontWeight = FontWeight.Bold)
+            if (cfg.serverOn) {
+                Text("Connecté à ${cfg.serverUrl} (compte ${cfg.serverUser}). Sauvegarde automatique à l'ouverture et à la fermeture de l'appli, quand le serveur est joignable.",
+                    style = MaterialTheme.typography.bodySmall)
+            } else Text("Le serveur Docker OpenSecond, chez toi. Envoie tes secondes et récupère celles ajoutées depuis l'ordinateur.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        if (cfg.serverOn) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = { save(cfg.copy(serverUrl = "", serverToken = "", serverUser = "")) }) { Text("Déconnecter") }
+        }
+
+        // ---- NAS WebDAV
+        Choice(cfg.davOn, Modifier.fillMaxWidth(), onClick = { davEdit = true }) {
+            Text("🗄️ Mon NAS (WebDAV)", fontWeight = FontWeight.Bold)
+            if (cfg.davOn) Text("Copie vers ${cfg.davUrl}. Seuls les fichiers nouveaux ou modifiés sont envoyés ; rien n'est jamais supprimé sur le NAS.",
+                style = MaterialTheme.typography.bodySmall)
+            else Text("Synology, QNAP, Nextcloud… : une copie de ton dossier OpenSecond, avec la même organisation.",
+                style = MaterialTheme.typography.bodySmall)
+        }
+        TextButton(onClick = {
+            runCatching { context.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$GITHUB/tree/main/server"))) }
+        }) { Text("Installer le serveur OpenSecond (Docker)") }
     }
 
     if (cfg.serverOn || cfg.davOn) {
