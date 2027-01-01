@@ -177,7 +177,7 @@ def page(t, a):
     <div class="getmain"><h2>{t['get_h']}</h2><p>{t['get_p']}</p>
       <a class="btn main big" href="{APK}">{t['cta']}</a>
       <p class="stores-h">{t['stores_h']}</p>
-      <ul class="stores">{''.join(f'<li><b>{name}</b><span>{t["soon"]}</span></li>' for name in ['F-Droid', 'Google Play', 'Obtainium'])}</ul>
+      <ul class="stores"><li class="on"><a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/Lunenovaura/opensecond"><b>Obtainium</b><span>{t["avail"]}</span></a></li>{''.join(f'<li><b>{name}</b><span>{t["soon"]}</span></li>' for name in ['F-Droid', 'Google Play'])}</ul>
     </div>
     <figure class="qr"><img src="{a}assets/qr-apk.svg" alt="{t['qr_alt']}"></figure>
   </div>
@@ -226,7 +226,7 @@ FR = dict(
             ('<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></svg>', 'linear-gradient(#8fe0a4,#38b36b)', 'Plans'),
             ('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M11 7h2v5.5l3.5 2-1 1.7-4.5-2.6z"/></svg>', 'linear-gradient(#3a3d46,#15161a)', 'Horloge'),
             ('<svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg>', 'linear-gradient(#ffb457,#f08a1c)', 'Notes')],
-    stores_h='Bientôt aussi sur :', soon='Bientôt', kofi_h='Tu aimes OpenSecond ?',
+    stores_h='Aussi sur :', soon='Bientôt', avail='Disponible', kofi_h='Tu aimes OpenSecond ?',
     w_h='Ta seconde du jour, sur ton écran d\'accueil.',
     w_p="Tant que tu n'as rien filmé, le widget te rappelle ta série et te propose un bouton pour filmer. Une fois ta seconde enregistrée, c'est elle qui s'affiche.",
     w_warn="ta flamme s'éteint à minuit",
@@ -302,7 +302,7 @@ EN = dict(
             ('<svg viewBox="0 0 24 24"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 14.5 9 2.5 2.5 0 0 1 12 11.5z"/></svg>', 'linear-gradient(#8fe0a4,#38b36b)', 'Maps'),
             ('<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="#fff" stroke-width="2.2"/><path d="M11 7h2v5.5l3.5 2-1 1.7-4.5-2.6z"/></svg>', 'linear-gradient(#3a3d46,#15161a)', 'Clock'),
             ('<svg viewBox="0 0 24 24"><path d="M5 4h14v16l-7-4-7 4z"/></svg>', 'linear-gradient(#ffb457,#f08a1c)', 'Notes')],
-    stores_h='Coming soon to:', soon='Soon', kofi_h='Enjoying OpenSecond?',
+    stores_h='Also on:', soon='Soon', avail='Available', kofi_h='Enjoying OpenSecond?',
     w_h='Today\'s second, on your home screen.',
     w_p="Until you've filmed something, the widget reminds you of your streak and gives you a button to film. Once your second is saved, it shows up right there.",
     w_warn='your flame goes out at midnight',

@@ -319,3 +319,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1.3rem; }
 .tbl tbody tr:last-child .us { border-radius: 0; }
 .tbl tfoot .us { border-radius: 0 0 14px 14px; }
 @media (max-width: 560px) { .tbl th, .tbl td { padding: .7rem .4rem; font-size: .9rem; } }
+.stores li.on { padding: 0; border-color: var(--deep); }
+.stores li.on a { display: flex; align-items: center; gap: .6rem; padding: .6rem 1rem; color: var(--ink); text-decoration: none; }
+.stores li.on span { background: var(--deep); color: #fff; }
+.stores li.on:hover { background: color-mix(in srgb, var(--sky) 25%, white); }

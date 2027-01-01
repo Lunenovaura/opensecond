@@ -1,0 +1,4 @@
+- La version publique et la version de test ont maintenant chacune leur dossier (Documents/OpenSecond et Documents/OpenSecond test) : elles ne se gênent plus pour enregistrer les secondes.
+- Google Drive : le message « Première sauvegarde en cours… » disparaît bien une fois la sauvegarde terminée.
+- Le guide de premier lancement permet de choisir Google Drive ou son serveur pour la sauvegarde.
+- Téléchargement beaucoup plus léger.

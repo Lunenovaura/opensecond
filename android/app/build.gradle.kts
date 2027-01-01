@@ -43,12 +43,18 @@ android {
             versionNameSuffix = "-test"
             // Version de test non « débogable » : Android l'optimise comme une vraie appli (défilement bien plus fluide)
             isDebuggable = false
+            // Même optimisation que la version publique, pour tester exactement ce qui sera publié
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             buildConfigField("boolean", "IS_TEST", "true")
             buildConfigField("String", "DRIVE_CLIENT_ID", "\"293362328955-spbbfrmmancvjevs7huudt040pui5a68.apps.googleusercontent.com\"")
         }
         release {
-            // Pas de réduction du code pour l'instant : même comportement que la version de test qu'on a essayée
-            isMinifyEnabled = false
+            // Réduction du code (R8) : APK bien plus léger, testée d'abord dans la version de test
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("test")
             buildConfigField("boolean", "IS_TEST", "false")
             // Identifiant Google de la version publique (paquet app.opensecond + clé publique)

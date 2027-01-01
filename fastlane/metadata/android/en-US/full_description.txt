@@ -1,0 +1,19 @@
+Film one second every day. At the end of the year, the month or the trip, OpenSecond puts them together into a film: 365 little moments that tell your year better than a thousand photos.
+
+<b>Your videos stay with you</b>
+No account, no ads, no trackers. Your seconds live in a folder on your phone (Documents/OpenSecond), in an open, readable format.
+
+<b>What you can do</b>
+* Film with the built-in camera, already framed to your film's format, or pick a video or photo from your gallery
+* Keep 0.5 to 10 seconds a day, choose the moment, crop with a finger, add a caption
+* Animate photos (zoom or pan)
+* Run several projects at once (a year, a child, a trip…), each with its own colour and settings
+* Build your film in 16:9, 9:16, 1:1 or 4:5, in Full HD or 4K, with your music, the date on screen and a blurred or black background
+* Keep your streak going with the flame, get reminders, add a home screen widget
+* Back up automatically to your Google Drive, your NAS (WebDAV) or your own OpenSecond server (Docker), and restore everything on a new phone
+
+<b>No Google services needed</b>
+OpenSecond works on phones without Google services (GrapheneOS, LineageOS…). Google Drive backup is optional and goes through the browser.
+
+Available in English, French, Spanish, Portuguese, German and Italian.
+Free software under the AGPL-3.0 licence.

@@ -1,0 +1,1 @@
+First public release of OpenSecond: one second a day, several projects, film export up to 4K, widget, Google Drive, WebDAV and server backup, 6 languages.

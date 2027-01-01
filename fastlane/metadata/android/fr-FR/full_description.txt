@@ -1,0 +1,19 @@
+Filme une seconde chaque jour. À la fin de l'année, du mois ou du voyage, OpenSecond les assemble en un film : 365 petits moments qui racontent ton année mieux que mille photos.
+
+<b>Tes vidéos restent chez toi</b>
+Pas de compte, pas de publicité, aucun traqueur. Tes secondes sont rangées dans un dossier de ton téléphone (Documents/OpenSecond), dans un format ouvert et lisible.
+
+<b>Ce que tu peux faire</b>
+* Filmer avec la caméra intégrée, déjà cadrée au format de ton film, ou choisir une vidéo ou une photo de ta galerie
+* Garder de 0,5 à 10 secondes par jour, choisir le passage, recadrer au doigt, ajouter une légende
+* Animer les photos (zoom ou défilement)
+* Mener plusieurs projets en même temps (une année, un enfant, un voyage…), chacun avec sa couleur et ses réglages
+* Monter ton film en 16:9, 9:16, 1:1 ou 4:5, en Full HD ou en 4K, avec ta musique, la date sur les images et un fond flouté ou noir
+* Suivre ta série de jours avec la flamme, recevoir des rappels, ajouter un widget sur l'écran d'accueil
+* Sauvegarder automatiquement sur ton Google Drive, ton NAS (WebDAV) ou ton propre serveur OpenSecond (Docker), et tout restaurer sur un nouveau téléphone
+
+<b>Sans services Google</b>
+OpenSecond fonctionne sur les téléphones sans services Google (GrapheneOS, LineageOS…). La sauvegarde Google Drive est facultative et passe par le navigateur.
+
+Disponible en français, anglais, espagnol, portugais, allemand et italien.
+Logiciel libre sous licence AGPL-3.0.

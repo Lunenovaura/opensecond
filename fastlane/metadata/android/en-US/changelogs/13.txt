@@ -1,0 +1,4 @@
+- Public and test versions now each have their own folder.
+- The first-launch guide lets you pick Google Drive or your server for backup.
+- Google Drive: the "first backup in progress" message now clears when done.
+- Much smaller download.
