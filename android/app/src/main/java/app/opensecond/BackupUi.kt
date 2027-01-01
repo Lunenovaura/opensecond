@@ -83,9 +83,26 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
     // ---- Google Drive
-    Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
-        Text("☁️ Google Drive · bientôt", fontWeight = FontWeight.Bold)
-        Text("Demande une autorisation de Google propre au projet : en préparation.", style = MaterialTheme.typography.bodySmall)
+    val dv = Drive.version
+    val driveOn = remember(dv) { Drive.connected(context) }
+    val driveFull = remember(dv) { Drive.fullVideos(context) }
+    Choice(driveOn, Modifier.fillMaxWidth(), onClick = { if (!driveOn) Drive.startLogin(context) }) {
+        Text("☁️ Google Drive", fontWeight = FontWeight.Bold)
+        if (driveOn) Text("Connecté. Tes secondes sont copiées dans le dossier « OpenSecond » de ton Drive, automatiquement à l'ouverture et à la fermeture de l'appli.",
+            style = MaterialTheme.typography.bodySmall)
+        else Text("Touche pour te connecter à ton compte Google. OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.",
+            style = MaterialTheme.typography.bodySmall)
+    }
+    if (driveOn) {
+        Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
+            Text("Seulement mes secondes", fontWeight = FontWeight.SemiBold)
+            Text("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…).", style = MaterialTheme.typography.bodySmall)
+        }
+        Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
+            Text("Aussi les vidéos entières", fontWeight = FontWeight.SemiBold)
+            Text("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone.", style = MaterialTheme.typography.bodySmall)
+        }
+        TextButton(onClick = { Drive.disconnect(context) }) { Text("Déconnecter Google Drive") }
     }
 
     // ---- options avancées : serveur maison et NAS
@@ -120,7 +137,7 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         }) { Text("Installer le serveur OpenSecond (Docker)") }
     }
 
-    if (cfg.serverOn || cfg.davOn) {
+    if (cfg.serverOn || cfg.davOn || driveOn) {
         ToggleRow("Seulement en Wi-Fi", "Pour les sauvegardes automatiques.", cfg.wifiOnly) { save(cfg.copy(wifiOnly = it)) }
         Button(onClick = { run { Sync.runAll(context, journal, auto = false) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text("  Sauvegarde en cours…") } else Text("Sauvegarder maintenant")

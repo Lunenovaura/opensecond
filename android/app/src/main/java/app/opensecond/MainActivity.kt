@@ -1,5 +1,6 @@
 package app.opensecond
 
+import android.content.Intent
 import android.os.Build
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
@@ -41,7 +42,26 @@ class MainActivity : ComponentActivity() {
         Reminder.schedule(applicationContext)
         val app = applicationContext
         lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { runCatching { Sync.runAll(app, Journal.open(app), auto = true) } }
+        handleRedirect(intent)
         setContent { Root() }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleRedirect(intent)
+    }
+
+    /** Retour de la connexion Google Drive. */
+    private fun handleRedirect(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != packageName || uri.path != "/oauth2redirect") return
+        val app = applicationContext
+        lifecycleScope.launch {
+            val err = Drive.finishLogin(app, uri)
+            android.widget.Toast.makeText(app, err ?: "Google Drive connecté ✓ Première sauvegarde en cours…", android.widget.Toast.LENGTH_LONG).show()
+            if (err == null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Sync.runAll(app, Journal.open(app), auto = false) } }
+            Drive.version++
+        }
     }
 
     override fun onStop() {

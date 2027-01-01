@@ -272,7 +272,8 @@ object Sync {
 
     private suspend fun runAllLocked(context: Context, journal: Journal, auto: Boolean): SyncReport? {
         val cfg = BackupConfig.load(context)
-        if (!cfg.serverOn && !cfg.davOn) return null
+        val driveOn = Drive.connected(context)
+        if (!cfg.serverOn && !cfg.davOn && !driveOn) return null
         if (auto && !onAllowedNetwork(context, cfg)) return null
         var total = SyncReport()
         if (cfg.serverOn) {
@@ -281,6 +282,10 @@ object Sync {
                     SyncReport(errors = listOf(if (it is HttpError && it.code == 401) "ce téléphone a été déconnecté du serveur : reconnecte-le" else "serveur : ${it.message}"))
                 }
             } else if (!auto) total = SyncReport(errors = listOf("serveur injoignable (es-tu sur le Wi-Fi de la maison ?)"))
+        }
+        if (driveOn) {
+            val r = runCatching { Drive.sync(context, journal) }.getOrElse { SyncReport(errors = listOf("Google Drive : ${it.message}")) }
+            total = total.copy(sent = total.sent + r.sent, errors = total.errors + r.errors.map { "Drive : $it" })
         }
         if (cfg.davOn) {
             val r = runCatching { syncDav(context, journal, cfg) }.getOrElse { SyncReport(errors = listOf("NAS : ${it.message}")) }
