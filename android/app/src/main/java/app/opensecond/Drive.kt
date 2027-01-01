@@ -232,6 +232,11 @@ object Drive {
             val d = runCatching { java.time.LocalDate.parse(k.removePrefix("oid:")) }.getOrNull()
             if (d != null && excluded(d)) { remove(k); idx.edit().remove("o:$d").apply() }
         }
+        // projets terminés réglés sur « retirer » : leurs jours sont effacés du Drive
+        idx.all.keys.filter { it.startsWith("f:") }.forEach { k ->
+            val d = dateOf(k.removePrefix("f:")) ?: return@forEach
+            if (Projects.dropFromBackup(c, d)) remove(k)
+        }
         val files = journal.root.walkTopDown().filter { it.isFile }
             .map { it to it.relativeTo(journal.root).invariantSeparatorsPath }
             .filter { (_, rel) -> !rel.startsWith(".cache") && !rel.startsWith("corbeille") && !rel.endsWith(".partiel") && rel != ".nomedia" }
@@ -243,6 +248,7 @@ object Drive {
         }
         for ((f, rel) in files) {
             if (stateSkipped && Restore.isStateFile(rel)) continue
+            if (dateOf(rel)?.let { Projects.dropFromBackup(c, it) } == true) continue
             val stamp = "${f.length()}:${f.lastModified()}"
             val known = idx.getString("f:$rel", null)
             if (known?.substringAfter('|') == stamp) continue
@@ -259,8 +265,8 @@ object Drive {
                 if (e is HttpError && (e.code == 401 || e.code == 403)) return@withContext SyncReport(sent, errors = errors)
             }
         }
-        if (fullVideos(c)) {
-            val dir = folder(c, tr("Vidéos entières"), root)
+        run {
+            val dir = folder(c, "Vidéos entières", root)
             for (date in journal.allDays().sorted()) {
                 if (excluded(date)) continue
                 val src = journal.load(date)?.source?.takeIf { it.isNotEmpty() } ?: continue

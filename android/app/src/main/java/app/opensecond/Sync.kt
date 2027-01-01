@@ -182,8 +182,16 @@ object Sync {
         var sent = 0; var received = 0
         val conflicts = mutableListOf<LocalDate>(); val errors = mutableListOf<String>()
         val localDays = journal.allDays()
+        val removed = context.getSharedPreferences("sauvegarde_serveur", Context.MODE_PRIVATE)
         for (date in localDays.sorted()) {
             if (only.isNotEmpty() && date !in only) continue
+            if (resolve == null && Projects.dropFromBackup(context, date)) {
+                if (remote.containsKey(date) && !removed.getBoolean(date.toString(), false)) runCatching {
+                    Http.text(Http.call("${cfg.serverUrl}/api/clips/$date", "DELETE", auth(cfg)))
+                    removed.edit().putBoolean(date.toString(), true).apply()
+                }
+                continue
+            }
             val e = journal.load(date) ?: continue
             val item = journal.chosenJson(date) ?: continue
             val r = remote[date]?.getJSONObject("chosen")
@@ -280,8 +288,16 @@ object Sync {
             val code = if (index.all.isNotEmpty()) 404 else Http.call("$base/reglages.json", "HEAD", davAuth(cfg)).use { it.code }
             if (code == 404) Restore.setStateReady(context) else stateSkipped = true
         }
+        fun dateOf(rel: String) = runCatching { LocalDate.parse(rel.substringAfterLast('/').substringBefore('.')) }.getOrNull()
         for ((f, rel) in files) {
             if (stateSkipped && Restore.isStateFile(rel)) continue
+            if (dateOf(rel)?.let { Projects.dropFromBackup(context, it) } == true) {
+                if (index.getString(rel, null) != null) {   // retiré de la sauvegarde
+                    runCatching { Http.call("$base/${enc(rel)}", "DELETE", davAuth(cfg)).close() }
+                    index.edit().remove(rel).apply()
+                }
+                continue
+            }
             val stamp = "${f.length()}:${f.lastModified()}:$base"
             if (index.getString(rel, null) == stamp) continue
             try {
@@ -303,7 +319,7 @@ object Sync {
         }
         if (stateSkipped) errors += tr(Restore.HINT)
         // vidéos entières (option commune), rangées dans « Vidéos entières »
-        if (Drive.fullVideos(context)) {
+        run {
             val dir = "$base/${enc("Vidéos entières")}"
             runCatching { Http.call("$dir/", "MKCOL", davAuth(cfg)).close() }
             for (date in journal.allDays().sorted()) {

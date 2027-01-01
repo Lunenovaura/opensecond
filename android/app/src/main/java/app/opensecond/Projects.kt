@@ -67,7 +67,7 @@ import java.time.temporal.ChronoUnit
 /** Un projet vidéo : une période à remplir (une année, un été, la première année d'un enfant…). */
 data class Project(val id: String, val name: String, val start: LocalDate, val end: LocalDate, val color: Long = 0xFFFF5A36,
                    val film: String = "",     // réglages du film propres au projet (JSON, vide = ceux de l'appli)
-                   val keepInCloud: Boolean = true) {   // une fois terminé : garder aussi ses vidéos entières sur Google Drive (les secondes restent toujours)
+                   val keepInCloud: Boolean = false) {   // sauvegarder aussi les vidéos entières de ce projet (sinon : seulement les secondes)
     val accent: Color get() = Color(color)
     val totalDays: Int get() = (ChronoUnit.DAYS.between(start, end) + 1).toInt().coerceAtLeast(1)
 }
@@ -100,7 +100,8 @@ object Projects {
             val a = JSONArray(raw ?: "[]")
             (0 until a.length()).map { a.getJSONObject(it) }.map {
                 Project(it.getString("id"), it.getString("nom"), LocalDate.parse(it.getString("debut")), LocalDate.parse(it.getString("fin")),
-                    it.optLong("couleur", 0xFFFF5A36), it.optString("film", ""), it.optBoolean("garder_videos_entieres", true))
+                    it.optLong("couleur", 0xFFFF5A36), it.optString("film", ""), if (it.has("sauvegarde_videos_entieres")) it.getBoolean("sauvegarde_videos_entieres")
+                        else c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).getBoolean("videos_entieres", false))
             }
         }.getOrDefault(emptyList())
         return list.ifEmpty { listOf(defaultProject()) }
@@ -108,7 +109,7 @@ object Projects {
 
     fun save(c: Context, list: List<Project>) {
         val a = JSONArray()
-        list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString()).put("couleur", it.color).put("film", it.film).put("garder_videos_entieres", it.keepInCloud)) }
+        list.forEach { a.put(JSONObject().put("id", it.id).put("nom", it.name).put("debut", it.start.toString()).put("fin", it.end.toString()).put("couleur", it.color).put("film", it.film).put("sauvegarde_videos_entieres", it.keepInCloud)) }
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString("liste", a.toString()).apply()
         runCatching {   // copie dans le journal : elle part avec les sauvegardes (Google Drive, NAS)
             val f = File(Journal.open(c).root, "projets.json")
@@ -139,10 +140,24 @@ object Projects {
         return Project("p-${System.currentTimeMillis()}", name, ns, ne, p.color, p.film)
     }
 
-    /** Vrai si ce jour n'appartient qu'à des projets terminés réglés sur « ne garder que les secondes » en ligne. */
-    fun onlySeconds(c: Context, date: LocalDate): Boolean {
-        val inside = load(c).filter { !date.isBefore(it.start) && !date.isAfter(it.end) }
-        return inside.isNotEmpty() && inside.all { !it.keepInCloud && it.end.isBefore(LocalDate.now()) }
+    /** Que faire des projets terminés dans la sauvegarde : « garder », « secondes » ou « supprimer ». */
+    fun finishedPolicy(c: Context) = c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).getString("projets_termines", "garder") ?: "garder"
+    fun setFinishedPolicy(c: Context, v: String) { c.getSharedPreferences("sauvegarde_options", Context.MODE_PRIVATE).edit().putString("projets_termines", v).apply(); version++ }
+
+    private fun around(c: Context, date: LocalDate) = load(c).filter { !date.isBefore(it.start) && !date.isAfter(it.end) }
+
+    /** Ce jour doit-il avoir sa vidéo entière dans la sauvegarde ? (un de ses projets le demande, et n'est pas terminé-allégé) */
+    fun wantsFull(c: Context, date: LocalDate): Boolean {
+        val now = LocalDate.now(); val policy = finishedPolicy(c)
+        return around(c, date).any { it.keepInCloud && (!it.end.isBefore(now) || policy == "garder") }
+    }
+    fun onlySeconds(c: Context, date: LocalDate) = !wantsFull(c, date)
+
+    /** Ce jour doit-il disparaître de la sauvegarde ? (tous ses projets sont terminés, et le réglage dit « supprimer ») */
+    fun dropFromBackup(c: Context, date: LocalDate): Boolean {
+        if (finishedPolicy(c) != "supprimer") return false
+        val now = LocalDate.now(); val inside = around(c, date)
+        return inside.isNotEmpty() && inside.all { it.end.isBefore(now) }
     }
 
     /** Supprime un projet (jamais le dernier). Les secondes ne sont pas touchées. */
@@ -186,6 +201,18 @@ object Projects {
         all.filter { it != wanted }.forEach {
             pm.setComponentEnabledSetting(ComponentName(c.packageName, it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
         }
+    }
+}
+
+/** Ce que la sauvegarde garde de ce projet, en clair. */
+fun backupLabel(c: Context, p: Project): String {
+    val ended = p.end.isBefore(LocalDate.now())
+    val policy = Projects.finishedPolicy(c)
+    return when {
+        ended && policy == "supprimer" -> tr("💾 Retiré de la sauvegarde (projet terminé) : seulement sur ce téléphone")
+        ended && policy == "secondes" -> tr("💾 Sauvegarde : seulement les secondes (projet terminé)")
+        p.keepInCloud -> tr("💾 Sauvegarde : secondes et vidéos entières")
+        else -> tr("💾 Sauvegarde : seulement les secondes")
     }
 }
 
@@ -253,16 +280,7 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                         Text(tr("{1} → {2} · {3} / {4} jours", p.start.format(dfmt), p.end.format(dfmt), pr.done, pr.total),
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LinearProgressIndicator(progress = { pr.fraction }, color = p.accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
-                        if (p.end.isBefore(now) && Drive.fullVideos(context) && (Drive.connected(context) || BackupConfig.load(context).let { it.davOn || it.serverOn })) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                androidx.compose.material3.Checkbox(!p.keepInCloud, { on -> Projects.upsert(context, p.copy(keepInCloud = !on)) },
-                                    colors = androidx.compose.material3.CheckboxDefaults.colors(checkedColor = p.accent))
-                                Text(tr("Ne garder que les secondes dans mes sauvegardes"), style = MaterialTheme.typography.bodySmall)
-                            }
-                            Text(if (!p.keepInCloud) tr("Les vidéos entières de ce projet sont retirées de tes sauvegardes (Google Drive, NAS) : ses secondes y restent, et prennent beaucoup moins de place.")
-                                else tr("Secondes et vidéos entières sont gardées dans tes sauvegardes."),
-                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
+                        Text(backupLabel(context, p), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         if (shots.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             shots.forEach { e -> Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(p.accent.copy(alpha = 0.2f))) { Thumb(journal, e, Modifier.size(14.dp)) } }
                         }
@@ -357,7 +375,7 @@ private fun ProjectDialog(initial: Project?, canDelete: Boolean, onDismiss: () -
         },
         confirmButton = {
             TextButton(enabled = name.isNotBlank() && !end.isBefore(start), onClick = {
-                onSave(Project(initial?.id ?: "p-${System.currentTimeMillis()}", name.trim(), start, end, color, initial?.film ?: "", initial?.keepInCloud ?: true))
+                onSave(Project(initial?.id ?: "p-${System.currentTimeMillis()}", name.trim(), start, end, color, initial?.film ?: "", initial?.keepInCloud ?: false))
             }) { Text(if (initial == null) tr("Créer") else tr("Enregistrer")) }
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(tr("Annuler")) } },

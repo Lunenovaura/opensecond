@@ -387,5 +387,22 @@
  "OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.": "O OpenSecond só vê a sua própria pasta, nunca o resto do teu Drive.",
  "Configurer mon NAS": "Configurar o meu NAS",
  "Quel projet pour ce widget ?": "Que projeto para este widget?",
- "Ta seconde du jour compte pour tous les projets qui contiennent ce jour ; le widget montre celui-ci et ouvre l'appli dessus.": "O teu segundo do dia conta para todos os projetos que incluem este dia; o widget mostra este e abre a app nele."
+ "Ta seconde du jour compte pour tous les projets qui contiennent ce jour ; le widget montre celui-ci et ouvre l'appli dessus.": "O teu segundo do dia conta para todos os projetos que incluem este dia; o widget mostra este e abre a app nele.",
+ "💾 Retiré de la sauvegarde (projet terminé) : seulement sur ce téléphone": "💾 Retirado da cópia (projeto terminado): só neste telemóvel",
+ "💾 Sauvegarde : seulement les secondes (projet terminé)": "💾 Cópia: só os segundos (projeto terminado)",
+ "💾 Sauvegarde : secondes et vidéos entières": "💾 Cópia: segundos e vídeos completos",
+ "💾 Sauvegarde : seulement les secondes": "💾 Cópia: só os segundos",
+ "Sauvegarde de ce projet": "Cópia deste projeto",
+ "Seulement les secondes": "Só os segundos",
+ "Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone.": "Mais pesado, mas poderás voltar a escolher o momento mesmo num telemóvel novo.",
+ "Ce que garde chaque projet (secondes ou vidéos entières) se règle avec le projet, en haut des Réglages.": "O que cada projeto guarda (segundos ou vídeos completos) define-se no projeto, no topo das Definições.",
+ "🏁 Quand un projet est terminé": "🏁 Quando um projeto termina",
+ "Tout garder": "Manter tudo",
+ "La sauvegarde reste comme pendant le projet (secondes, et vidéos entières si le projet les gardait).": "A cópia fica como durante o projeto (segundos, e vídeos completos se o projeto os guardava).",
+ "Ne garder que les secondes": "Manter só os segundos",
+ "Les vidéos entières sont retirées de la sauvegarde pour gagner de la place ; les secondes restent.": "Os vídeos completos são retirados da cópia para poupar espaço; os segundos ficam.",
+ "Retirer de la sauvegarde": "Retirar da cópia",
+ "Tout le projet est retiré de la sauvegarde : il ne reste que sur ce téléphone.": "Todo o projeto é retirado da cópia: fica só neste telemóvel.",
+ "Retirer les projets terminés de la sauvegarde ?": "Retirar os projetos terminados da cópia?",
+ "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Os dias que só pertencem a projetos terminados serão apagados da cópia na próxima sincronização. Ficam neste telemóvel, mas se o perderes, perdem-se."
 }

@@ -387,5 +387,22 @@
  "OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.": "OpenSecond sieht nur seinen eigenen Ordner, nie den Rest deines Drive.",
  "Configurer mon NAS": "Mein NAS einrichten",
  "Quel projet pour ce widget ?": "Welches Projekt für dieses Widget?",
- "Ta seconde du jour compte pour tous les projets qui contiennent ce jour ; le widget montre celui-ci et ouvre l'appli dessus.": "Deine Sekunde des Tages zählt für alle Projekte, die diesen Tag enthalten; das Widget zeigt dieses und öffnet die App darauf."
+ "Ta seconde du jour compte pour tous les projets qui contiennent ce jour ; le widget montre celui-ci et ouvre l'appli dessus.": "Deine Sekunde des Tages zählt für alle Projekte, die diesen Tag enthalten; das Widget zeigt dieses und öffnet die App darauf.",
+ "💾 Retiré de la sauvegarde (projet terminé) : seulement sur ce téléphone": "💾 Aus der Sicherung entfernt (abgeschlossenes Projekt): nur auf diesem Handy",
+ "💾 Sauvegarde : seulement les secondes (projet terminé)": "💾 Sicherung: nur die Sekunden (abgeschlossenes Projekt)",
+ "💾 Sauvegarde : secondes et vidéos entières": "💾 Sicherung: Sekunden und ganze Videos",
+ "💾 Sauvegarde : seulement les secondes": "💾 Sicherung: nur die Sekunden",
+ "Sauvegarde de ce projet": "Sicherung dieses Projekts",
+ "Seulement les secondes": "Nur die Sekunden",
+ "Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone.": "Schwerer, aber du kannst den Moment sogar auf einem neuen Handy neu wählen.",
+ "Ce que garde chaque projet (secondes ou vidéos entières) se règle avec le projet, en haut des Réglages.": "Was jedes Projekt behält (Sekunden oder ganze Videos), stellst du beim Projekt oben in den Einstellungen ein.",
+ "🏁 Quand un projet est terminé": "🏁 Wenn ein Projekt abgeschlossen ist",
+ "Tout garder": "Alles behalten",
+ "La sauvegarde reste comme pendant le projet (secondes, et vidéos entières si le projet les gardait).": "Die Sicherung bleibt wie während des Projekts (Sekunden, und ganze Videos, falls das Projekt sie behielt).",
+ "Ne garder que les secondes": "Nur die Sekunden behalten",
+ "Les vidéos entières sont retirées de la sauvegarde pour gagner de la place ; les secondes restent.": "Die ganzen Videos werden aus der Sicherung entfernt, um Platz zu sparen; die Sekunden bleiben.",
+ "Retirer de la sauvegarde": "Aus der Sicherung entfernen",
+ "Tout le projet est retiré de la sauvegarde : il ne reste que sur ce téléphone.": "Das ganze Projekt wird aus der Sicherung entfernt: Es bleibt nur auf diesem Handy.",
+ "Retirer les projets terminés de la sauvegarde ?": "Abgeschlossene Projekte aus der Sicherung entfernen?",
+ "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Tage, die nur zu abgeschlossenen Projekten gehören, werden bei der nächsten Synchronisierung aus der Sicherung gelöscht. Sie bleiben auf diesem Handy, aber wenn du es verlierst, sind sie weg."
 }

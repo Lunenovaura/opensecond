@@ -147,6 +147,14 @@ fun SettingsScreen(
                     FilterChip(selected = prefs.fit == "flou", onClick = { update(prefs.copy(fit = "flou")) }, label = { Text(tr("Fond flouté")) })
                 }
                 Note(tr("Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage."))
+                Label(tr("Sauvegarde de ce projet"))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !project.keepInCloud, onClick = { Projects.upsert(context, project.copy(keepInCloud = false)) }, label = { Text(tr("Seulement les secondes")) })
+                    FilterChip(selected = project.keepInCloud, onClick = { Projects.upsert(context, project.copy(keepInCloud = true)) }, label = { Text(tr("Aussi les vidéos entières")) })
+                }
+                Note(if (project.keepInCloud) tr("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone.")
+                    else tr("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…)."))
+                if (BackupMethod.get(context) == "serveur" && project.keepInCloud) Note(tr("Le serveur Docker reçoit pour l'instant les secondes seulement ; les vidéos entières vont sur Google Drive et le NAS."))
                 }
             }
             projectSheet?.let { ProjectSheet(journal, 0, onDismiss = { projectSheet = null }, startWith = it) }

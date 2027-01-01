@@ -94,7 +94,6 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     var restoreFrom by remember { mutableStateOf<String?>(null) }
     val dv = Drive.version
     val driveOn = remember(dv) { Drive.connected(context) }
-    val driveFull = remember(dv) { Drive.fullVideos(context) }
     val ready = when (method) { "drive" -> driveOn; "serveur" -> cfg.serverOn; "nas" -> cfg.davOn; else -> false }
 
     fun run(block: suspend () -> SyncReport?) {
@@ -162,16 +161,29 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
     }
 
     if (ready) {
-        Text(tr("Que sauvegarder ?"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
-        Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
-            Text(tr("Seulement mes secondes"), fontWeight = FontWeight.SemiBold)
-            Text(tr("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…)."), style = MaterialTheme.typography.bodySmall)
+        Text(tr("Ce que garde chaque projet (secondes ou vidéos entières) se règle avec le projet, en haut des Réglages."),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(tr("🏁 Quand un projet est terminé"), fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp))
+        val pv2 = Projects.version
+        val policy = remember(pv2) { Projects.finishedPolicy(context) }
+        var confirmDrop by remember { mutableStateOf(false) }
+        Choice(policy == "garder", Modifier.fillMaxWidth(), onClick = { Projects.setFinishedPolicy(context, "garder") }) {
+            Text(tr("Tout garder"), fontWeight = FontWeight.SemiBold)
+            Text(tr("La sauvegarde reste comme pendant le projet (secondes, et vidéos entières si le projet les gardait)."), style = MaterialTheme.typography.bodySmall)
         }
-        if (method != "serveur") Choice(driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, true) }) {
-            Text(tr("Aussi les vidéos entières"), fontWeight = FontWeight.SemiBold)
-            Text(tr("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone. Pour les projets terminés, tu peux ensuite ne garder que les secondes (Mes projets)."),
-                style = MaterialTheme.typography.bodySmall)
+        Choice(policy == "secondes", Modifier.fillMaxWidth(), onClick = { Projects.setFinishedPolicy(context, "secondes") }) {
+            Text(tr("Ne garder que les secondes"), fontWeight = FontWeight.SemiBold)
+            Text(tr("Les vidéos entières sont retirées de la sauvegarde pour gagner de la place ; les secondes restent."), style = MaterialTheme.typography.bodySmall)
         }
+        Choice(policy == "supprimer", Modifier.fillMaxWidth(), onClick = { if (policy != "supprimer") confirmDrop = true }) {
+            Text(tr("Retirer de la sauvegarde"), fontWeight = FontWeight.SemiBold)
+            Text(tr("Tout le projet est retiré de la sauvegarde : il ne reste que sur ce téléphone."), style = MaterialTheme.typography.bodySmall)
+        }
+        if (confirmDrop) AlertDialog(onDismissRequest = { confirmDrop = false },
+            title = { Text(tr("Retirer les projets terminés de la sauvegarde ?")) },
+            text = { Text(tr("Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.")) },
+            confirmButton = { TextButton(onClick = { confirmDrop = false; Projects.setFinishedPolicy(context, "supprimer") }) { Text(tr("Retirer"), color = MaterialTheme.colorScheme.error) } },
+            dismissButton = { TextButton(onClick = { confirmDrop = false }) { Text(tr("Annuler")) } })
         ToggleRow(tr("Seulement en Wi-Fi"), tr("Pour les sauvegardes automatiques."), cfg.wifiOnly) { save(cfg.copy(wifiOnly = it)) }
         Button(onClick = { run { Sync.runAll(context, journal, auto = false) } }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
             if (busy) { CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp); Text(tr("  Sauvegarde en cours…")) } else Text(tr("Sauvegarder maintenant"))
