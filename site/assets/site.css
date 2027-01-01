@@ -10,7 +10,7 @@
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--body); }
+body { overflow-x: hidden; margin: 0; background: var(--paper); color: var(--ink); font: 400 1.0625rem/1.6 var(--body); }
 a { color: var(--deep); }
 a:focus-visible, button:focus-visible { outline: 3px solid var(--deep); outline-offset: 3px; border-radius: 6px; }
 img, svg { display: block; max-width: 100%; }
@@ -31,6 +31,7 @@ p { margin: 0; max-width: 62ch; }
 .lang { border: 1.5px solid var(--line); border-radius: 99px; padding: .2rem .7rem; }
 
 /* accroche : l'anneau d'une année */
+.hero > * { min-width: 0; }
 .hero { display: grid; grid-template-columns: 1.05fr .95fr; gap: 3rem; align-items: center; padding: 3.5rem 0 5rem; }
 .hero h1 { font-size: clamp(2.7rem, 5.6vw, 4.6rem); }
 .hero h1 span { display: block; font-weight: 500; color: var(--muted); }
@@ -45,7 +46,7 @@ p { margin: 0; max-width: 62ch; }
 .small { font-size: .9rem; color: var(--muted); }
 .hero .small { margin-top: .9rem; }
 
-.year { position: relative; width: min(460px, 100%); justify-self: center; }
+.year { position: relative; width: min(460px, 100%); justify-self: center; margin: 0; }
 .year svg { width: 100%; height: auto; overflow: visible; }
 .year .s { fill: #f1efea; }
 .year .s.on { fill: var(--orange); }
@@ -126,7 +127,7 @@ footer nav { display: flex; flex-wrap: wrap; gap: 1.3rem; }
 }
 
 /* téléphone de l'accroche : l'agenda de l'appli */
-.phone { width: min(330px, 86vw); margin-inline: auto; border: 10px solid var(--ink); border-radius: 44px; background: #fff; overflow: hidden;
+.phone { width: min(330px, 100%); margin-inline: auto; border: 10px solid var(--ink); border-radius: 44px; background: #fff; overflow: hidden;
   box-shadow: 0 30px 60px -30px rgba(29,30,34,.45); }
 .phone .screen { padding-bottom: 14px; }
 .phone .bar { background: var(--orange); color: #fff; display: flex; align-items: center; gap: 8px; padding: 26px 14px 10px; font: 700 15px/1 var(--display); }
