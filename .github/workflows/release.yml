@@ -64,7 +64,6 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk OpenSecond.apk
-          cp OpenSecond.apk "OpenSecond-$TAG.apk"
           NOTES="notes/$TAG.md"
           [ -f "$NOTES" ] || { echo "Nouvelle version d'OpenSecond." > /tmp/notes.md; NOTES=/tmp/notes.md; }
-          gh release create "$TAG" OpenSecond.apk "OpenSecond-$TAG.apk" --target "$GITHUB_SHA" --title "OpenSecond $TAG" --notes-file "$NOTES" --latest
+          gh release create "$TAG" OpenSecond.apk --target "$GITHUB_SHA" --title "OpenSecond $TAG" --notes-file "$NOTES" --latest
