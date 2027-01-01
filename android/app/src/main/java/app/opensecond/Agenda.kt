@@ -160,6 +160,11 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                 verticalAlignment = Alignment.CenterVertically) {
                 LogoTile(28, onColor = true); Spacer(Modifier.width(10.dp))
                 Text("OpenSecond", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
+                if (BuildConfig.IS_TEST) {
+                    Spacer(Modifier.width(8.dp))
+                    Text("TEST", color = Color.White, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium,
+                        modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color(0xFF1D1E22)).padding(horizontal = 7.dp, vertical = 2.dp))
+                }
             }
         },
         floatingActionButton = {

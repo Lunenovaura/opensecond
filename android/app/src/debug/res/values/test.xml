@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Version de test uniquement : nom et icône différents pour ne pas la confondre avec la version publique. -->
+<resources>
+    <string name="app_name">OpenSecond test</string>
+    <!-- fond de l'icône : gris foncé au lieu de l'orange -->
+    <color name="orange">#1D1E22</color>
+</resources>
