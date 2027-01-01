@@ -1,7 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_flame_name">A minha chama</string>
-    <string name="widget_flame_desc">A tua série do dia e um botão para filmar o teu segundo.</string>
     <string name="widget_project_name">O meu projeto</string>
-    <string name="widget_project_desc">O anel do teu projeto, que enche dia após dia.</string>
+    <string name="widget_project_desc">O teu segundo do dia, a tua chama e o anel do teu projeto.</string>
 </resources>

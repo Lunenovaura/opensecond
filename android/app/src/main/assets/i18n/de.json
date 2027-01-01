@@ -404,5 +404,7 @@
  "Retirer de la sauvegarde": "Aus der Sicherung entfernen",
  "Tout le projet est retiré de la sauvegarde : il ne reste que sur ce téléphone.": "Das ganze Projekt wird aus der Sicherung entfernt: Es bleibt nur auf diesem Handy.",
  "Retirer les projets terminés de la sauvegarde ?": "Abgeschlossene Projekte aus der Sicherung entfernen?",
- "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Tage, die nur zu abgeschlossenen Projekten gehören, werden bei der nächsten Synchronisierung aus der Sicherung gelöscht. Sie bleiben auf diesem Handy, aber wenn du es verlierst, sind sie weg."
+ "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Tage, die nur zu abgeschlossenen Projekten gehören, werden bei der nächsten Synchronisierung aus der Sicherung gelöscht. Sie bleiben auf diesem Handy, aber wenn du es verlierst, sind sie weg.",
+ "🔥 {1} j · ta flamme s'éteint à minuit": "🔥 {1} T · deine Flamme erlischt um Mitternacht",
+ "Filme ta seconde du jour": "Filme deine Sekunde des Tages"
 }

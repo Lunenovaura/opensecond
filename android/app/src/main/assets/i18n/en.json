@@ -404,5 +404,7 @@
  "Retirer de la sauvegarde": "Remove from the backup",
  "Tout le projet est retiré de la sauvegarde : il ne reste que sur ce téléphone.": "The whole project is removed from the backup: it stays only on this phone.",
  "Retirer les projets terminés de la sauvegarde ?": "Remove finished projects from the backup?",
- "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Days that only belong to finished projects will be deleted from the backup at the next sync. They will stay on this phone, but if you lose it, they will be lost."
+ "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Days that only belong to finished projects will be deleted from the backup at the next sync. They will stay on this phone, but if you lose it, they will be lost.",
+ "🔥 {1} j · ta flamme s'éteint à minuit": "🔥 {1} d · your flame goes out at midnight",
+ "Filme ta seconde du jour": "Film your second of the day"
 }

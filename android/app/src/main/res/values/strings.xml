@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">OpenSecond</string>
-    <string name="widget_flame_name">Ma flamme</string>
-    <string name="widget_flame_desc">Ta série du jour, et un bouton pour filmer ta seconde.</string>
     <string name="widget_project_name">Mon projet</string>
-    <string name="widget_project_desc">L\'anneau de ton projet, qui se remplit au fil des jours.</string>
+    <string name="widget_project_desc">Ta seconde du jour, ta flamme et l\'anneau de ton projet.</string>
 </resources>

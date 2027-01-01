@@ -404,5 +404,7 @@
  "Retirer de la sauvegarde": "Retirar de la copia",
  "Tout le projet est retiré de la sauvegarde : il ne reste que sur ce téléphone.": "Todo el proyecto se retira de la copia: solo queda en este teléfono.",
  "Retirer les projets terminés de la sauvegarde ?": "¿Retirar los proyectos terminados de la copia?",
- "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Los días que solo pertenecen a proyectos terminados se borrarán de la copia en la próxima sincronización. Seguirán en este teléfono, pero si lo pierdes, se perderán."
+ "Les jours qui n'appartiennent qu'à des projets terminés seront effacés de la sauvegarde à la prochaine synchronisation. Ils resteront sur ce téléphone, mais si tu le perds, ils seront perdus.": "Los días que solo pertenecen a proyectos terminados se borrarán de la copia en la próxima sincronización. Seguirán en este teléfono, pero si lo pierdes, se perderán.",
+ "🔥 {1} j · ta flamme s'éteint à minuit": "🔥 {1} d · tu llama se apaga a medianoche",
+ "Filme ta seconde du jour": "Graba tu segundo del día"
 }

@@ -35,10 +35,8 @@ object Widgets {
     /** Met à jour tous les widgets posés (après une seconde ajoutée, en quittant l'appli, chaque demi-heure). */
     fun refresh(c: Context) {
         val m = AppWidgetManager.getInstance(c)
-        val flames = m.getAppWidgetIds(ComponentName(c, FlameWidget::class.java))
-        val rings = m.getAppWidgetIds(ComponentName(c, ProjectWidget::class.java))
-        if (flames.isNotEmpty()) updateFlames(c, m, flames)
-        if (rings.isNotEmpty()) updateProjects(c, m, rings)
+        val ids = m.getAppWidgetIds(ComponentName(c, ProjectWidget::class.java))
+        if (ids.isNotEmpty()) updateProjects(c, m, ids)
     }
 
     private fun open(c: Context, camera: Boolean, code: Int, project: Project): PendingIntent {
@@ -48,41 +46,41 @@ object Widgets {
         return PendingIntent.getActivity(c, code, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
 
-    fun updateFlames(c: Context, m: AppWidgetManager, ids: IntArray) {
+    fun updateProjects(c: Context, m: AppWidgetManager, ids: IntArray) {
         I18n.init(c)
         val journal = Journal.open(c)
         val today = LocalDate.now()
         val (streak, _) = runCatching { journal.streaks(today) }.getOrDefault(0 to 0)
-        val done = runCatching { journal.load(today) != null }.getOrDefault(false)
+        val entry = runCatching { journal.load(today) }.getOrNull()
+        val thumb = entry?.let { e -> runCatching { kotlinx.coroutines.runBlocking { Media.thumbnail(journal, e) } }.getOrNull() }
         for (id in ids) {
             val p = projectOf(c, id)
-            val v = RemoteViews(c.packageName, R.layout.widget_flame)
-            v.setTextViewText(R.id.project, p.name)
-            v.setTextColor(R.id.project, p.color.toInt())
-            if (android.os.Build.VERSION.SDK_INT >= 31)
-                v.setColorStateList(R.id.add, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(p.color.toInt()))
-            v.setImageViewResource(R.id.flame, if (streak > 0) R.drawable.widget_flame else R.drawable.widget_flame_off)
-            v.setTextViewText(R.id.count, "$streak")
-            v.setTextViewText(R.id.sub, (if (streak > 1) tr("jours d'affilée") else tr("jour d'affilée")) + "\n" +
-                (if (done) tr("Seconde du jour ✓") else tr("Il reste la journée pour filmer ta seconde.")))
+            val pr = runCatching { Projects.progress(journal, p) }.getOrDefault(ProjectProgress(0, p.totalDays))
+            val v = RemoteViews(c.packageName, R.layout.widget_project)
+            if (entry != null && thumb != null) {
+                // seconde faite : elle remplit le widget
+                v.setViewVisibility(R.id.today, android.view.View.VISIBLE)
+                v.setImageViewBitmap(R.id.today, thumb)
+                v.setViewVisibility(R.id.todo, android.view.View.GONE)
+                v.setViewVisibility(R.id.done, android.view.View.VISIBLE)
+                v.setViewVisibility(R.id.add, android.view.View.GONE)
+                v.setTextViewText(R.id.done_text, "✓ " + p.name + " · 🔥 " + streak + "\n" + tr("{1} / {2} jours", pr.done, pr.total))
+            } else {
+                v.setViewVisibility(R.id.today, android.view.View.GONE)
+                v.setViewVisibility(R.id.todo, android.view.View.VISIBLE)
+                v.setViewVisibility(R.id.done, android.view.View.GONE)
+                v.setViewVisibility(R.id.add, android.view.View.VISIBLE)
+                v.setImageViewBitmap(R.id.ring, ring(pr.segments, p.color.toInt(), 192))
+                v.setImageViewResource(R.id.flame, if (streak > 0) R.drawable.widget_flame else R.drawable.widget_flame_off)
+                v.setTextViewText(R.id.name, p.name)
+                v.setTextColor(R.id.name, p.color.toInt())
+                v.setTextViewText(R.id.progress, tr("{1} / {2} jours", pr.done, pr.total))
+                v.setTextViewText(R.id.warn, if (streak > 0) tr("🔥 {1} j · ta flamme s'éteint à minuit", streak) else tr("Filme ta seconde du jour"))
+                if (android.os.Build.VERSION.SDK_INT >= 31)
+                    v.setColorStateList(R.id.add, "setBackgroundTintList", android.content.res.ColorStateList.valueOf(p.color.toInt()))
+            }
             v.setOnClickPendingIntent(R.id.widget_root, open(c, false, id * 4 + 1, p))
             v.setOnClickPendingIntent(R.id.add, open(c, true, id * 4 + 2, p))
-            m.updateAppWidget(id, v)
-        }
-    }
-
-    fun updateProjects(c: Context, m: AppWidgetManager, ids: IntArray) {
-        I18n.init(c)
-        for (id in ids) {
-            val p = projectOf(c, id)
-            val pr = runCatching { Projects.progress(Journal.open(c), p) }.getOrDefault(ProjectProgress(0, p.totalDays))
-            val ring = ring(pr.segments, p.color.toInt(), 192)
-            val v = RemoteViews(c.packageName, R.layout.widget_project)
-            v.setImageViewBitmap(R.id.ring, ring)
-            v.setTextViewText(R.id.name, p.name)
-            v.setTextColor(R.id.name, p.color.toInt())
-            v.setTextViewText(R.id.progress, tr("{1} / {2} jours", pr.done, pr.total))
-            v.setOnClickPendingIntent(R.id.widget_root, open(c, false, id * 4 + 3, p))
             m.updateAppWidget(id, v)
         }
     }
@@ -102,10 +100,6 @@ object Widgets {
         cv.drawText("1s", size / 2f, size / 2f + text.textSize * 0.35f, text)
         return b
     }
-}
-
-class FlameWidget : AppWidgetProvider() {
-    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) = Widgets.updateFlames(context, manager, ids)
 }
 
 class ProjectWidget : AppWidgetProvider() {
