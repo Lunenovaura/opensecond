@@ -412,5 +412,8 @@
  "4K (2160p)": "4K (2160p)",
  "Ton téléphone ne sait pas encoder la 4K dans ce format.": "Your phone can't encode 4K in this format.",
  "La 4K donne un fichier environ 4 fois plus lourd et un montage plus long.": "4K makes a file about 4 times larger and takes longer to build.",
- "Idéal pour partager et regarder sur un téléphone.": "Great for sharing and watching on a phone."
+ "Idéal pour partager et regarder sur un téléphone.": "Great for sharing and watching on a phone.",
+ "Google Drive (connexion juste après)": "Google Drive (sign-in right after)",
+ "mon serveur (à relier dans Réglages)": "my server (connect it in Settings)",
+ "Impossible d'écrire la fiche du jour dans {1}": "Couldn't write the day's record in {1}"
 }

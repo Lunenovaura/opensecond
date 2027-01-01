@@ -113,12 +113,12 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                             Text(tr("⚠️ Si ton téléphone est perdu, volé ou cassé, tes secondes disparaissent avec lui."), style = MaterialTheme.typography.bodySmall)
                         }
                         if (Drive.available) Spacer(Modifier.height(10.dp))
-                        if (Drive.available) Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
+                        if (Drive.available) Choice(p.backup == "drive", Modifier.fillMaxWidth(), onClick = { p = p.copy(backup = "drive") }) {
                             Text(tr("☁️ Google Drive"), fontWeight = FontWeight.Bold)
                             Text(tr("Une copie automatique en Wi-Fi, dans un dossier réservé à l'appli."), style = MaterialTheme.typography.bodySmall)
                         }
                         Spacer(Modifier.height(10.dp))
-                        Choice(false, Modifier.fillMaxWidth(), enabled = false, onClick = {}) {
+                        Choice(p.backup == "serveur", Modifier.fillMaxWidth(), onClick = { p = p.copy(backup = "serveur") }) {
                             Text(tr("🖥️ Mon propre serveur"), fontWeight = FontWeight.Bold)
                             Text(tr("Pour celles et ceux qui ont un NAS ou le serveur OpenSecond (Docker). Voir la page GitHub du projet."), style = MaterialTheme.typography.bodySmall)
                         }
@@ -129,7 +129,7 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                         Recap(tr("Durée par jour"), fmtSeconds(p.durationS))
                         Recap(tr("Format"), ASPECTS.first { it.first == p.aspect }.let { "${it.second} ${it.first}" })
                         Recap(tr("Si le format diffère"), when (p.fit) { "bandes" -> tr("fond noir"); "flou" -> tr("fond flouté"); else -> tr("recadré (zoom)") })
-                        Recap(tr("Sauvegarde"), tr("sur ce téléphone"))
+                        Recap(tr("Sauvegarde"), when (p.backup) { "drive" -> tr("Google Drive (connexion juste après)"); "serveur" -> tr("mon serveur (à relier dans Réglages)"); else -> tr("sur ce téléphone") })
                         Spacer(Modifier.height(10.dp))
                         Info(tr("🪨 Rien n'est gravé dans le marbre. Tu peux tout changer plus tard dans Réglages → Mon film. Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage."))
                         Hint(tr("Pour ta première seconde : touche le bouton caméra en bas à droite, ou n'importe quel jour de l'agenda."))

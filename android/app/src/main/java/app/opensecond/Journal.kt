@@ -40,11 +40,21 @@ class Journal(context: Context, val root: File = appRoot(context)) {
 
     companion object {
         fun appRoot(c: Context) = File(c.getExternalFilesDir(null) ?: c.filesDir, "Une seconde")
-        fun documentsRoot(): File =
-            File(android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS), "OpenSecond")
+        private fun docs() = android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_DOCUMENTS)
+        /** Documents/OpenSecond pour la version publique, Documents/OpenSecond test pour la version de test :
+         *  deux applis ne peuvent pas écrire dans les fichiers l'une de l'autre, chacune a donc son dossier. */
+        fun documentsRoot(c: Context): File =
+            File(docs(), if (c.packageName.endsWith(".test")) "OpenSecond test" else "OpenSecond")
         /** Le journal à l'endroit choisi dans les réglages. */
         fun open(c: Context): Journal =
-            if (Prefs.load(c).storage == "documents") Journal(c, documentsRoot()) else Journal(c, appRoot(c))
+            if (Prefs.load(c).storage == "documents") { moveTestFolder(c); Journal(c, documentsRoot(c)) } else Journal(c, appRoot(c))
+
+        /** Les anciennes versions de test rangeaient tout dans Documents/OpenSecond : on le libère pour la version publique. */
+        private fun moveTestFolder(c: Context) {
+            if (!c.packageName.endsWith(".test")) return
+            val old = File(docs(), "OpenSecond"); val new = documentsRoot(c)
+            if (File(old, "journal.json").canRead() && !File(new, "journal.json").exists()) runCatching { move(old, new) }
+        }
 
         /** Déplace tout le journal (fichiers vérifiés) vers un autre dossier. */
         fun move(from: File, to: File) {
@@ -146,12 +156,18 @@ class Journal(context: Context, val root: File = appRoot(context)) {
              forward: Boolean = false, rotation: Int = 0, fit: String? = null, crop: Crop? = null, source: String = "", motion: String = "zoom",
              clientId: String? = null, serverSha: String? = null) {
         val ext = if (type == "photo") "jpg" else "mp4"
-        val rel = "${date.year}/$date.$ext"
         val old = dayJson(date).takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
         old?.optJSONObject("choisi")?.optString("fichier")?.takeIf { it.isNotEmpty() }?.let { toTrash(it) }
-        val dest = File(root, rel)
+        var rel = "${date.year}/$date.$ext"
+        var dest = File(root, rel)
         dest.parentFile?.mkdirs()
-        if (!prepared.renameTo(dest)) { prepared.copyTo(dest, overwrite = true); prepared.delete() }
+        if (!prepared.renameTo(dest) && runCatching { prepared.copyTo(dest, overwrite = true) }.isFailure) {
+            // Un fichier du même nom existe mais n'est pas à nous (autre appli) : on prend un autre nom
+            rel = "${date.year}/$date-${UUID.randomUUID().toString().take(6)}.$ext"
+            dest = File(root, rel)
+            if (!prepared.renameTo(dest)) prepared.copyTo(dest, overwrite = true)
+        }
+        prepared.delete()
         val number = (old?.optJSONObject("choisi")?.optInt("numero", 0) ?: 0) + 1
         val item = JSONObject()
             .put("numero", number)
@@ -179,7 +195,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         val json = dayJson(date)
         val tmp = File(json.parentFile, json.name + ".partiel")
         tmp.writeText(day.toString(2))
-        tmp.renameTo(json)
+        if (!tmp.renameTo(json)) { json.delete(); if (!tmp.renameTo(json)) { tmp.delete(); error(tr("Impossible d'écrire la fiche du jour dans {1}", root.path)) } }
         File(cacheDir(), "$date.jpg").delete()
     }
 

@@ -123,7 +123,7 @@ private fun Root() {
         scope.launch {
             val err = withContext(Dispatchers.IO) {
                 runCatching {
-                    val to = if (target == "documents") Journal.documentsRoot() else Journal.appRoot(context)
+                    val to = if (target == "documents") Journal.documentsRoot(context) else Journal.appRoot(context)
                     if (Build.VERSION.SDK_INT == 29 && target == "documents" && !android.os.Environment.isExternalStorageLegacy()) error(tr("Accès au dossier Documents refusé"))
                     Journal.move(journal.root, to)
                 }.exceptionOrNull()?.let { tr("Le déplacement a échoué : {1}. Rien n'a été effacé.", it.message) }
@@ -153,7 +153,14 @@ private fun Root() {
                 text = { Text(tr("OpenSecond les déplace dans Documents/OpenSecond. Chaque fichier est vérifié. Ne ferme pas l'appli.")) })
         }
         if (guide) {
-            Onboarding(effective, onFinish = { p -> saveGlobal(p.copy(onboarded = true)); update(p.copy(onboarded = true)); guide = false })
+            Onboarding(effective, onFinish = { p ->
+                saveGlobal(p.copy(onboarded = true)); update(p.copy(onboarded = true)); guide = false
+                when (p.backup) {
+                    "drive" -> { BackupMethod.set(context, "drive"); Drive.startLogin(context) }
+                    "serveur" -> BackupMethod.set(context, "serveur")
+                    else -> BackupMethod.set(context, "aucune")
+                }
+            })
         } else {
             MainScreens(journal, effective, ::update, onReplayGuide = { guide = true })
         }

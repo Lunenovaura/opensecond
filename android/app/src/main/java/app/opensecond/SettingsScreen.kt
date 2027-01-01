@@ -221,7 +221,7 @@ fun SettingsScreen(
             Section(tr("📂 Stockage")) {
                 Text(tr("Espace utilisé : {1} Mo", "%.1f".format(size / 1_000_000.0)))
                 Note(tr("Les vidéos et photos utilisées pour ton film sont rangées dans le dossier Documents/OpenSecond du téléphone. Tu peux le copier sur un ordinateur ou le sauvegarder comme tu veux. Tes vidéos entières, elles, restent dans ta galerie."))
-                if (journal.root != Journal.documentsRoot()) Note(tr("Pour l'instant, tes secondes sont encore dans le dossier de l'appli : elles seront déplacées au prochain lancement."))
+                if (journal.root != Journal.documentsRoot(context)) Note(tr("Pour l'instant, tes secondes sont encore dans le dossier de l'appli : elles seront déplacées au prochain lancement."))
             }
 
             Section(tr("🔤 Polices")) {

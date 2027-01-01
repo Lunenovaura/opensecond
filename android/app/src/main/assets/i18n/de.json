@@ -412,5 +412,8 @@
  "4K (2160p)": "4K (2160p)",
  "Ton téléphone ne sait pas encoder la 4K dans ce format.": "Dein Handy kann 4K in diesem Format nicht kodieren.",
  "La 4K donne un fichier environ 4 fois plus lourd et un montage plus long.": "4K ergibt eine etwa 4-mal größere Datei und dauert länger.",
- "Idéal pour partager et regarder sur un téléphone.": "Ideal zum Teilen und Anschauen auf dem Handy."
+ "Idéal pour partager et regarder sur un téléphone.": "Ideal zum Teilen und Anschauen auf dem Handy.",
+ "Google Drive (connexion juste après)": "Google Drive (Anmeldung direkt danach)",
+ "mon serveur (à relier dans Réglages)": "mein Server (in den Einstellungen verbinden)",
+ "Impossible d'écrire la fiche du jour dans {1}": "Der Tageseintrag konnte nicht in {1} gespeichert werden"
 }

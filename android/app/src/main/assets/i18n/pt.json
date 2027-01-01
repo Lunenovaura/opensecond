@@ -412,5 +412,8 @@
  "4K (2160p)": "4K (2160p)",
  "Ton téléphone ne sait pas encoder la 4K dans ce format.": "O teu telemóvel não consegue codificar 4K neste formato.",
  "La 4K donne un fichier environ 4 fois plus lourd et un montage plus long.": "O 4K gera um ficheiro cerca de 4 vezes maior e uma montagem mais demorada.",
- "Idéal pour partager et regarder sur un téléphone.": "Ideal para partilhar e ver num telemóvel."
+ "Idéal pour partager et regarder sur un téléphone.": "Ideal para partilhar e ver num telemóvel.",
+ "Google Drive (connexion juste après)": "Google Drive (ligação logo a seguir)",
+ "mon serveur (à relier dans Réglages)": "o meu servidor (liga-o nas Definições)",
+ "Impossible d'écrire la fiche du jour dans {1}": "Não foi possível escrever a ficha do dia em {1}"
 }
