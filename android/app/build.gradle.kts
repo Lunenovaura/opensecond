@@ -49,8 +49,8 @@ android {
             // Pas de réduction du code pour l'instant : même comportement que la version de test qu'on a essayée
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("test")
-            // Identifiant Google de la version publique (vide = Google Drive masqué dans l'appli)
-            buildConfigField("String", "DRIVE_CLIENT_ID", "\"\"")
+            // Identifiant Google de la version publique (paquet app.opensecond + clé publique)
+            buildConfigField("String", "DRIVE_CLIENT_ID", "\"293362328955-41v5gspr26djk6bqt2gjs1k4qkcga35m.apps.googleusercontent.com\"")
         }
     }
 
