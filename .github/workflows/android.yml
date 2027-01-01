@@ -13,6 +13,8 @@ on:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write   # pour publier l'APK de test dans « Releases »
     steps:
       - uses: actions/checkout@v4
 
@@ -34,3 +36,15 @@ jobs:
           name: OpenSecond-test-apk
           path: android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+
+      - name: Publier l'APK de test (Releases → « Version de test »)
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk OpenSecond-test.apk
+          gh release view test >/dev/null 2>&1 || gh release create test --prerelease --target main \
+            --title "Version de test" \
+            --notes "APK de test, reconstruit automatiquement à chaque modification. Il s'installe par-dessus la version précédente."
+          gh release upload test OpenSecond-test.apk --clobber

@@ -41,7 +41,7 @@ No account, no ads, no tracking, no Google services required. Your memories stay
 
 OpenSecond is in early testing (version 0.1).
 
-- **Test APK**: open the [Actions tab](../../actions/workflows/android.yml), pick the latest successful run, and download **OpenSecond-test-apk**. Unzip it and install the `.apk` on your phone (Android 10 or later). New test builds install over the previous one.
+- **Test APK**: [download OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk) (Android 10 or later), rebuilt automatically on every change. New test builds install over the previous one.
 - F-Droid and GitHub Releases: coming with version 1.0.
 
 ## Optional: your own server 🖥️

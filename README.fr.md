@@ -41,7 +41,7 @@ Pas de compte, pas de pub, pas de pistage, aucun service Google nécessaire. Tes
 
 OpenSecond est en test (version 0.1).
 
-- **APK de test** : ouvre l'[onglet Actions](../../actions/workflows/android.yml), choisis la dernière construction réussie et télécharge **OpenSecond-test-apk**. Décompresse-le et installe le `.apk` sur ton téléphone (Android 10 ou plus). Les nouvelles versions de test s'installent par-dessus l'ancienne.
+- **APK de test** : [télécharger OpenSecond-test.apk](../../releases/download/test/OpenSecond-test.apk) (Android 10 ou plus), reconstruit automatiquement à chaque modification. Les nouvelles versions de test s'installent par-dessus l'ancienne.
 - F-Droid et les versions GitHub : à partir de la version 1.0.
 
 ## En option : ton propre serveur 🖥️
