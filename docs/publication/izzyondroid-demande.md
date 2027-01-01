@@ -14,7 +14,8 @@ OpenSecond records one second of video per day and turns them into a film (per y
 - CAMERA, RECORD_AUDIO: built-in camera
 - READ_MEDIA_VIDEO / READ_MEDIA_IMAGES: pick the day's video or photo from the gallery
 - INTERNET, ACCESS_NETWORK_STATE: optional backup (Wi-Fi only option)
-- POST_NOTIFICATIONS: daily reminder
+- POST_NOTIFICATIONS, RECEIVE_BOOT_COMPLETED: daily reminder (rescheduled after a reboot)
+- READ/WRITE_EXTERNAL_STORAGE (Android 10–12 only): the journal lives in Documents/OpenSecond
 
 **Checklist**
 - [x] I am the developer of the app.
