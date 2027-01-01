@@ -114,7 +114,7 @@ object Sync {
     /** Échange le code du QR (ou copié depuis l'appli web) contre un jeton propre à ce téléphone. */
     suspend fun pair(server: String, code: String): BackupConfig = withContext(Dispatchers.IO) {
         val url = cleanUrl(server)
-        val json = JSONObject().put("code", code.trim()).put("name", "${Build.MANUFACTURER} ${Build.MODEL}".trim()).toString()
+        val json = JSONObject().put("code", code.trim()).put("name", ("${Build.MANUFACTURER} ${Build.MODEL}".trim() + if (BuildConfig.IS_TEST) " (appli test)" else "")).toString()
         val r = JSONObject(Http.text(Http.call("$url/api/devices/claim", "POST", body = json.toRequestBody("application/json".toMediaType()))))
         BackupConfig(serverUrl = url, serverToken = r.getString("token"), serverUser = r.optString("user"))
     }
