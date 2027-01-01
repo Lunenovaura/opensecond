@@ -93,6 +93,8 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         else Text("Touche pour te connecter à ton compte Google. OpenSecond ne voit que son propre dossier, jamais le reste de ton Drive.",
             style = MaterialTheme.typography.bodySmall)
     }
+    Drive.lastMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold,
+        color = if (it.startsWith("⚠️")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
     if (driveOn) {
         Choice(!driveFull, Modifier.fillMaxWidth(), onClick = { Drive.setFullVideos(context, false) }) {
             Text("Seulement mes secondes", fontWeight = FontWeight.SemiBold)
@@ -145,7 +147,7 @@ fun BackupSection(journal: Journal, onChanged: () -> Unit) {
         if (cfg.lastRun.isNotEmpty()) Text("Dernière sauvegarde : ${cfg.lastRun} — ${cfg.lastResult}", style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    message?.let { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) }
+    message?.let { androidx.compose.foundation.text.selection.SelectionContainer { Text(it, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold) } }
     if (conflicts.isNotEmpty()) {
         Text("Ces jours ont une seconde différente sur le téléphone et sur le serveur : ${conflicts.take(6).joinToString { dayLabel(it) }}${if (conflicts.size > 6) "…" else ""}. Laquelle garder ?",
             style = MaterialTheme.typography.bodySmall)

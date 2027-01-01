@@ -58,7 +58,8 @@ class MainActivity : ComponentActivity() {
         val app = applicationContext
         lifecycleScope.launch {
             val err = Drive.finishLogin(app, uri)
-            android.widget.Toast.makeText(app, err ?: "Google Drive connecté ✓ Première sauvegarde en cours…", android.widget.Toast.LENGTH_LONG).show()
+            Drive.lastMessage = err?.let { "⚠️ $it" } ?: "✓ Google Drive connecté. Première sauvegarde en cours…"
+            android.widget.Toast.makeText(app, Drive.lastMessage, android.widget.Toast.LENGTH_LONG).show()
             if (err == null) kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { Sync.runAll(app, Journal.open(app), auto = false) } }
             Drive.version++
         }

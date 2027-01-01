@@ -37,6 +37,9 @@ object Drive {
     /** Change quand la connexion change : l'écran des réglages se met à jour. */
     var version by mutableIntStateOf(0)
 
+    /** Dernier message de connexion (succès ou erreur), affiché en clair dans les réglages. */
+    var lastMessage by androidx.compose.runtime.mutableStateOf<String?>(null)
+
     private val http = OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS)
         .writeTimeout(300, TimeUnit.SECONDS).build()
 
