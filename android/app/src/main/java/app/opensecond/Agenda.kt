@@ -348,11 +348,16 @@ private fun DaySheet(
 @kotlin.OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 private fun ProjectPager(
-    journal: Journal, refresh: Int, projects: List<Project>, active: Project, streak: Pair<Int, Int>, todayDone: Boolean,
+    journal: Journal, refresh: Int, allProjects: List<Project>, active: Project, streak: Pair<Int, Int>, todayDone: Boolean,
     modifier: Modifier, onSheet: (String) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val total = allProjects.size
+    val projects = remember(allProjects, active.id) {
+        val recent = allProjects.sortedByDescending { it.start }.filter { it.id != active.id }.take(3) + active
+        recent.distinctBy { it.id }.sortedBy { it.start }
+    }
     val activeIdx = projects.indexOfFirst { it.id == active.id }.coerceAtLeast(0)
     val pager = rememberPagerState(initialPage = activeIdx) { projects.size + 1 }
     LaunchedEffect(pager.settledPage, projects) {
@@ -369,7 +374,7 @@ private fun ProjectPager(
             }
             HorizontalPager(pager, Modifier.weight(1f), pageSpacing = 10.dp) { i ->
                 val p = projects.getOrNull(i)
-                if (p == null) NewProjectCard { onSheet("nouveau") }
+                if (p == null) NewProjectCard(total, onNew = { onSheet("nouveau") }, onAll = { onSheet("") })
                 else {
                     val pr by produceState<ProjectProgress?>(null, p, refresh, journal) { value = withContext(Dispatchers.IO) { Projects.progress(journal, p) } }
                     StreakCard(streak.first, streak.second, todayDone, p, pr, single = projects.size == 1, onRing = { onSheet(p.id) }, onList = { onSheet("") })
@@ -393,22 +398,27 @@ private fun ProjectPager(
 }
 
 @Composable
-private fun NewProjectCard(onClick: () -> Unit) {
+private fun NewProjectCard(total: Int, onNew: () -> Unit, onAll: () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
         border = androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
-        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).clickable(onClick = onClick),
+        modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(48.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
-                Text("+", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onNew).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary), contentAlignment = Alignment.Center) {
+                    Text("+", color = Color.White, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("Nouveau projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
             }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text("Nouveau projet", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
-                Text("Une année, un été, une naissance… avec sa propre couleur.", style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Column(Modifier.weight(1f).clip(RoundedCornerShape(12.dp)).clickable(onClick = onAll).padding(6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(44.dp).clip(CircleShape).border(2.dp, MaterialTheme.colorScheme.primary, CircleShape), contentAlignment = Alignment.Center) {
+                    Text("$total", color = MaterialTheme.colorScheme.primary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                }
+                Spacer(Modifier.height(4.dp))
+                Text("Tous mes projets", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelLarge)
             }
         }
     }
@@ -483,41 +493,32 @@ private fun DayCell(
 }
 
 /**
- * Fin d'année : proposer le projet de l'année suivante (dès le 20 décembre), puis,
- * une fois un projet terminé, proposer d'exporter son film et de le supprimer.
+ * Quand le projet en cours se termine (3 jours avant, et après) : bravo, et proposer la suite
+ * (mois suivant, trimestre suivant, année suivante…), d'exporter son film ou de le supprimer.
  */
 @Composable
 private fun YearBanner(projects: List<Project>, active: Project, today: LocalDate, onOpenFilm: () -> Unit) {
     val context = LocalContext.current
     var deleting by remember { mutableStateOf<Project?>(null) }
-    val dismissed = remember { context.getSharedPreferences("projets", android.content.Context.MODE_PRIVATE) }
-    var hidden by remember { mutableStateOf(dismissed.getString("bandeau_cache", "") ?: "") }
-    val nextYear = if (today.monthValue == 12 && today.dayOfMonth >= 20) today.year + 1 else today.year
-    val covered = projects.any { !it.start.isAfter(LocalDate.of(nextYear, 1, 1)) && !it.end.isBefore(LocalDate.of(nextYear, 1, 1)) }
-    val ended = projects.firstOrNull { it.id == active.id && it.end.isBefore(today) }
-    val key = if (!covered) "annee-$nextYear" else ended?.let { "fini-${it.id}" } ?: ""
-    if (key.isEmpty() || key == hidden) return
+    val store = remember { context.getSharedPreferences("projets", android.content.Context.MODE_PRIVATE) }
+    var hidden by remember { mutableStateOf(store.getString("bandeau_cache", "") ?: "") }
+    if (today.isBefore(active.end.minusDays(3))) return
+    val next = Projects.nextOf(active)
+    val hasNext = projects.any { it.start == next.start }
+    val key = "fin-${active.id}-${if (hasNext) "suite" else "propose"}"
+    if (key == hidden) return
+    val ended = active.end.isBefore(today)
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer), shape = RoundedCornerShape(14.dp),
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
         Column(Modifier.padding(12.dp)) {
-            if (!covered) {
-                Text("🎉 Bientôt $nextYear ! Créer le projet « Année $nextYear » ?", fontWeight = FontWeight.Bold)
-                Text("Ton film de ${nextYear - 1} reste là : tu pourras l'exporter quand tu veux.", style = MaterialTheme.typography.bodySmall)
-                Row {
-                    TextButton(onClick = {
-                        val p = Project("annee-$nextYear", "Année $nextYear", LocalDate.of(nextYear, 1, 1), LocalDate.of(nextYear, 12, 31), active.color, active.film)
-                        Projects.upsert(context, p); Projects.setActive(context, p)
-                    }) { Text("Créer « Année $nextYear »") }
-                    TextButton(onClick = { hidden = key; dismissed.edit().putString("bandeau_cache", key).apply() }) { Text("Plus tard") }
-                }
-            } else if (ended != null) {
-                Text("✅ « ${ended.name} » est terminé", fontWeight = FontWeight.Bold)
-                Text("Exporte son film, puis supprime le projet si tu n'en as plus besoin (tes secondes restent).", style = MaterialTheme.typography.bodySmall)
-                Row {
-                    TextButton(onClick = onOpenFilm) { Text("Exporter le film") }
-                    if (projects.size > 1) TextButton(onClick = { deleting = ended }) { Text("Supprimer le projet") }
-                    TextButton(onClick = { hidden = key; dismissed.edit().putString("bandeau_cache", key).apply() }) { Text("Plus tard") }
-                }
+            Text(if (ended) "🎉 Bravo, « ${active.name} » est terminé !" else "⏳ « ${active.name} » se termine bientôt", fontWeight = FontWeight.Bold)
+            Text(if (hasNext) "Exporte son film quand tu veux. Tu peux garder le projet pour le revoir, ou le supprimer (tes secondes restent)."
+                else "On enchaîne avec « ${next.name} » ? L'ancien projet reste consultable.", style = MaterialTheme.typography.bodySmall)
+            androidx.compose.foundation.layout.FlowRow {
+                if (!hasNext) TextButton(onClick = { Projects.upsert(context, next); Projects.setActive(context, next) }) { Text("Commencer « ${next.name} »") }
+                if (ended) TextButton(onClick = onOpenFilm) { Text("Exporter le film") }
+                if (ended && projects.size > 1) TextButton(onClick = { deleting = active }) { Text("Supprimer le projet") }
+                TextButton(onClick = { hidden = key; store.edit().putString("bandeau_cache", key).apply() }) { Text("Plus tard") }
             }
         }
     }

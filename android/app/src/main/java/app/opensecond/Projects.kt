@@ -115,6 +115,22 @@ object Projects {
         return list.firstOrNull { it.id == id } ?: list.first()
     }
 
+    /** Le projet qui suit : mois, trimestre ou année suivants, sinon une période de même durée. */
+    fun nextOf(p: Project): Project {
+        val s = p.start; val e = p.end
+        val month = s.dayOfMonth == 1 && e == s.plusMonths(1).minusDays(1)
+        val quarter = s.dayOfMonth == 1 && (s.monthValue - 1) % 3 == 0 && e == s.plusMonths(3).minusDays(1)
+        val year = s.dayOfYear == 1 && e == s.plusYears(1).minusDays(1)
+        val (ns, ne, name) = when {
+            year -> Triple(s.plusYears(1), e.plusYears(1), "Année ${s.year + 1}")
+            quarter -> s.plusMonths(3).let { n -> Triple(n, n.plusMonths(3).minusDays(1), "T${(n.monthValue - 1) / 3 + 1} ${n.year}") }
+            month -> s.plusMonths(1).let { n -> Triple(n, n.plusMonths(1).minusDays(1),
+                n.month.getDisplayName(java.time.format.TextStyle.FULL_STANDALONE, FR).replaceFirstChar { it.titlecase(FR) } + " ${n.year}") }
+            else -> e.plusDays(1).let { n -> Triple(n, n.plusDays(p.totalDays - 1L), "${p.name} (suite)") }
+        }
+        return Project("p-${System.currentTimeMillis()}", name, ns, ne, p.color, p.film)
+    }
+
     /** Supprime un projet (jamais le dernier). Les secondes ne sont pas touchées. */
     fun delete(c: Context, p: Project) {
         val list = load(c)
@@ -193,12 +209,18 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
     var deleting by remember { mutableStateOf<Project?>(null) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp).verticalScroll(rememberScrollState())) {
-            Text("Mes projets", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text("Tous mes projets (${projects.size})", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Text("Un projet, c'est une période à remplir, une seconde par jour : une année, un été, la première année d'un enfant… Fais glisser la carte de la flamme pour passer de l'un à l'autre.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(10.dp))
-            projects.forEach { p ->
+            projects.sortedByDescending { it.start }.forEach { p ->
                 val pr by produceState(ProjectProgress(0, p.totalDays), p, refresh) { value = withContext(Dispatchers.IO) { Projects.progress(journal, p) } }
+                val shots by produceState(emptyList<DayEntry>(), p, refresh) {
+                    value = withContext(Dispatchers.IO) {
+                        val all = journal.between(p.start, if (p.end.isBefore(LocalDate.now())) p.end else LocalDate.now())
+                        if (all.size <= 40) all else all.filterIndexed { i, _ -> i % ((all.size + 39) / 40) == 0 }   // au plus ~40 vignettes
+                    }
+                }
                 Row(Modifier.fillMaxWidth().clickable { Projects.setActive(context, p) }.padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     RadioButton(selected = p.id == active.id, onClick = { Projects.setActive(context, p) })
@@ -209,6 +231,9 @@ fun ProjectSheet(journal: Journal, refresh: Int, onDismiss: () -> Unit, startWit
                         Text("${p.start.format(dfmt)} → ${p.end.format(dfmt)} · ${pr.done} / ${pr.total} jours",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         LinearProgressIndicator(progress = { pr.fraction }, color = p.accent, modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+                        if (shots.isNotEmpty()) FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            shots.forEach { e -> Box(Modifier.size(14.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(3.dp)).background(p.accent.copy(alpha = 0.2f))) { Thumb(journal, e, Modifier.size(14.dp)) } }
+                        }
                     }
                     TextButton(onClick = { editing = p }) { Text("Modifier") }
                     if (projects.size > 1) androidx.compose.material3.IconButton(onClick = { deleting = p }) {
