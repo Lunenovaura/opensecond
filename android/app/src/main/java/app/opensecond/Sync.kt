@@ -20,6 +20,7 @@ import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.source
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -281,7 +282,7 @@ object Sync {
                         override fun contentType() = mime.toMediaType()
                         override fun contentLength() = size
                         override fun writeTo(sink: okio.BufferedSink) {
-                            (context.contentResolver.openInputStream(uri) ?: error("vidéo illisible")).use { sink.writeAll(okio.Okio.source(it)) }
+                            (context.contentResolver.openInputStream(uri) ?: error("vidéo illisible")).use { sink.writeAll(it.source()) }
                         }
                     }
                     Http.text(Http.call("$dir/${enc(name)}", "PUT", davAuth(cfg), body))
