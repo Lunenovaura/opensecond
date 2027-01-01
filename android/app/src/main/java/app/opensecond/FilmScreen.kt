@@ -83,7 +83,8 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
-    var period by remember { mutableStateOf("annee") }
+    var period by remember { mutableStateOf("projet") }
+    val project = remember(refresh) { Projects.active(context) }
     var custom by remember { mutableStateOf(today.minusDays(6) to today) }
     var pickDates by remember { mutableStateOf(false) }
     var aspect by remember(prefs.aspect) { mutableStateOf(prefs.aspect) }
@@ -93,6 +94,7 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
     val fmt = DateTimeFormatter.ofPattern("d MMM yyyy", FR)
 
     val (start, end, label) = when (period) {
+        "projet" -> Triple(project.start, if (project.end.isAfter(today)) today else project.end, project.name)
         "mois" -> Triple(YearMonth.from(today).atDay(1), today, monthLabel(YearMonth.from(today)))
         "tout" -> Triple(LocalDate.of(2000, 1, 1), today, "Depuis le début")
         "perso" -> Triple(custom.first, custom.second, "Du ${custom.first.format(fmt)} au ${custom.second.format(fmt)}")
@@ -121,7 +123,7 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
 
             Group("Période") {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("annee" to "Cette année", "mois" to "Ce mois-ci", "tout" to "Tout", "perso" to "Personnalisée").forEach { (id, l) ->
+                    listOf("projet" to "Projet : ${project.name}", "annee" to "Cette année", "mois" to "Ce mois-ci", "tout" to "Tout", "perso" to "Personnalisée").forEach { (id, l) ->
                         FilterChip(selected = period == id, onClick = { period = id; result = null; if (id == "perso") pickDates = true }, label = { Text(l) })
                     }
                 }
@@ -188,14 +190,6 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                         }
                     }
                 }
-            }
-            Group("Photos") {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("zoom" to "🔍 Zoom lent", "defilement" to "↔ Défilement", "aucune" to "Immobiles").forEach { (id, l) ->
-                        FilterChip(selected = prefs.photoMotion == id, onClick = { update(prefs.copy(photoMotion = id)) }, label = { Text(l) })
-                    }
-                }
-                Text("Un léger mouvement rend les photos plus vivantes entre deux vidéos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Text("Qualité 1080p.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 

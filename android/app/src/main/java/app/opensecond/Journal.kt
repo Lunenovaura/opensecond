@@ -25,6 +25,7 @@ data class DayEntry(
     val start: Double = 0.0,
     val rotation: Int = 0,
     val source: String = "",     // lien vers la vidéo d'origine (galerie), pour refaire le choix plus tard
+    val motion: String = "zoom", // photos : zoom, defilement ou aucune
 )
 
 /** Cadrage à la main : position dans ce qui dépasse (0 à 1) et zoom (1 à 4). */
@@ -95,7 +96,8 @@ class Journal(context: Context, val root: File = appRoot(context)) {
                 c.optBoolean("son_en_avant", false),
                 c.optString("adaptation", "").takeIf { it in listOf("recadrer", "bandes", "flou") },
                 c.optJSONObject("cadrage")?.let { Crop(it.optDouble("x", .5).toFloat(), it.optDouble("y", .5).toFloat(), it.optDouble("zoom", 1.0).toFloat()) },
-                c.optDouble("debut", 0.0), c.optInt("rotation", 0), c.optString("source_android", ""))
+                c.optDouble("debut", 0.0), c.optInt("rotation", 0), c.optString("source_android", ""),
+                c.optString("mouvement", "zoom").takeIf { it in listOf("zoom", "defilement", "aucune") } ?: "zoom")
         } catch (e: Exception) {
             null  // fichier abîmé : ignoré, jamais supprimé
         }
@@ -141,7 +143,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
      * S'il y en avait déjà une, elle part dans la corbeille (30 jours).
      */
     fun save(date: LocalDate, prepared: File, type: String, duration: Double, start: Double, caption: String,
-             forward: Boolean = false, rotation: Int = 0, fit: String? = null, crop: Crop? = null, source: String = "") {
+             forward: Boolean = false, rotation: Int = 0, fit: String? = null, crop: Crop? = null, source: String = "", motion: String = "zoom") {
         val ext = if (type == "photo") "jpg" else "mp4"
         val rel = "${date.year}/$date.$ext"
         val old = dayJson(date).takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
@@ -164,6 +166,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
             .put("rotation", rotation)
             .put("client_id", UUID.randomUUID().toString())
         if (source.isNotEmpty()) item.put("source_android", source)
+        if (type == "photo") item.put("mouvement", motion)
         if (crop != null) item.put("cadrage", JSONObject().put("x", crop.x.toDouble()).put("y", crop.y.toDouble()).put("zoom", crop.zoom.toDouble()))
         if (fit != null || crop != null) item.put("adaptation", if (crop != null) "recadrer" else fit)
         val day = (old ?: JSONObject().put("jour", date.toString()).put("reserve", org.json.JSONArray()))

@@ -12,8 +12,8 @@ android {
         applicationId = "app.opensecond"
         minSdk = 29          // Android 10
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.4.0"
+        versionCode = 5
+        versionName = "0.5.0"
     }
 
     signingConfigs {
@@ -32,6 +32,8 @@ android {
             signingConfig = signingConfigs.getByName("test")
             applicationIdSuffix = ".test"
             versionNameSuffix = "-test"
+            // Version de test non « débogable » : Android l'optimise comme une vraie appli (défilement bien plus fluide)
+            isDebuggable = false
         }
         release {
             isMinifyEnabled = true

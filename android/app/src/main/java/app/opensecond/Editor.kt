@@ -70,6 +70,7 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
     val existingOther = remember { if (ex == null) journal.load(draft.date) else null }
     var caption by remember { mutableStateOf(ex?.caption ?: existingOther?.caption ?: "") }
     var forward by remember { mutableStateOf(ex?.forward ?: false) }
+    var motion by remember { mutableStateOf(ex?.motion ?: "zoom") }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var confirmReplace by remember { mutableStateOf(false) }
@@ -92,7 +93,7 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
                 val start = if (draft.isSource) startMs / 1000.0 else (ex?.start ?: 0.0)
                 journal.save(draft.date, out, if (draft.isPhoto) "photo" else "video",
                     if (draft.isPhoto) (ex?.duration ?: 2.0) else clipMs / 1000.0, start, caption, forward,
-                    rotation = if (draft.isSource) rotation else (((ex?.rotation ?: 0) + rotation) % 360), fit = if (crop != null) "recadrer" else fitOverride, crop = crop, source = source)
+                    rotation = if (draft.isSource) rotation else (((ex?.rotation ?: 0) + rotation) % 360), fit = if (crop != null) "recadrer" else fitOverride, crop = crop, source = source, motion = motion)
                 snackbar.showSnackbar(if (ex != null) "Seconde modifiée ✓" else "Seconde enregistrée ✓")
                 onDone()
             } catch (e: Exception) {
@@ -158,6 +159,21 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
                 Text("$rotation°", color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
 
+            if (draft.isPhoto) {
+                Spacer(Modifier.height(12.dp))
+                Text("Mouvement de la photo dans le film", style = MaterialTheme.typography.labelLarge)
+                Spacer(Modifier.height(4.dp))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("zoom" to "🔍 Zoom lent", "defilement" to "↔ Défilement", "aucune" to "Immobile").forEach { (id, l) ->
+                        FilterChip(selected = motion == id, onClick = { motion = id }, label = { Text(l) })
+                    }
+                }
+                Text(when (motion) {
+                    "zoom" -> "La photo s'approche doucement pendant qu'elle est affichée."
+                    "defilement" -> "La photo glisse doucement de gauche à droite."
+                    else -> "La photo reste fixe."
+                }, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             if (!draft.isPhoto) {
                 Spacer(Modifier.height(10.dp))
                 ToggleRow("Mettre le son en avant", "La musique du film baisse pendant cette séquence (un rire, une blague…).", forward) { forward = it }

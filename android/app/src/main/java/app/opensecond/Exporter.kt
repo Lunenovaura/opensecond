@@ -119,7 +119,7 @@ object Exporter {
                     video += Presentation.createForWidthAndHeight(w, h,
                         if (fit == "bandes" || fit == "flou") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
                 }
-                if (isPhoto && prefs.photoMotion != "aucune") video += PhotoMotion(prefs.photoMotion, (e.duration * 1_000_000).toLong())
+                if (isPhoto && e.motion != "aucune") video += PhotoMotion(e.motion, (e.duration * 1_000_000).toLong())
                 val date = e.date.format(dateFmt)
                 val text = when (prefs.textMode) {
                     "date" -> date

@@ -35,6 +35,11 @@ object Gallery {
     } || (Build.VERSION.SDK_INT >= 34 && ContextCompat.checkSelfPermission(
         c, android.Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED)
 
+    /** L'accès aux photos en entier (et pas seulement aux vidéos ou à une sélection). */
+    fun photosAllowed(c: Context): Boolean = ContextCompat.checkSelfPermission(c,
+        if (Build.VERSION.SDK_INT >= 33) android.Manifest.permission.READ_MEDIA_IMAGES else android.Manifest.permission.READ_EXTERNAL_STORAGE
+    ) == PackageManager.PERMISSION_GRANTED
+
     private fun query(c: Context, from: LocalDate, toExclusive: LocalDate): List<GalleryItem> {
         if (!allowed(c)) return emptyList()
         val zone = ZoneId.systemDefault()
@@ -46,23 +51,27 @@ object Gallery {
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI to true,
         )
         for ((base, isPhoto) in sources) {
-            val cols = mutableListOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.RELATIVE_PATH)
+            val cols = mutableListOf(MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED)
             if (!isPhoto) cols += MediaStore.Video.VideoColumns.DURATION
             runCatching {
                 c.contentResolver.query(
                     base, cols.toTypedArray(),
-                    "${MediaStore.MediaColumns.DATE_TAKEN} >= ? AND ${MediaStore.MediaColumns.DATE_TAKEN} < ?",
-                    arrayOf(a.toString(), b.toString()),
-                    "${MediaStore.MediaColumns.DATE_TAKEN} ASC"
+                    // Certaines applis photo (ex. celle de GrapheneOS) retirent la date de prise de vue :
+                    // on se rabat alors sur la date d'ajout au téléphone (en secondes).
+                    "(${MediaStore.MediaColumns.DATE_TAKEN} >= ? AND ${MediaStore.MediaColumns.DATE_TAKEN} < ?) OR " +
+                        "((${MediaStore.MediaColumns.DATE_TAKEN} IS NULL OR ${MediaStore.MediaColumns.DATE_TAKEN} = 0) AND " +
+                        "${MediaStore.MediaColumns.DATE_ADDED} >= ? AND ${MediaStore.MediaColumns.DATE_ADDED} < ?)",
+                    arrayOf(a.toString(), b.toString(), (a / 1000).toString(), (b / 1000).toString()),
+                    null
                 )?.use { cur ->
                     while (cur.moveToNext()) {
                         val path = cur.getString(2) ?: ""
                         if (path.startsWith(Environment.DIRECTORY_MOVIES + "/OpenSecond")) continue   // nos films exportés
-                        val t = cur.getLong(1)
+                        val t = cur.getLong(1).takeIf { it > 0 } ?: (cur.getLong(3) * 1000)
                         out += GalleryItem(
                             ContentUris.withAppendedId(base, cur.getLong(0)), isPhoto,
                             Instant.ofEpochMilli(t).atZone(zone).toLocalDate(),
-                            if (isPhoto) 0L else cur.getLong(3),
+                            if (isPhoto) 0L else cur.getLong(4),
                         )
                     }
                 }

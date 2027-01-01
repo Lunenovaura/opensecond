@@ -98,6 +98,10 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     var message by remember { mutableStateOf<String?>(null) }
 
     val streak by produceState(0 to 0, refresh, journal) { value = withContext(Dispatchers.IO) { journal.streaks(today) } }
+    var projectVersion by remember { mutableStateOf(0) }
+    var projectSheet by remember { mutableStateOf(false) }
+    val project = remember(projectVersion) { Projects.active(context) }
+    val projectProgress by produceState<ProjectProgress?>(null, project, refresh, journal) { value = withContext(Dispatchers.IO) { Projects.progress(journal, project) } }
     val todayDone by produceState(false, refresh, journal) { value = withContext(Dispatchers.IO) { journal.load(today) != null } }
     // Tous les mois depuis la première seconde (au moins 2 ans), le mois en cours en bas.
     // Tout est chargé en une fois (journal et galerie), puis chaque mois pioche dedans : le défilement reste fluide.
@@ -146,7 +150,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            StreakCard(streak.first, streak.second, todayDone, Modifier.padding(horizontal = 16.dp).zIndex(1f))
+            StreakCard(streak.first, streak.second, todayDone, project, projectProgress, { projectSheet = true }, Modifier.padding(horizontal = 16.dp).zIndex(1f))
             // reverseLayout : le mois en cours en bas, on remonte dans le temps en faisant défiler vers le haut
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {
                 item {
@@ -189,6 +193,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
             },
         )
     }
+    if (projectSheet) ProjectSheet(journal, refresh, onDismiss = { projectSheet = false }, onChanged = { projectVersion++ })
     message?.let { m ->
         AlertDialog(onDismissRequest = { message = null }, text = { Text(m) }, confirmButton = { TextButton(onClick = { message = null }) { Text("OK") } })
     }
@@ -265,7 +270,9 @@ private fun DaySheet(
     onDismiss: () -> Unit, onPick: (GalleryItem) -> Unit, onFilm: () -> Unit, onFile: () -> Unit,
 ) {
     val context = LocalContext.current
-    val media by produceState(emptyList<GalleryItem>(), day, galleryOk) { value = Gallery.forDay(context, day) }
+    var photosOk by remember { mutableStateOf(Gallery.photosAllowed(context)) }
+    val askPhotos = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { photosOk = Gallery.photosAllowed(context) }
+    val media by produceState(emptyList<GalleryItem>(), day, galleryOk, photosOk) { value = Gallery.forDay(context, day) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 28.dp)) {
             Text("Seconde du " + dayLabel(day), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
@@ -280,7 +287,11 @@ private fun DaySheet(
                 }
                 Spacer(Modifier.height(8.dp))
                 val shown = if (showPhotos) photos else videos
-                if (shown.isEmpty()) {
+                if (showPhotos && !photosOk) {
+                    Text("OpenSecond n'a pas encore accès à tes photos (seulement à tes vidéos ou à une sélection).",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    TextButton(onClick = { askPhotos.launch(Gallery.permissions) }) { Text("Autoriser l'accès aux photos") }
+                } else if (shown.isEmpty()) {
                     Text(if (showPhotos) "Aucune photo prise ce jour-là." else "Aucune vidéo prise ce jour-là.",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
@@ -309,7 +320,7 @@ private fun DaySheet(
 }
 
 @Composable
-private fun StreakCard(current: Int, best: Int, todayDone: Boolean, modifier: Modifier) {
+private fun StreakCard(current: Int, best: Int, todayDone: Boolean, project: Project?, progress: ProjectProgress?, onProject: () -> Unit, modifier: Modifier) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(18.dp),
@@ -317,17 +328,27 @@ private fun StreakCard(current: Int, best: Int, todayDone: Boolean, modifier: Mo
         elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
         modifier = modifier.fillMaxWidth().padding(bottom = 6.dp),
     ) {
-        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Flame(current > 0, 38)
-            Spacer(Modifier.width(8.dp))
-            Column {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("$current", fontSize = 32.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.padding(start = 10.dp, end = 14.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Flame(current > 0, 36)
+            Spacer(Modifier.width(6.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                Row {
+                    Text("$current", Modifier.alignByBaseline(), fontSize = 30.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.width(6.dp))
-                    Text(if (current > 1) "jours d'affilée" else "jour d'affilée", Modifier.padding(bottom = 5.dp))
+                    Text(if (current > 1) "jours d'affilée" else "jour d'affilée", Modifier.alignByBaseline(), lineHeight = 18.sp)
                 }
+                Spacer(Modifier.height(4.dp))
                 Text(if (todayDone) "Record : $best · seconde du jour ✓" else "Record : $best · il reste la journée pour ta seconde",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    style = MaterialTheme.typography.bodySmall, lineHeight = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            if (project != null && progress != null) {
+                Spacer(Modifier.width(10.dp))
+                Column(Modifier.clip(RoundedCornerShape(12.dp)).clickable(onClick = onProject).padding(4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally) {
+                    ProjectRing(progress.segments, 40)
+                    Spacer(Modifier.height(3.dp))
+                    Text("${progress.done}/${progress.total}", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

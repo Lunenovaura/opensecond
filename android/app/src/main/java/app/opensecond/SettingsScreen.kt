@@ -164,6 +164,13 @@ fun SettingsScreen(
                 TextButton(onClick = { open("$GITHUB/tree/main/server") }) { Text("Installer le serveur OpenSecond") }
             }
 
+            Section("⭕ Icône de l'appli") {
+                ToggleRow("L'icône suit mon projet", "L'anneau de l'icône se remplit au fil de ton projet en cours (12 étapes).", prefs.dynamicIcon) {
+                    update(prefs.copy(dynamicIcon = it))
+                }
+                Note("L'icône change quand tu quittes l'appli. Sur certains téléphones, elle peut disparaître de l'écran d'accueil à chaque changement : il suffit de la remettre depuis la liste des applis. Le widget (bientôt) n'a pas ce souci.")
+            }
+
             Section("📂 Stockage") {
                 Text("Espace utilisé : ${"%.1f".format(size / 1_000_000.0)} Mo")
                 Note("Les vidéos et photos utilisées pour ton film sont rangées dans le dossier Documents/OpenSecond du téléphone. Tu peux le copier sur un ordinateur ou le sauvegarder comme tu veux. Tes vidéos entières, elles, restent dans ta galerie.")

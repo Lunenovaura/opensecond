@@ -1,6 +1,8 @@
 package app.opensecond
 
 import android.os.Build
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -29,15 +31,40 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        preferFastestRefreshRate()
         Reminder.schedule(applicationContext)
         setContent { Root() }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        val app = applicationContext
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                val prefs = Prefs.load(app)
+                val seg = if (prefs.dynamicIcon) Projects.progress(Journal.open(app), Projects.active(app)).segments else 0
+                Projects.applyIcon(app, prefs.dynamicIcon, seg)
+            }
+        }
+    }
+
+    /** Demande l'affichage le plus fluide de l'écran (90 ou 120 Hz quand le téléphone le permet). */
+    private fun preferFastestRefreshRate() {
+        if (Build.VERSION.SDK_INT < 30) return
+        runCatching {
+            val d = display ?: return
+            val cur = d.mode
+            val best = d.supportedModes
+                .filter { it.physicalWidth == cur.physicalWidth && it.physicalHeight == cur.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            window.attributes = window.attributes.apply { preferredDisplayModeId = best.modeId }
+        }
     }
 }
 

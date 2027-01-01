@@ -32,7 +32,8 @@ data class Prefs(
     val photoMotion: String = "zoom",   // zoom, defilement, aucune
     val fadeIn: Float = 1f,             // secondes
     val fadeOut: Float = 3f,
-    val duckLevel: Int = 25,            // % du volume de la musique sur les secondes au son mis en avant
+    val duckLevel: Int = 25,
+    val dynamicIcon: Boolean = false,    // icône de l'appli qui suit le projet            // % du volume de la musique sur les secondes au son mis en avant
 ) {
     val aspectRatio: Float
         get() = aspect.split(":").let { (a, b) -> a.toFloat() / b.toFloat() }
@@ -70,6 +71,7 @@ data class Prefs(
                 fadeIn = p.getFloat("fade_in", 1f),
                 fadeOut = p.getFloat("fade_out", 3f),
                 duckLevel = p.getInt("duck", 25),
+                dynamicIcon = p.getBoolean("icone_projet", false),
             )
         }
 
@@ -102,6 +104,7 @@ data class Prefs(
                 .putFloat("fade_in", v.fadeIn)
                 .putFloat("fade_out", v.fadeOut)
                 .putInt("duck", v.duckLevel)
+                .putBoolean("icone_projet", v.dynamicIcon)
                 .apply()
         }
     }
