@@ -1,10 +1,13 @@
 name: Version publique
 
-# Se lance quand on crée une version numérotée (tag v0.13.0, v1.0.0…).
-# L'APK est signé avec la clé secrète de l'appli et publié dans « Releases » comme dernière version.
+# Publier une version = envoyer le code validé sur la branche « public »
+# (ou bouton « Run workflow » dans l'onglet Actions). Le numéro vient de versionName
+# dans android/app/build.gradle.kts ; l'APK est signé avec la clé secrète de l'appli
+# et publié dans « Releases » comme dernière version, avec les notes de notes/v<numéro>.md.
 on:
   push:
-    tags: ["v*"]
+    branches: [public]
+  workflow_dispatch:
 
 jobs:
   release:
@@ -22,6 +25,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
+
+      - name: Lire le numéro de version
+        run: |
+          V=$(grep -oP 'versionName = "\K[^"]+' android/app/build.gradle.kts)
+          echo "TAG=v$V" >> "$GITHUB_ENV"
+          if gh release view "v$V" -R "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "::error::La version v$V existe déjà : augmente versionName avant de publier."; exit 1
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - name: Récupérer la clé de signature
         env:
@@ -49,10 +62,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          TAG: ${{ github.ref_name }}
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk OpenSecond.apk
           cp OpenSecond.apk "OpenSecond-$TAG.apk"
           NOTES="notes/$TAG.md"
           [ -f "$NOTES" ] || { echo "Nouvelle version d'OpenSecond." > /tmp/notes.md; NOTES=/tmp/notes.md; }
-          gh release create "$TAG" OpenSecond.apk "OpenSecond-$TAG.apk" --title "OpenSecond $TAG" --notes-file "$NOTES" --latest
+          gh release create "$TAG" OpenSecond.apk "OpenSecond-$TAG.apk" --target "$GITHUB_SHA" --title "OpenSecond $TAG" --notes-file "$NOTES" --latest
