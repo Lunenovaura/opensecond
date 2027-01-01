@@ -171,8 +171,11 @@ object Sync {
                            resolve: String? = null, only: Set<LocalDate> = emptySet()): SyncReport = withContext(Dispatchers.IO) {
         val state = JSONObject(Http.text(Http.call("${cfg.serverUrl}/api/sync", "GET", auth(cfg))))
         val remote = mutableMapOf<LocalDate, JSONObject>()
-        state.optJSONArray("days")?.let { a -> for (i in 0 until a.length()) a.getJSONObject(i).let { d ->
-            if (d.optJSONObject("chosen") != null) remote[LocalDate.parse(d.getString("day"))] = d } } }
+        val daysArr = state.optJSONArray("days")
+        if (daysArr != null) for (i in 0 until daysArr.length()) {
+            val d = daysArr.getJSONObject(i)
+            if (d.optJSONObject("chosen") != null) remote[LocalDate.parse(d.getString("day"))] = d
+        }
         var sent = 0; var received = 0
         val conflicts = mutableListOf<LocalDate>(); val errors = mutableListOf<String>()
         val localDays = journal.allDays()
