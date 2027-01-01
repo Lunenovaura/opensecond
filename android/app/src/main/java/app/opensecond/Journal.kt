@@ -19,6 +19,7 @@ data class DayEntry(
     val type: String,        // "video" ou "photo"
     val duration: Double,
     val caption: String,
+    val forward: Boolean = false,
 )
 
 /**
@@ -59,7 +60,7 @@ class Journal(context: Context) {
             val c = o.optJSONObject("choisi") ?: return null
             val media = File(root, c.getString("fichier"))
             if (!media.exists()) return null
-            DayEntry(date, media, c.optString("type", "video"), c.optDouble("duree", 1.0), o.optString("legende", ""))
+            DayEntry(date, media, c.optString("type", "video"), c.optDouble("duree", 1.0), o.optString("legende", ""), c.optBoolean("son_en_avant", false))
         } catch (e: Exception) {
             null  // fichier abîmé : ignoré, jamais supprimé
         }
@@ -67,6 +68,12 @@ class Journal(context: Context) {
 
     fun month(ym: YearMonth): Map<LocalDate, DayEntry> =
         (1..ym.lengthOfMonth()).mapNotNull { load(ym.atDay(it)) }.associateBy { it.date }
+
+    fun between(a: LocalDate, b: LocalDate): List<DayEntry> =
+        generateSequence(a) { it.plusDays(1) }.takeWhile { !it.isAfter(b) }.mapNotNull { load(it) }.toList()
+
+    /** Place occupée par le journal (hors cache). */
+    fun sizeBytes(): Long = root.walkTopDown().filter { it.isFile && !it.path.contains("/.cache/") }.sumOf { it.length() }
 
     /** Tous les jours qui ont une seconde. */
     fun allDays(): Set<LocalDate> {
@@ -98,7 +105,7 @@ class Journal(context: Context) {
      * Range la seconde prête (déjà coupée) comme seconde du jour.
      * S'il y en avait déjà une, elle part dans la corbeille (30 jours).
      */
-    fun save(date: LocalDate, prepared: File, type: String, duration: Double, start: Double, caption: String) {
+    fun save(date: LocalDate, prepared: File, type: String, duration: Double, start: Double, caption: String, forward: Boolean = false) {
         val ext = if (type == "photo") "jpg" else "mp4"
         val rel = "${date.year}/$date.$ext"
         val old = dayJson(date).takeIf { it.exists() }?.let { runCatching { JSONObject(it.readText()) }.getOrNull() }
@@ -113,7 +120,7 @@ class Journal(context: Context) {
             .put("type", type)
             .put("duree", duration)
             .put("son", type == "video")
-            .put("son_en_avant", false)
+            .put("son_en_avant", forward && type == "video")
             .put("sha256", sha256(dest))
             .put("taille", dest.length())
             .put("ajoute", now())

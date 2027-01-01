@@ -37,6 +37,7 @@ private val Dark = darkColorScheme(
 )
 
 @Composable
-fun OpenSecondTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+fun OpenSecondTheme(theme: String = "auto", content: @Composable () -> Unit) {
+    val dark = when (theme) { "clair" -> false; "sombre" -> true; else -> isSystemInDarkTheme() }
+    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
 }
