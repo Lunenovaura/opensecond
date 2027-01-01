@@ -75,6 +75,10 @@ object Gallery {
         query(c, ym.atDay(1), ym.plusMonths(1).atDay(1)).map { it.date }.toSet()
     }
 
+    suspend fun daysBetween(c: Context, from: LocalDate, toInclusive: LocalDate): Set<LocalDate> = withContext(Dispatchers.IO) {
+        query(c, from, toInclusive.plusDays(1)).map { it.date }.toSet()
+    }
+
     suspend fun forDay(c: Context, day: LocalDate): List<GalleryItem> = withContext(Dispatchers.IO) {
         query(c, day, day.plusDays(1))
     }

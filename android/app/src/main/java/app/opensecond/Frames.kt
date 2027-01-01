@@ -20,17 +20,20 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -59,9 +62,15 @@ import kotlin.math.roundToInt
 @Composable
 private fun Framed(
     contentW: Int, contentH: Int, fit: String, crop: Crop?, rotation: Int, modifier: Modifier,
-    onCrop: ((Crop) -> Unit)?, content: @Composable (Modifier) -> Unit,
+    onCrop: ((Crop) -> Unit)?, backdrop: Bitmap? = null, content: @Composable (Modifier) -> Unit,
 ) {
     BoxWithConstraints(modifier.background(Color.Black).clip(RoundedCornerShape(0.dp)), contentAlignment = Alignment.Center) {
+        // fond flouté : la même image, agrandie et floutée, derrière la vidéo entière
+        if (fit == "flou" && crop == null && backdrop != null) {
+            Image(backdrop.asImageBitmap(), null, Modifier.fillMaxWidth().fillMaxHeight().blur(28.dp).graphicsLayer { rotationZ = rotation.toFloat() },
+                contentScale = ContentScale.Crop)
+            Box(Modifier.fillMaxWidth().fillMaxHeight().background(Color(0x33000000)))
+        }
         val density = LocalDensity.current
         val fw = constraints.maxWidth.toFloat(); val fh = constraints.maxHeight.toFloat()
         if (contentW <= 0 || contentH <= 0 || fw <= 0f || fh <= 0f) { content(Modifier); return@BoxWithConstraints }
@@ -130,7 +139,8 @@ fun VideoFrame(
             }
         }
     }
-    Framed(vw, vh, fit, crop, rotation, modifier, onCrop) { m ->
+    val backdrop by produceState<Bitmap?>(null, uri, startMs, fit) { if (fit == "flou") value = Media.frameAt(context, uri, startMs) }
+    Framed(vw, vh, fit, crop, rotation, modifier, onCrop, backdrop) { m ->
         AndroidView(factory = { TextureView(it).also { tv -> player.setVideoTextureView(tv) } }, modifier = m)
     }
 }
@@ -151,7 +161,7 @@ fun PhotoFrame(uri: Uri, fit: String, crop: Crop?, rotation: Int, modifier: Modi
         }
     }
     val b = bmp
-    Framed(b?.width ?: 0, b?.height ?: 0, fit, crop, rotation, modifier, onCrop) { m ->
+    Framed(b?.width ?: 0, b?.height ?: 0, fit, crop, rotation, modifier, onCrop, b) { m ->
         if (b != null) Image(b.asImageBitmap(), null, m, contentScale = ContentScale.FillBounds)
     }
 }
@@ -160,16 +170,19 @@ fun PhotoFrame(uri: Uri, fit: String, crop: Crop?, rotation: Int, modifier: Modi
 @Composable
 fun FilmStrip(uri: Uri, totalMs: Long, windowMs: Long, startMs: Long, onStart: (Long) -> Unit) {
     val context = LocalContext.current
-    val frames by produceState(emptyList<Bitmap>(), uri) { value = Media.strip(context, uri, 10) }
+    val frames = remember(uri) { mutableStateListOf<Bitmap?>().apply { repeat(10) { add(null) } } }
+    LaunchedEffect(uri) { Media.strip(context, uri, 10) { i, b -> frames[i] = b } }
     val current by rememberUpdatedState(startMs)
     BoxWithConstraints(Modifier.fillMaxWidth().height(60.dp).clip(RoundedCornerShape(10.dp)).background(Color(0xFF222222))) {
         val w = constraints.maxWidth.toFloat()
         val win = if (totalMs > 0) (windowMs.toFloat() / totalMs).coerceIn(0.02f, 1f) else 1f
         fun clamp(ms: Long) = ms.coerceIn(0L, max(0L, totalMs - windowMs))
         Canvas(Modifier.fillMaxWidth().fillMaxHeight()) {
-            if (frames.isNotEmpty()) {
-                val tile = size.width / frames.size
-                frames.forEachIndexed { i, f ->
+            val tile = size.width / frames.size
+            frames.forEachIndexed { i, f ->
+                if (f == null) {
+                    drawRect(Color(0xFF3A3A3A), topLeft = Offset(i * tile + 1f, 0f), size = androidx.compose.ui.geometry.Size(tile - 2f, size.height))
+                } else {
                     val img = f.asImageBitmap()
                     drawImage(img, srcOffset = androidx.compose.ui.unit.IntOffset.Zero,
                         srcSize = androidx.compose.ui.unit.IntSize(f.width, f.height),
@@ -179,6 +192,8 @@ fun FilmStrip(uri: Uri, totalMs: Long, windowMs: Long, startMs: Long, onStart: (
             }
             drawRect(Color(0x99000000), size = size)
         }
+        if (frames.all { it == null }) Text("Chargement des images…", Modifier.align(Alignment.Center), color = Color.White,
+            style = MaterialTheme.typography.bodySmall)
         val left = if (totalMs > 0) current.toFloat() / totalMs * w else 0f
         with(LocalDensity.current) {
             Box(

@@ -96,11 +96,13 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                         Text("Et si une vidéo n'a pas ce format ?", fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.height(6.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(selected = p.fit == "recadrer", onClick = { p = p.copy(fit = "recadrer") }, label = { Text("Recadrer (zoom)") })
-                            FilterChip(selected = p.fit == "bandes", onClick = { p = p.copy(fit = "bandes") }, label = { Text("Bandes noires") })
+                            FilterChip(selected = p.fit == "recadrer", onClick = { p = p.copy(fit = "recadrer") }, label = { Text("Zoom") })
+                            FilterChip(selected = p.fit == "bandes", onClick = { p = p.copy(fit = "bandes") }, label = { Text("Fond noir") })
+                            FilterChip(selected = p.fit == "flou", onClick = { p = p.copy(fit = "flou") }, label = { Text("Fond flouté") })
                         }
                         Hint(if (p.fit == "recadrer") "La vidéo est zoomée pour remplir l'écran : plein cadre, mais les bords sont coupés."
-                        else "La vidéo garde tout son cadre, avec des bandes noires autour. Sobre, façon cinéma.")
+                        else if (p.fit == "flou") "La vidéo garde tout son cadre, sur un fond fait de la même image, agrandie et floutée."
+                        else "La vidéo garde tout son cadre, avec un fond noir autour. Sobre, façon cinéma.")
                     }
                     3 -> {
                         Title("💾 Où garder tes secondes ?")
@@ -125,7 +127,7 @@ fun Onboarding(start: Prefs, onFinish: (Prefs) -> Unit) {
                         Title("✨ C'est noté !")
                         Recap("Durée par jour", fmtSeconds(p.durationS))
                         Recap("Format", ASPECTS.first { it.first == p.aspect }.let { "${it.second} ${it.first}" })
-                        Recap("Si le format diffère", if (p.fit == "bandes") "bandes noires" else "recadré (zoom)")
+                        Recap("Si le format diffère", when (p.fit) { "bandes" -> "fond noir"; "flou" -> "fond flouté"; else -> "recadré (zoom)" })
                         Recap("Sauvegarde", "sur ce téléphone")
                         Spacer(Modifier.height(10.dp))
                         Info("🪨 Rien n'est gravé dans le marbre. Tu peux tout changer plus tard dans Réglages → Mon film. Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.")

@@ -21,7 +21,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +39,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -54,7 +59,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -73,14 +80,14 @@ import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle
 
 /** Ce que l'utilisateur est en train d'ajouter ou de modifier. */
-data class Draft(val date: LocalDate, val uri: Uri, val isPhoto: Boolean, val existing: DayEntry? = null, val isSource: Boolean = true)
+data class Draft(val date: LocalDate, val uri: Uri, val isPhoto: Boolean, val existing: DayEntry? = null, val isSource: Boolean = true, val fromCamera: Boolean = false)
 
 fun dayLabel(d: LocalDate): String = d.format(DateTimeFormatter.ofPattern("EEEE d MMMM", FR))
 fun monthLabel(ym: YearMonth): String = ym.month.getDisplayName(TextStyle.FULL_STANDALONE, FR).replaceFirstChar { it.titlecase(FR) } + " " + ym.year
 
 @kotlin.OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onAdd: (Draft) -> Unit) {
+fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onCamera: () -> Unit, onAdd: (Draft) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val today = remember { LocalDate.now() }
@@ -93,12 +100,19 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onA
     val streak by produceState(0 to 0, refresh, journal) { value = withContext(Dispatchers.IO) { journal.streaks(today) } }
     val todayDone by produceState(false, refresh, journal) { value = withContext(Dispatchers.IO) { journal.load(today) != null } }
     // Tous les mois depuis la première seconde (au moins 2 ans), le mois en cours en bas.
+    // Tout est chargé en une fois (journal et galerie), puis chaque mois pioche dedans : le défilement reste fluide.
     val months by produceState(listOf(current), refresh, journal) {
         value = withContext(Dispatchers.IO) {
             val first = journal.allDays().minOrNull()?.let { YearMonth.from(it) }
             var m = listOfNotNull(first, current.minusMonths(24)).min()
             buildList { while (!m.isAfter(current)) { add(m); m = m.plusMonths(1) } }.reversed()
         }
+    }
+    val allEntries by produceState(emptyMap<LocalDate, DayEntry>(), months, refresh, journal) {
+        value = withContext(Dispatchers.IO) { journal.between(months.last().atDay(1), today).associateBy { it.date } }
+    }
+    val allMedia by produceState(emptySet<LocalDate>(), months, galleryOk, refresh) {
+        value = if (galleryOk) Gallery.daysBetween(context, months.last().atDay(1), today) else emptySet()
     }
 
     var pickFor by remember { mutableStateOf(today) }
@@ -108,23 +122,8 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onA
             onAdd(Draft(pickFor, uri, context.contentResolver.getType(uri)?.startsWith("image/") == true))
         }
     }
-    var cameraFile by remember { mutableStateOf<File?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.CaptureVideo()) { ok ->
-        val f = cameraFile
-        if (ok && f != null && f.length() > 0) {
-            scope.launch {
-                // la vidéo complète reste dans ta galerie ; la seconde garde un lien vers elle
-                val inGallery = Gallery.copyToGallery(context, f)
-                onAdd(Draft(today, inGallery ?: Uri.fromFile(f), false))
-            }
-        }
-    }
     val askGallery = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { galleryOk = Gallery.allowed(context) }
-    fun film() {
-        val f = File(context.cacheDir, "camera-${System.currentTimeMillis()}.mp4")
-        cameraFile = f
-        camera.launch(FileProvider.getUriForFile(context, context.packageName + ".files", f))
-    }
+    fun film() = onCamera()
     fun pickFile(day: LocalDate) { pickFor = day; picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo)) }
     fun edit(e: DayEntry) {
         scope.launch {
@@ -147,7 +146,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onA
         },
     ) { pad ->
         Column(Modifier.padding(pad).fillMaxSize()) {
-            StreakCard(streak.first, streak.second, todayDone, Modifier.padding(horizontal = 16.dp))
+            StreakCard(streak.first, streak.second, todayDone, Modifier.padding(horizontal = 16.dp).zIndex(1f))
             // reverseLayout : le mois en cours en bas, on remonte dans le temps en faisant défiler vers le haut
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {
                 item {
@@ -156,8 +155,8 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onA
                         if (!galleryOk) GalleryInvite { askGallery.launch(Gallery.permissions) }
                     }
                 }
-                items(months, key = { it.toString() }) { ym ->
-                    MonthBlock(journal, ym, today, galleryOk, refresh, onEmpty = { sheetDay = it }, onFilled = { viewing = it })
+                items(months, key = { it.toString() }, contentType = { "mois" }) { ym ->
+                    MonthBlock(journal, ym, today, allEntries, allMedia, onEmpty = { sheetDay = it }, onFilled = { viewing = it })
                 }
             }
         }
@@ -223,12 +222,10 @@ private fun GalleryInvite(onAllow: () -> Unit) {
 
 @Composable
 private fun MonthBlock(
-    journal: Journal, ym: YearMonth, today: LocalDate, galleryOk: Boolean, refresh: Int,
+    journal: Journal, ym: YearMonth, today: LocalDate, allEntries: Map<LocalDate, DayEntry>, withMedia: Set<LocalDate>,
     onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
 ) {
-    val context = LocalContext.current
-    val days by produceState(emptyMap<LocalDate, DayEntry>(), ym, refresh, journal) { value = withContext(Dispatchers.IO) { journal.month(ym) } }
-    val withMedia by produceState(emptySet<LocalDate>(), ym, galleryOk, refresh) { value = Gallery.daysWithMedia(context, ym) }
+    val days = remember(allEntries, ym) { allEntries.filterKeys { YearMonth.from(it) == ym } }
     Column(Modifier.padding(top = 18.dp)) {
         Row(verticalAlignment = Alignment.Bottom) {
             Text(monthLabel(ym), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
@@ -274,15 +271,24 @@ private fun DaySheet(
             Text("Seconde du " + dayLabel(day), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             if (galleryOk) {
-                if (media.isEmpty()) {
-                    Text("Aucune vidéo ni photo prise ce jour-là dans ta galerie.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                val videos = media.filter { !it.isPhoto }
+                val photos = media.filter { it.isPhoto }
+                var showPhotos by remember(media) { mutableStateOf(videos.isEmpty() && photos.isNotEmpty()) }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = !showPhotos, onClick = { showPhotos = false }, label = { Text("🎥 Vidéos (${videos.size})") })
+                    FilterChip(selected = showPhotos, onClick = { showPhotos = true }, label = { Text("📷 Photos (${photos.size})") })
+                }
+                Spacer(Modifier.height(8.dp))
+                val shown = if (showPhotos) photos else videos
+                if (shown.isEmpty()) {
+                    Text(if (showPhotos) "Aucune photo prise ce jour-là." else "Aucune vidéo prise ce jour-là.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    Text("Prises ce jour-là", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(8.dp))
-                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(media) { g ->
+                    LazyVerticalGrid(GridCells.Fixed(4), Modifier.heightIn(max = 340.dp),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        gridItems(shown, key = { it.uri.toString() }) { g ->
                             val bmp by produceState<android.graphics.Bitmap?>(null, g.uri) { value = Gallery.thumbnail(context, g.uri) }
-                            Box(Modifier.width(96.dp).aspectRatio(0.75f).clip(RoundedCornerShape(10.dp))
+                            Box(Modifier.aspectRatio(0.75f).clip(RoundedCornerShape(10.dp))
                                 .background(MaterialTheme.colorScheme.surfaceVariant).clickable { onPick(g) }) {
                                 bmp?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
                                 if (!g.isPhoto) Text(fmtSeconds(g.durationMs / 1000f), Modifier.align(Alignment.BottomStart).padding(4.dp)
@@ -293,7 +299,7 @@ private fun DaySheet(
                 }
                 Spacer(Modifier.height(14.dp))
             }
-            if (isToday) TextButton(onClick = onFilm) { Icon(Icons.Filled.Videocam, null); Spacer(Modifier.width(8.dp)); Text("Filmer maintenant") }
+            if (isToday) TextButton(onClick = onFilm) { Icon(Icons.Filled.Videocam, null); Spacer(Modifier.width(8.dp)); Text("Filmer ou photographier maintenant") }
             TextButton(onClick = onFile) {
                 Icon(if (galleryOk) Icons.Filled.FolderOpen else Icons.Filled.PhotoLibrary, null); Spacer(Modifier.width(8.dp))
                 Text(if (galleryOk) "Choisir un autre fichier" else "Choisir dans la galerie")
@@ -304,7 +310,13 @@ private fun DaySheet(
 
 @Composable
 private fun StreakCard(current: Int, best: Int, todayDone: Boolean, modifier: Modifier) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant), shape = RoundedCornerShape(18.dp), modifier = modifier.fillMaxWidth()) {
+    Card(
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(18.dp),
+        border = androidx.compose.foundation.BorderStroke(1.5.dp, Orange.copy(alpha = 0.55f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+        modifier = modifier.fillMaxWidth().padding(bottom = 6.dp),
+    ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Flame(current > 0, 38)
             Spacer(Modifier.width(8.dp))
@@ -346,8 +358,14 @@ private fun DayCell(
     }
 }
 
+/** Miniatures déjà décodées, gardées en mémoire : pas de rechargement en faisant défiler. */
+private val thumbCache = android.util.LruCache<String, ImageBitmap>(240)
+
 @Composable
 fun Thumb(journal: Journal, entry: DayEntry, modifier: Modifier) {
-    val bmp by produceState<android.graphics.Bitmap?>(null, entry.file, entry.file.lastModified()) { value = Media.thumbnail(journal, entry) }
-    bmp?.let { Image(it.asImageBitmap(), null, modifier, contentScale = ContentScale.Crop) }
+    val key = remember(entry) { entry.file.path + ":" + entry.file.lastModified() }
+    val bmp by produceState(thumbCache.get(key), key) {
+        if (value == null) value = Media.thumbnail(journal, entry)?.asImageBitmap()?.also { thumbCache.put(key, it) }
+    }
+    bmp?.let { Image(it, null, modifier, contentScale = ContentScale.Crop) }
 }

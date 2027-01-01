@@ -66,7 +66,7 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
     var startMs by remember { mutableLongStateOf(if (ex != null && draft.isSource) (ex.start * 1000).toLong() else 0L) }
     var rotation by remember { mutableIntStateOf(if (ex != null && draft.isSource) ex.rotation else 0) }
     var fitOverride by remember { mutableStateOf(ex?.fit) }       // null = réglage du film
-    var crop by remember { mutableStateOf(ex?.crop) }
+    var crop by remember { mutableStateOf(ex?.crop ?: if (draft.fromCamera) Crop() else null) }   // caméra : le cadre vu au tournage
     val existingOther = remember { if (ex == null) journal.load(draft.date) else null }
     var caption by remember { mutableStateOf(ex?.caption ?: existingOther?.caption ?: "") }
     var forward by remember { mutableStateOf(ex?.forward ?: false) }
@@ -144,7 +144,8 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = crop == null && fitOverride == null, onClick = { crop = null; fitOverride = null }, label = { Text("Par défaut") })
                 FilterChip(selected = crop != null || fitOverride == "recadrer", onClick = { crop = null; fitOverride = "recadrer" }, label = { Text("Zoom") })
-                FilterChip(selected = crop == null && fitOverride == "bandes", onClick = { crop = null; fitOverride = "bandes" }, label = { Text("Bandes noires") })
+                FilterChip(selected = crop == null && fitOverride == "bandes", onClick = { crop = null; fitOverride = "bandes" }, label = { Text("Fond noir") })
+                FilterChip(selected = crop == null && fitOverride == "flou", onClick = { crop = null; fitOverride = "flou" }, label = { Text("Fond flouté") })
             }
 
             Spacer(Modifier.height(12.dp))

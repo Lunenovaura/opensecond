@@ -19,8 +19,8 @@ import java.time.ZoneId
 import kotlin.random.Random
 
 /**
- * Rappels, seulement si la seconde du jour manque :
- * - « surprise » : 1 ou 2 fois par jour à une heure au hasard (façon BeReal) ;
+ * Notifications, seulement si la seconde du jour manque :
+ * - « surprise » : 1 ou 2 fois par jour à une heure au hasard (filmer sur le vif) ;
  * - « fin de journée » : ta flamme va s'éteindre ;
  * - heures fixes choisies par l'utilisateur.
  */
@@ -69,7 +69,7 @@ object Reminder {
             ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
         c.getSystemService(NotificationManager::class.java)
-            ?.createNotificationChannel(NotificationChannel(CHANNEL, "Rappels", NotificationManager.IMPORTANCE_DEFAULT))
+            ?.createNotificationChannel(NotificationChannel(CHANNEL, "Seconde du jour", NotificationManager.IMPORTANCE_DEFAULT))
         val open = PendingIntent.getActivity(
             c, 2, Intent(c, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK), PendingIntent.FLAG_IMMUTABLE
         )

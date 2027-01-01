@@ -173,9 +173,31 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
                         Text("Volume des vidéos : ${prefs.clipVolume} %", style = MaterialTheme.typography.bodySmall)
                         Slider(prefs.clipVolume.toFloat(), { update(prefs.copy(clipVolume = it.toInt())) }, valueRange = 0f..100f)
                     }
+                    Text("Fondu au début", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0f, 1f, 2f, 3f).forEach { v -> FilterChip(selected = prefs.fadeIn == v, onClick = { update(prefs.copy(fadeIn = v)) }, label = { Text(if (v == 0f) "Aucun" else fmtSeconds(v)) }) }
+                    }
+                    Text("Fondu à la fin", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0f, 2f, 3f, 5f).forEach { v -> FilterChip(selected = prefs.fadeOut == v, onClick = { update(prefs.copy(fadeOut = v)) }, label = { Text(if (v == 0f) "Aucun" else fmtSeconds(v)) }) }
+                    }
+                    Text("Sur les secondes au son mis en avant, la musique baisse à", style = MaterialTheme.typography.labelLarge)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0 to "Coupée", 15 to "15 %", 25 to "25 %", 50 to "50 %", 100 to "Ne baisse pas").forEach { (v, l) ->
+                            FilterChip(selected = prefs.duckLevel == v, onClick = { update(prefs.copy(duckLevel = v)) }, label = { Text(l) })
+                        }
+                    }
                 }
             }
-            Text("Qualité 1080p. Fondus de la musique et fond flouté : bientôt.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Group("Photos") {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("zoom" to "🔍 Zoom lent", "defilement" to "↔ Défilement", "aucune" to "Immobiles").forEach { (id, l) ->
+                        FilterChip(selected = prefs.photoMotion == id, onClick = { update(prefs.copy(photoMotion = id)) }, label = { Text(l) })
+                    }
+                }
+                Text("Un léger mouvement rend les photos plus vivantes entre deux vidéos.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Text("Qualité 1080p.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             if (progress >= 0) {

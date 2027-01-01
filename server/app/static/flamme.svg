@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+<defs>
+<radialGradient id="c" cx="38" cy="45" r="70" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FF9A3C"/><stop offset=".5" stop-color="#F2542D"/><stop offset="1" stop-color="#C7321C"/></radialGradient>
+<linearGradient id="s" x1="40" y1="40" x2="90" y2="100" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".25"/></linearGradient>
+<radialGradient id="m" cx="46" cy="74" r="38" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFD04D"/><stop offset="1" stop-color="#FF8A26"/></radialGradient>
+<radialGradient id="y" cx="48" cy="82" r="18" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#FFFBE6"/><stop offset="1" stop-color="#FFE27A"/></radialGradient>
+<linearGradient id="h" x1="26" y1="50" x2="34" y2="80" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+</defs>
+<path id="o" d="M50 3C60 22 84 34 84 62C84 83 69 97 50 97C31 97 16 83 16 62C16 48 24 39 31 28C33 41 39 46 44 46C39 30 44 15 50 3Z" fill="url(#c)"/>
+<path d="M50 3C60 22 84 34 84 62C84 83 69 97 50 97C31 97 16 83 16 62C16 48 24 39 31 28C33 41 39 46 44 46C39 30 44 15 50 3Z" fill="url(#s)"/>
+<path d="M52 32C61 45 71 54 71 70C71 84 62 93 50 93C38 93 29 84 29 71C29 60 37 53 41 45C43 54 47 57 50 57C48 49 49 41 52 32Z" fill="url(#m)"/>
+<path d="M50 57C57 66 62 71 62 79C62 87 56 92 50 92C44 92 38 87 38 79C38 72 44 66 50 57Z" fill="url(#y)"/>
+<ellipse cx="27.5" cy="63" rx="4.5" ry="13" fill="url(#h)"/>
+</svg>

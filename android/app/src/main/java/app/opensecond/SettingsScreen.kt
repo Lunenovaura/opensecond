@@ -64,7 +64,7 @@ const val GITHUB = "https://github.com/Lunenovaura/opensecond"
 @Composable
 fun SettingsScreen(
     journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit,
-    onMoveStorage: (String, (String?) -> Unit) -> Unit, modifier: Modifier,
+    modifier: Modifier,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -86,7 +86,7 @@ fun SettingsScreen(
     var moving by remember { mutableStateOf(false) }
     var moveConfirm by remember { mutableStateOf<String?>(null) }
     var moveMsg by remember { mutableStateOf<String?>(null) }
-    val size by produceState(0L, journal, moving) { value = withContext(Dispatchers.IO) { journal.sizeBytes() } }
+    val size by produceState(0L, journal) { value = withContext(Dispatchers.IO) { journal.sizeBytes() } }
     fun pickTime(initial: Int, onPicked: (Int) -> Unit) =
         TimePickerDialog(context, { _, h, m -> onPicked(h * 60 + m) }, initial / 60, initial % 60, true).show()
 
@@ -106,19 +106,20 @@ fun SettingsScreen(
                 Label("Si une vidéo n'a pas ce format")
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     FilterChip(selected = prefs.fit == "recadrer", onClick = { update(prefs.copy(fit = "recadrer")) }, label = { Text("Recadrer (zoom)") })
-                    FilterChip(selected = prefs.fit == "bandes", onClick = { update(prefs.copy(fit = "bandes")) }, label = { Text("Bandes noires") })
+                    FilterChip(selected = prefs.fit == "bandes", onClick = { update(prefs.copy(fit = "bandes")) }, label = { Text("Fond noir") })
+                    FilterChip(selected = prefs.fit == "flou", onClick = { update(prefs.copy(fit = "flou")) }, label = { Text("Fond flouté") })
                 }
                 Note("Tes vidéos ne sont jamais modifiées : le format ne sert qu'au montage.")
                 TextButton(onClick = onReplayGuide) { Text("Revoir le guide de démarrage") }
             }
 
-            Section("🔔 Rappels") {
-                ToggleRow("Me rappeler de filmer", "Seulement les jours où ta seconde manque.", prefs.remindersOn) { on ->
+            Section("🔔 Notifications") {
+                ToggleRow("Recevoir des notifications", "Seulement les jours où ta seconde manque.", prefs.remindersOn) { on ->
                     if (on && Build.VERSION.SDK_INT >= 33) askNotif.launch(android.Manifest.permission.POST_NOTIFICATIONS)
                     else update(prefs.copy(remindersOn = on))
                 }
                 if (prefs.remindersOn) {
-                    Label("📸 Rappels surprise, à une heure au hasard")
+                    Label("📸 Notifications surprise, à une heure au hasard")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(0 to "Aucun", 1 to "1 par jour", 2 to "2 par jour").forEach { (n, l) ->
                             FilterChip(selected = prefs.surpriseCount == n, onClick = { update(prefs.copy(surpriseCount = n)) }, label = { Text(l) })
@@ -132,13 +133,13 @@ fun SettingsScreen(
                             TextButton(onClick = { pickTime(prefs.surpriseTo * 60) { update(prefs.copy(surpriseTo = (it / 60).coerceAtLeast(prefs.surpriseFrom + 1))) } }) { Text(fmtTime(prefs.surpriseTo * 60)) }
                         }
                         val times = (0 until prefs.surpriseCount).joinToString(" et ") { fmtTime(Reminder.surpriseTime(prefs, LocalDate.now(), it).let { t -> t.hour * 60 + t.minute }) }
-                        Note("Comme BeReal : filme ce qui se passe, là, maintenant. Aujourd'hui : $times.")
+                        Note("Tu ne sais pas quand elle arrive : filme ce qui se passe, là, tout de suite, sans mise en scène. Aujourd'hui : $times.")
                     }
-                    ToggleRow("🔥 Alerte de fin de journée", "« Ta flamme va s'éteindre » si tu n'as pas encore ta seconde.", prefs.eveningOn) { update(prefs.copy(eveningOn = it)) }
+                    ToggleRow("🔥 Notification de fin de journée", "« Ta flamme va s'éteindre » si tu n'as pas encore ta seconde.", prefs.eveningOn) { update(prefs.copy(eveningOn = it)) }
                     if (prefs.eveningOn) TextButton(onClick = { pickTime(prefs.eveningHour * 60 + prefs.eveningMinute) { update(prefs.copy(eveningHour = it / 60, eveningMinute = it % 60)) } }) {
                         Text("À " + fmtTime(prefs.eveningHour * 60 + prefs.eveningMinute))
                     }
-                    Label("⏰ Rappels à heure fixe")
+                    Label("⏰ Notifications à heure fixe")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         prefs.fixedTimes.forEach { m -> AssistChip(onClick = { update(prefs.copy(fixedTimes = prefs.fixedTimes - m)) }, label = { Text(fmtTime(m) + "  ✕") }) }
                         AssistChip(onClick = { pickTime(12 * 60) { m -> update(prefs.copy(fixedTimes = (prefs.fixedTimes + m).distinct().sorted().take(8))) } }, label = { Text("＋ Ajouter") })
@@ -165,17 +166,8 @@ fun SettingsScreen(
 
             Section("📂 Stockage") {
                 Text("Espace utilisé : ${"%.1f".format(size / 1_000_000.0)} Mo")
-                Choice(prefs.storage == "documents", Modifier.fillMaxWidth(), onClick = { if (prefs.storage != "documents") moveConfirm = "documents" }) {
-                    Text("📁 Documents/OpenSecond", fontWeight = FontWeight.Bold)
-                    Text("Visible dans ton explorateur de fichiers : facile à copier sur un ordinateur ou à sauvegarder.", style = MaterialTheme.typography.bodySmall)
-                }
-                Choice(prefs.storage == "appli", Modifier.fillMaxWidth(), onClick = { if (prefs.storage != "appli") moveConfirm = "appli" }) {
-                    Text("🔒 Dossier privé de l'appli", fontWeight = FontWeight.Bold)
-                    Text("Caché des autres applis. Attention : supprimé si tu désinstalles OpenSecond.", style = MaterialTheme.typography.bodySmall)
-                }
-                if (moving) Row(verticalAlignment = Alignment.CenterVertically) { CircularProgressIndicator(Modifier.padding(end = 10.dp)); Text("Déplacement de tes secondes…") }
-                moveMsg?.let { Note(it) }
-                Note("Emplacement actuel : ${journal.root.path.replace("/storage/emulated/0/", "")}")
+                Note("Les vidéos et photos utilisées pour ton film sont rangées dans le dossier Documents/OpenSecond du téléphone. Tu peux le copier sur un ordinateur ou le sauvegarder comme tu veux. Tes vidéos entières, elles, restent dans ta galerie.")
+                if (journal.root != Journal.documentsRoot()) Note("Pour l'instant, tes secondes sont encore dans le dossier de l'appli : elles seront déplacées au prochain lancement.")
             }
 
             Section("🔤 Polices") {
@@ -221,21 +213,6 @@ fun SettingsScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
-    }
-
-    moveConfirm?.let { target ->
-        AlertDialog(
-            onDismissRequest = { moveConfirm = null },
-            title = { Text(if (target == "documents") "Déplacer vers Documents/OpenSecond ?" else "Déplacer dans le dossier privé ?") },
-            text = { Text("Toutes tes secondes vont être déplacées. Chaque fichier est vérifié avant d'effacer l'ancien. Ne ferme pas l'appli pendant ce temps.") },
-            confirmButton = {
-                TextButton(onClick = {
-                    moveConfirm = null; moving = true; moveMsg = null
-                    onMoveStorage(target) { err -> moving = false; moveMsg = err ?: "✓ Tes secondes sont à leur nouvel emplacement." }
-                }) { Text("Déplacer") }
-            },
-            dismissButton = { TextButton(onClick = { moveConfirm = null }) { Text("Annuler") } },
-        )
     }
 }
 

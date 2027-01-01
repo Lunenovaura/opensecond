@@ -20,6 +20,9 @@ import androidx.media3.transformer.ExportResult
 import androidx.media3.transformer.Transformer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.coroutines.resume
@@ -101,18 +104,54 @@ object Media {
     }
 
     /** Images régulières d'une vidéo, pour la bande façon logiciel de montage. */
-    suspend fun strip(context: Context, uri: Uri, count: Int, height: Int = 120): List<Bitmap> = withContext(Dispatchers.IO) {
+    private val stripMemory = java.util.concurrent.ConcurrentHashMap<String, Array<Bitmap?>>()
+
+    /**
+     * Images de la bande de montage, livrées au fur et à mesure (onFrame) pour qu'elles s'affichent
+     * sans attendre la dernière. Trois lecteurs travaillent en parallèle, et les images sont gardées
+     * en cache (mémoire et disque) : la deuxième ouverture est instantanée.
+     */
+    suspend fun strip(context: Context, uri: Uri, count: Int, onFrame: (Int, Bitmap) -> Unit) = withContext(Dispatchers.IO) {
+        val key = uri.toString()
+        val mem = stripMemory.getOrPut(key) { arrayOfNulls(count) }
+        val dir = File(context.cacheDir, "bandes").apply { mkdirs() }
+        val base = Integer.toHexString(key.hashCode())
+        val missing = mutableListOf<Int>()
+        for (i in 0 until count) {
+            val b = mem[i] ?: File(dir, "$base-$i.jpg").takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.absolutePath) }
+            if (b != null) { mem[i] = b; withContext(Dispatchers.Main) { onFrame(i, b) } } else missing += i
+        }
+        if (missing.isEmpty()) return@withContext
+        val dur = runCatching { MediaMetadataRetriever().use { r -> r.setDataSource(context, uri); r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() } }.getOrNull() ?: 0L
+        if (dur <= 0) return@withContext
+        coroutineScope {
+            (0 until 3).map { worker ->
+                async {
+                    runCatching {
+                        MediaMetadataRetriever().use { r ->
+                            r.setDataSource(context, uri)
+                            missing.filterIndexed { n, _ -> n % 3 == worker }.forEach { i ->
+                                val t = (dur * (i + 0.5) / count).toLong() * 1000
+                                val f = r.getScaledFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 160, 160) ?: return@forEach
+                                mem[i] = f
+                                runCatching { File(dir, "$base-$i.jpg").outputStream().use { f.compress(Bitmap.CompressFormat.JPEG, 75, it) } }
+                                withContext(Dispatchers.Main) { onFrame(i, f) }
+                            }
+                        }
+                    }
+                }
+            }.awaitAll()
+        }
+    }
+
+    /** Une image d'une vidéo (pour le fond flouté de l'aperçu). */
+    suspend fun frameAt(context: Context, uri: Uri, ms: Long): Bitmap? = withContext(Dispatchers.IO) {
         runCatching {
             MediaMetadataRetriever().use { r ->
                 r.setDataSource(context, uri)
-                val dur = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
-                if (dur <= 0) return@use emptyList()
-                (0 until count).mapNotNull { i ->
-                    val t = (dur * (i + 0.5) / count).toLong() * 1000
-                    r.getScaledFrameAtTime(t, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, height * 2, height)
-                }
+                r.getScaledFrameAtTime(ms * 1000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 320, 320)
             }
-        }.getOrDefault(emptyList())
+        }.getOrNull()
     }
 
     /** Largeur et hauteur affichées (rotation comprise) d'une vidéo ou d'une photo. */

@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,11 +64,29 @@ private fun Root() {
         }
     }
 
+    // Les secondes vont dans Documents/OpenSecond : on y déplace (une fois) celles de l'ancien dossier privé.
+    var migrating by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val legacyOk = Build.VERSION.SDK_INT != 29 || android.os.Environment.isExternalStorageLegacy()
+        if (prefs.storage != "documents" && legacyOk) {
+            val old = Journal.appRoot(context)
+            if (old.exists() && (old.listFiles()?.isNotEmpty() == true)) {
+                migrating = true
+                moveStorage("documents") { migrating = false }
+            } else update(prefs.copy(storage = "documents")).also { journal = Journal.open(context) }
+        }
+    }
+
     OpenSecondTheme(prefs.theme) {
+        if (migrating) {
+            androidx.compose.material3.AlertDialog(onDismissRequest = {}, confirmButton = {},
+                title = { Text("Rangement de tes secondes") },
+                text = { Text("OpenSecond les déplace dans Documents/OpenSecond. Chaque fichier est vérifié. Ne ferme pas l'appli.") })
+        }
         if (guide) {
             Onboarding(prefs, onFinish = { p -> update(p.copy(onboarded = true)); guide = false })
         } else {
-            MainScreens(journal, prefs, ::update, onReplayGuide = { guide = true }, onMoveStorage = ::moveStorage)
+            MainScreens(journal, prefs, ::update, onReplayGuide = { guide = true })
         }
     }
 }
@@ -75,13 +94,21 @@ private fun Root() {
 @Composable
 private fun MainScreens(
     journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, onReplayGuide: () -> Unit,
-    onMoveStorage: (String, (String?) -> Unit) -> Unit,
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var draft by remember { mutableStateOf<Draft?>(null) }
     var refresh by remember { mutableIntStateOf(0) }
     val snackbar = remember { SnackbarHostState() }
 
+    var camera by remember { mutableStateOf(false) }
+    if (camera) {
+        BackHandler { camera = false }
+        CameraScreen(prefs, onClose = { camera = false }) { uri, isPhoto ->
+            camera = false
+            draft = Draft(java.time.LocalDate.now(), uri, isPhoto, fromCamera = true)
+        }
+        return
+    }
     val d = draft
     if (d != null) {
         BackHandler { draft = null }
@@ -100,9 +127,9 @@ private fun MainScreens(
     ) { pad ->
         val m = Modifier.padding(pad)
         when (tab) {
-            0 -> Agenda(journal, prefs, refresh, m) { draft = it }
+            0 -> Agenda(journal, prefs, refresh, m, onCamera = { camera = true }) { draft = it }
             1 -> FilmScreen(journal, prefs, update, refresh, m, snackbar)
-            else -> SettingsScreen(journal, prefs, update, onReplayGuide, onMoveStorage, m)
+            else -> SettingsScreen(journal, prefs, update, onReplayGuide, m)
         }
     }
 }

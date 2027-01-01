@@ -20,6 +20,7 @@ import androidx.media3.common.audio.ChannelMixingMatrix
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.effect.BitmapOverlay
 import androidx.media3.effect.Crop
+import androidx.media3.effect.GaussianBlurWithFrameOverlaid
 import androidx.media3.effect.OverlayEffect
 import androidx.media3.effect.OverlaySettings
 import androidx.media3.effect.Presentation
@@ -39,6 +40,7 @@ import kotlinx.coroutines.withContext
 import java.io.File
 import java.time.format.DateTimeFormatter
 import kotlin.coroutines.resume
+import kotlin.math.min
 import kotlin.coroutines.resumeWithException
 
 /** Monte les secondes d'une période en un film MP4, rangé dans Films/OpenSecond. */
@@ -106,9 +108,18 @@ object Exporter {
                 val isPhoto = e.type == "photo"
                 val fit = if (e.crop != null) "recadrer" else (e.fit ?: prefs.fit)
                 val video = mutableListOf<Effect>()
-                e.crop?.let { c -> cropFor(Media.dimensions(e.file, isPhoto), outAspect, c)?.let { video += it } }
-                video += Presentation.createForWidthAndHeight(w, h,
-                    if (fit == "bandes" || fit == "flou") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                val dims = Media.dimensions(e.file, isPhoto)
+                e.crop?.let { c -> cropFor(dims, outAspect, c)?.let { video += it } }
+                if (fit == "flou" && dims.first > 0 && dims.second > 0) {
+                    // fond flouté : l'image étirée et floutée remplit le cadre, l'image entière est posée par-dessus
+                    val srcAspect = dims.first.toFloat() / dims.second
+                    video += Presentation.createForWidthAndHeight(w, h, Presentation.LAYOUT_STRETCH_TO_FIT)
+                    video += GaussianBlurWithFrameOverlaid(24f, min(1f, srcAspect / outAspect), min(1f, outAspect / srcAspect))
+                } else {
+                    video += Presentation.createForWidthAndHeight(w, h,
+                        if (fit == "bandes" || fit == "flou") Presentation.LAYOUT_SCALE_TO_FIT else Presentation.LAYOUT_SCALE_TO_FIT_WITH_CROP)
+                }
+                if (isPhoto && prefs.photoMotion != "aucune") video += PhotoMotion(prefs.photoMotion, (e.duration * 1_000_000).toLong())
                 val date = e.date.format(dateFmt)
                 val text = when (prefs.textMode) {
                     "date" -> date
@@ -139,10 +150,24 @@ object Exporter {
         }
         val sequences = mutableListOf(EditedMediaItemSequence(items))
         if (music != null) {
-            val m = EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(music)))
-                .setEffects(Effects(listOf(volume(prefs.musicVolume / 100f)), listOf()))
-                .build()
-            sequences += EditedMediaItemSequence(listOf(m), /* isLooping= */ true)
+            // Place de chaque seconde dans le film, pour les fondus et la baisse de la musique
+            val duck = mutableListOf<LongRange>()
+            var t = 0L
+            entries.forEach { e ->
+                val d = (e.duration * 1_000_000).toLong()
+                if (e.forward && e.type == "video") duck += t until t + d
+                t += d
+            }
+            val totalUs = t
+            val musicUs = withContext(Dispatchers.IO) { Media.durationMs(context, Uri.fromFile(music)) } * 1000
+            val loops = if (musicUs > 0) ((totalUs + musicUs - 1) / musicUs).toInt().coerceIn(1, 200) else 1
+            val parts = (0 until loops).map { i ->
+                EditedMediaItem.Builder(MediaItem.fromUri(Uri.fromFile(music)))
+                    .setEffects(Effects(listOf(MusicEnvelope(i * musicUs, totalUs, prefs.musicVolume / 100f,
+                        (prefs.fadeIn * 1_000_000).toLong(), (prefs.fadeOut * 1_000_000).toLong(), duck, prefs.duckLevel / 100f)), listOf()))
+                    .build()
+            }
+            sequences += EditedMediaItemSequence(parts, /* isLooping= */ true)
         }
         val composition = Composition.Builder(sequences).experimentalSetForceAudioTrack(true).build()
         val tmp = File(context.cacheDir, "film-${System.currentTimeMillis()}.mp4")

@@ -19,7 +19,7 @@ data class Prefs(
     val fixedTimes: List<Int> = emptyList(),   // rappels à heure fixe, en minutes depuis minuit
     val remindersOn: Boolean = false,
     val backup: String = "telephone",   // telephone, drive, serveur (les deux derniers : bientôt)
-    val storage: String = "appli",      // appli (dossier privé) ou documents (Documents/OpenSecond)
+    val storage: String = "documents",  // Documents/OpenSecond (ancien : dossier privé « appli »)
     // Export
     val textMode: String = "date",      // aucun, date, legende, les-deux
     val musicFile: String = "",         // chemin relatif dans le journal (musiques/…)
@@ -29,6 +29,10 @@ data class Prefs(
     val musicOnly: Boolean = false,
     val fontFile: String = "",          // chemin relatif (polices/…) ; vide = police de l'appli
     val textPosition: String = "bas-gauche",
+    val photoMotion: String = "zoom",   // zoom, defilement, aucune
+    val fadeIn: Float = 1f,             // secondes
+    val fadeOut: Float = 3f,
+    val duckLevel: Int = 25,            // % du volume de la musique sur les secondes au son mis en avant
 ) {
     val aspectRatio: Float
         get() = aspect.split(":").let { (a, b) -> a.toFloat() / b.toFloat() }
@@ -53,7 +57,7 @@ data class Prefs(
                 fixedTimes = (p.getString("fixed", "") ?: "").split(",").mapNotNull { it.toIntOrNull() }.sorted(),
                 remindersOn = p.getBoolean("reminders_on", p.getBoolean("reminder_on", false)),
                 backup = p.getString("backup", "telephone") ?: "telephone",
-                storage = p.getString("storage", "appli") ?: "appli",
+                storage = p.getString("storage", "documents") ?: "documents",
                 textMode = p.getString("text_mode", "date") ?: "date",
                 musicFile = p.getString("music_file", "") ?: "",
                 musicName = p.getString("music_name", "") ?: "",
@@ -62,6 +66,10 @@ data class Prefs(
                 musicOnly = p.getBoolean("music_only", false),
                 fontFile = p.getString("font_file", "") ?: "",
                 textPosition = p.getString("text_pos", "bas-gauche") ?: "bas-gauche",
+                photoMotion = p.getString("photo_motion", "zoom") ?: "zoom",
+                fadeIn = p.getFloat("fade_in", 1f),
+                fadeOut = p.getFloat("fade_out", 3f),
+                duckLevel = p.getInt("duck", 25),
             )
         }
 
@@ -90,6 +98,10 @@ data class Prefs(
                 .putBoolean("music_only", v.musicOnly)
                 .putString("font_file", v.fontFile)
                 .putString("text_pos", v.textPosition)
+                .putString("photo_motion", v.photoMotion)
+                .putFloat("fade_in", v.fadeIn)
+                .putFloat("fade_out", v.fadeOut)
+                .putInt("duck", v.duckLevel)
                 .apply()
         }
     }

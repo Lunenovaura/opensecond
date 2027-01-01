@@ -218,10 +218,20 @@ Français, anglais, espagnol, portugais, allemand et italien dès le départ. To
   - éditeur : bande d'images, cadrage au doigt (glisser / pincer), rotation, adaptation par seconde, interrupteurs lisibles ;
   - « Modifier » un jour : rechoisir le moment depuis la vidéo d'origine (lien vers la galerie, pas de copie de la vidéo entière en local) ;
   - film : aperçu lancé à la demande, période personnalisée, texte (date / légende, position, police importée), musique (volume, musique seule), cadrage à la main appliqué au montage ;
-  - rappels : 0 à 2 « surprise » à une heure au hasard (façon BeReal), alerte de fin de journée « ta flamme va s'éteindre », heures fixes ;
+  - rappels : 0 à 2 « surprise » à une heure au hasard (sur le vif), notification de fin de journée « ta flamme va s’éteindre », heures fixes ;
   - import de polices ;
   - stockage au choix : Documents/OpenSecond (visible dans l'explorateur de fichiers) ou dossier privé.
-- **À venir** : caméra intégrée cadrée au format du film, fondus et baisse de la musique, fond flouté, widgets, projets sur une période, synchronisation (serveur, WebDAV, Google Drive), traductions.
+- **0.4** :
+  - caméra intégrée (vidéo et photo) avec le cadre du film affiché au tournage, rangée dans DCIM/OpenSecond ;
+  - bande d'images qui s'affiche au fur et à mesure (3 lectures en parallèle, cache) ;
+  - agenda plus fluide (chargement unique, miniatures gardées en mémoire), carte de la série encadrée ;
+  - flamme dessinée (identique sur Android et la web app) ;
+  - fenêtre du jour avec onglets Vidéos / Photos ;
+  - adaptation : zoom, fond noir ou fond flouté ;
+  - film : mouvement des photos (zoom lent, défilement), fondus de la musique, baisse de la musique sur les secondes au son mis en avant ;
+  - « Notifications » au lieu de « Rappels » ;
+  - stockage unique dans Documents/OpenSecond (déplacement automatique depuis l'ancien dossier privé).
+- **À venir** : widgets, projets sur une période, synchronisation (serveur, WebDAV, Google Drive), traductions.
 
 ### À reporter dans la web app
 - Agenda en défilement vertical des mois (comme sur Android).
