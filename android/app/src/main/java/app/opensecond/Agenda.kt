@@ -496,6 +496,7 @@ private fun DayCell(
  * Quand le projet en cours se termine (3 jours avant, et après) : bravo, et proposer la suite
  * (mois suivant, trimestre suivant, année suivante…), d'exporter son film ou de le supprimer.
  */
+@kotlin.OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun YearBanner(projects: List<Project>, active: Project, today: LocalDate, onOpenFilm: () -> Unit) {
     val context = LocalContext.current
