@@ -1,4 +1,7 @@
-- Public and test versions now each have their own folder.
+- Much smaller download (about 7 MB instead of 53 MB).
+- Saving a second is instant: the video is prepared in the background.
+- Delete a second: bin icon when you open a day. It is also removed from your server, Google Drive or NAS.
+- The top card clearly separates your flame (shared by all projects) and the progress of the project shown.
 - The first-launch guide lets you pick Google Drive or your server for backup.
 - Google Drive: the "first backup in progress" message now clears when done.
-- Much smaller download.
+- Public and test versions now each have their own folder.
