@@ -12,8 +12,8 @@ android {
         applicationId = "app.opensecond"
         minSdk = 29          // Android 10
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.13.0"
+        versionCode = 16
+        versionName = "0.14.0"
     }
 
     signingConfigs {
@@ -75,6 +75,14 @@ android {
         includeInBundle = false
     }
 }
+
+// Les notes de version (textes des catalogues) sont copiées dans l'appli pour la fenêtre « Nouveautés »
+val copyWhatsNew by tasks.registering(Copy::class) {
+    from("../../fastlane/metadata/android") { include("fr-FR/changelogs/*.txt", "en-US/changelogs/*.txt") }
+    into(layout.buildDirectory.dir("generated/nouveautes/nouveautes"))
+}
+android.sourceSets["main"].assets.srcDir(layout.buildDirectory.dir("generated/nouveautes"))
+tasks.named("preBuild") { dependsOn(copyWhatsNew) }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")

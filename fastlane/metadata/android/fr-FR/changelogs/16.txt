@@ -1,0 +1,2 @@
+- ⚡ Remplissage rapide : les jours vides du projet se remplissent tout seuls avec les vidéos de ta galerie (bouton en bas de l'agenda).
+- 🎉 Une fenêtre « Nouveautés » comme celle-ci s'affiche après chaque mise à jour.

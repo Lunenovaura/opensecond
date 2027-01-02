@@ -155,6 +155,7 @@ private fun Root() {
         if (guide) {
             Onboarding(effective, onFinish = { p ->
                 saveGlobal(p.copy(onboarded = true)); update(p.copy(onboarded = true)); guide = false
+                WhatsNew.markSeen(context)
                 when (p.backup) {
                     "drive" -> { BackupMethod.set(context, "drive"); Drive.startLogin(context) }
                     "serveur" -> BackupMethod.set(context, "serveur")
@@ -163,6 +164,7 @@ private fun Root() {
             })
         } else {
             MainScreens(journal, effective, ::update, onReplayGuide = { guide = true })
+            WhatsNewDialog(onboarded = prefs.onboarded)
         }
     }
 }
