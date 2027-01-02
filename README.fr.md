@@ -75,7 +75,7 @@ OpenSecond est disponible pour Android 10 et plus récent.
 
 Pour ceux qui le souhaitent, OpenSecond a aussi un petit **serveur Docker** : un espace de sauvegarde à la maison pour toute la famille. On y connecte un téléphone en scannant un QR code ; une web app légère permet de vérifier son agenda et ses projets depuis un ordinateur. Il est conçu pour rester sur le réseau de la maison, jamais exposé sur Internet.
 
-→ [Documentation du serveur](server/README.md)
+→ [Documentation du serveur](server/README.fr.md)
 
 ## Le projet
 
