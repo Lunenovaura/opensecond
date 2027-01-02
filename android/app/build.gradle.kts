@@ -12,8 +12,8 @@ android {
         applicationId = "app.opensecond"
         minSdk = 29          // Android 10
         targetSdk = 35
-        versionCode = 13
-        versionName = "0.12.1"
+        versionCode = 14
+        versionName = "0.12.2"
     }
 
     signingConfigs {

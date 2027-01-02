@@ -1,0 +1,1 @@
+- Le clavier ne cache plus le champ de légende de l'éditeur (ni les champs des Réglages et du Film) sur certains téléphones.

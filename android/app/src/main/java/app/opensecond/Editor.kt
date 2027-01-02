@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+
 package app.opensecond
 
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +18,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import kotlinx.coroutines.delay
+import androidx.compose.ui.focus.onFocusEvent
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.RotateLeft
@@ -128,7 +136,7 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
         },
         snackbarHost = { SnackbarHost(snackbar) },
     ) { pad ->
-        Column(Modifier.padding(pad).padding(16.dp).verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().padding(16.dp).verticalScroll(rememberScrollState())) {
             Text(tr("Format du film : {1} · {2}", prefs.aspect, fmtSeconds(clipMs / 1000f)), style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
@@ -195,7 +203,15 @@ fun Editor(journal: Journal, prefs: Prefs, draft: Draft, snackbar: SnackbarHostS
                 ToggleRow(tr("Mettre le son en avant"), tr("La musique du film baisse pendant cette séquence (un rire, une blague…)."), forward) { forward = it }
             }
             Spacer(Modifier.height(10.dp))
-            OutlinedTextField(caption, { caption = it.take(120) }, Modifier.fillMaxWidth(), label = { Text(tr("Légende (facultatif)")) }, singleLine = true)
+            // quand le clavier s'ouvre, la page défile pour garder le champ visible au-dessus
+            val captionView = remember { BringIntoViewRequester() }
+            val keyboardScope = rememberCoroutineScope()
+            OutlinedTextField(caption, { caption = it.take(120) },
+                Modifier.fillMaxWidth().bringIntoViewRequester(captionView).onFocusEvent { f ->
+                    if (f.isFocused) keyboardScope.launch { delay(350); captionView.bringIntoView() }
+                },
+                label = { Text(tr("Légende (facultatif)")) }, singleLine = true)
+            Spacer(Modifier.height(24.dp))
             Spacer(Modifier.height(20.dp))
             error?.let { Text(it, color = MaterialTheme.colorScheme.error); Spacer(Modifier.height(8.dp)) }
             Button(

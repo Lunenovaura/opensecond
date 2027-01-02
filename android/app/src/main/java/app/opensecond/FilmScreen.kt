@@ -25,6 +25,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
@@ -117,7 +119,7 @@ fun FilmScreen(journal: Journal, prefs: Prefs, update: (Prefs) -> Unit, refresh:
     }
 
     Scaffold(modifier = modifier, topBar = { StatusBarIcons(light = false); TopAppBar(title = { Text(tr("Mon film"), fontWeight = FontWeight.Bold) }) }) { pad ->
-        Column(Modifier.padding(pad).padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(pad).consumeWindowInsets(pad).imePadding().padding(horizontal = 16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val ratio = aspect.split(":").let { (a, b) -> a.toFloat() / b.toFloat() }
             FilmPreview(journal, entries, prefs, Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(12.dp)))
             Text(tr("{1} séquence{2} · {3} min {4} s", entries.size, if (entries.size > 1) "s" else "", (total / 60).toInt(), "%02d".format((total % 60).toInt())),
