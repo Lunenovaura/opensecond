@@ -423,5 +423,15 @@
  "Ta flamme · tous projets": "Your flame · all projects",
  "Colonnes de l'agenda : {1}": "Calendar columns: {1}",
  "7 : le calendrier classique, une ligne par semaine.": "7: the classic calendar, one row per week.",
- "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Large thumbnails, days one after another. Fewer columns = bigger pictures."
+ "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Large thumbnails, days one after another. Fewer columns = bigger pictures.",
+ "⚡ Remplissage rapide": "⚡ Quick fill",
+ "OpenSecond remplit les jours vides de « {1} » avec une vidéo de ta galerie filmée ce jour-là : la plus longue, prise en son milieu. Tu pourras changer chaque jour ensuite.": "OpenSecond fills the empty days of “{1}” with a video from your gallery filmed that day: the longest one, taken from its middle. You can change any day afterwards.",
+ "Tout le projet": "Whole project",
+ "Utiliser une photo s'il n'y a pas de vidéo": "Use a photo if there's no video",
+ "Aucun jour vide à remplir avec ta galerie sur cette période.": "No empty day to fill from your gallery in this period.",
+ "{1} jours vides peuvent être remplis.": "{1} empty days can be filled.",
+ "Remplir": "Fill",
+ "Remplir {1} jours": "Fill {1} days",
+ "Remplissage de {1} jours en cours… Tu peux continuer à utiliser l'appli.": "Filling {1} days… You can keep using the app.",
+ "⚡ Remplir les jours vides avec ma galerie": "⚡ Fill empty days from my gallery"
 }

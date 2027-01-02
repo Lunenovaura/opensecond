@@ -58,6 +58,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -108,6 +109,7 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     var sheetDay by remember { mutableStateOf<LocalDate?>(null) }
     var viewing by remember { mutableStateOf<DayEntry?>(null) }
     var deleting by remember { mutableStateOf<DayEntry?>(null) }
+    var quickFill by remember { mutableStateOf(false) }
     var galleryOk by remember { mutableStateOf(Gallery.allowed(context)) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -186,6 +188,9 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {
                 item {
                     Column(Modifier.padding(top = 6.dp, bottom = 96.dp)) {
+                        if (galleryOk) OutlinedButton(onClick = { quickFill = true }, Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                            Text(tr("⚡ Remplir les jours vides avec ma galerie"))
+                        }
                         Legend(galleryOk)
                         if (!galleryOk) GalleryInvite { askGallery.launch(Gallery.permissions) }
                     }
@@ -233,6 +238,9 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                 }
             },
         )
+    }
+    if (quickFill) QuickFillDialog(journal, prefs, project, today, onDismiss = { quickFill = false }) { msg ->
+        quickFill = false; message = msg
     }
     deleting?.let { e ->
         AlertDialog(

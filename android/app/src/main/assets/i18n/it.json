@@ -423,5 +423,15 @@
  "Ta flamme · tous projets": "La tua fiamma · tutti i progetti",
  "Colonnes de l'agenda : {1}": "Colonne dell'agenda: {1}",
  "7 : le calendrier classique, une ligne par semaine.": "7: il calendario classico, una riga per settimana.",
- "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Miniature grandi, i giorni uno dopo l'altro. Meno colonne = immagini più grandi."
+ "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Miniature grandi, i giorni uno dopo l'altro. Meno colonne = immagini più grandi.",
+ "⚡ Remplissage rapide": "⚡ Riempimento rapido",
+ "OpenSecond remplit les jours vides de « {1} » avec une vidéo de ta galerie filmée ce jour-là : la plus longue, prise en son milieu. Tu pourras changer chaque jour ensuite.": "OpenSecond riempie i giorni vuoti di «{1}» con un video della tua galleria girato quel giorno: il più lungo, preso dal centro. Potrai cambiare ogni giorno dopo.",
+ "Tout le projet": "Tutto il progetto",
+ "Utiliser une photo s'il n'y a pas de vidéo": "Usa una foto se non c'è un video",
+ "Aucun jour vide à remplir avec ta galerie sur cette période.": "Nessun giorno vuoto da riempire con la tua galleria in questo periodo.",
+ "{1} jours vides peuvent être remplis.": "Si possono riempire {1} giorni vuoti.",
+ "Remplir": "Riempi",
+ "Remplir {1} jours": "Riempi {1} giorni",
+ "Remplissage de {1} jours en cours… Tu peux continuer à utiliser l'appli.": "Riempimento di {1} giorni in corso… Puoi continuare a usare l'app.",
+ "⚡ Remplir les jours vides avec ma galerie": "⚡ Riempi i giorni vuoti con la mia galleria"
 }
