@@ -14,6 +14,15 @@ OpenSecond is a free and open-source Android app for the "one second a day" vide
 
 No account, no ads, no tracking, no Google services required. Your memories stay **on your phone**, in an open format you can read without the app, and you choose where they are backed up.
 
+<p align="center">
+  <a href="https://github.com/Lunenovaura/opensecond/releases/latest/download/OpenSecond.apk"><img src="docs/boutons/download-en.svg" alt="Download OpenSecond for Android" width="460"></a>
+</p>
+
+<p align="center">
+  Open this page **on your Android phone** and tap the button.<br>
+  <a href="https://lunenovaura.github.io/opensecond/">Visit the website</a> · <a href="https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/Lunenovaura/opensecond">Automatic updates with Obtainium</a>
+</p>
+
 💛 Enjoying it? [Support the project on Ko-fi](https://ko-fi.com/opensecond)
 
 ## Features
@@ -37,6 +46,7 @@ No account, no ads, no tracking, no Google services required. Your memories stay
 - 🎵 Your music, with fade in/out, volume controls and a "music only" mode
 
 **Everyday**
+- 🗓️ **Your calendar, your way**: the classic 7-column calendar, or large thumbnails from 6 down to 1 column to really see your seconds
 - 🔔 Notifications: **surprise** times, end-of-day "your flame is about to go out", fixed times — only on days your second is missing
 - 🧩 **Home-screen widget**: your flame and project ring, a ＋ button to film, and today's second once it's done
 - Optional app icon that fills up with your project
@@ -54,9 +64,12 @@ No account, no ads, no tracking, no Google services required. Your memories stay
 
 OpenSecond is available for Android 10 and later.
 
-- **Download**: [OpenSecond.apk](../../releases/latest/download/OpenSecond.apk) (Android 10 or later), the latest public version.
+**Install in 3 steps, no GitHub knowledge needed:**
+1. On your phone, tap [**Download OpenSecond.apk**](https://github.com/Lunenovaura/opensecond/releases/latest/download/OpenSecond.apk) (about 7 MB).
+2. Open the downloaded file. If Android asks, allow your browser to install apps ("unknown sources").
+3. Tap **Install**. To update, do the same again: the new version installs over the old one without losing anything.
 - **Automatic updates with [Obtainium](https://apps.obtainium.imranr.dev/redirect.html?r=obtainium://add/https://github.com/Lunenovaura/opensecond)**: tap the link on your phone (with Obtainium installed), or add `https://github.com/Lunenovaura/opensecond` in Obtainium. New public versions then arrive on their own.
-- Google Play and F-Droid: planned for version 1.0.
+- Google Play and F-Droid: planned for later.
 
 ## Optional: your own backup server 🖥️
 
