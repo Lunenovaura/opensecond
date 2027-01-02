@@ -70,7 +70,7 @@ data class SyncReport(val sent: Int = 0, val received: Int = 0, val conflicts: L
 class HttpError(val code: Int, message: String) : IOException(message)
 
 /** Petit client HTTP : uniquement vers les adresses que tu as saisies. */
-private object Http {
+internal object Http {
     private val client = OkHttpClient.Builder()
         .connectTimeout(15, TimeUnit.SECONDS).readTimeout(120, TimeUnit.SECONDS).writeTimeout(120, TimeUnit.SECONDS)
         .followRedirects(false).build()
