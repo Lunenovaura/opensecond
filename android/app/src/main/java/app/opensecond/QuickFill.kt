@@ -36,6 +36,11 @@ import java.time.YearMonth
  * Tout se prépare en arrière-plan, avec le sablier habituel sur chaque jour.
  */
 object QuickFill {
+    /** Le bouton de l'agenda peut être masqué, projet par projet ; on le retrouve dans Réglages → Projet. */
+    fun hidden(c: Context, projectId: String) = c.getSharedPreferences("reglages", Context.MODE_PRIVATE).getBoolean("rr_masque_$projectId", false)
+    fun setHidden(c: Context, projectId: String, v: Boolean) =
+        c.getSharedPreferences("reglages", Context.MODE_PRIVATE).edit().putBoolean("rr_masque_$projectId", v).apply()
+
     /** Les jours vides qu'on peut remplir, avec la vidéo ou la photo choisie pour chacun. */
     suspend fun candidates(c: Context, journal: Journal, from: LocalDate, to: LocalDate, photos: Boolean): List<GalleryItem> =
         withContext(Dispatchers.IO) {

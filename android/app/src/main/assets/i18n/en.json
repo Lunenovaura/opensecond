@@ -441,5 +441,15 @@
  "OpenSecond {1} est sortie (tu as la {2}). Télécharge-la et ouvre le fichier : elle s'installe par-dessus, sans rien perdre. Tu découvriras les nouveautés au prochain lancement.": "OpenSecond {1} is out (you have {2}). Download it and open the file: it installs over this one without losing anything. You'll see what's new at the next launch.",
  "Télécharger": "Download",
  "Me prévenir des nouvelles versions": "Tell me about new versions",
- "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Once a day, the app asks GitHub for the latest version number. No data is sent. Not needed if you use F-Droid, the Play Store or Obtainium."
+ "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Once a day, the app asks GitHub for the latest version number. No data is sent. Not needed if you use F-Droid, the Play Store or Obtainium.",
+ "Je cherche dans ta galerie…": "Looking through your gallery…",
+ "Aucun jour vide de « {1} » n'a de vidéo dans ta galerie.": "No empty day of “{1}” has a video in your gallery.",
+ "Remplir {1} jours vides de « {2} » avec tes vidéos ?": "Fill {1} empty days of “{2}” with your videos?",
+ "Pour chaque jour : une seconde prise au milieu de la vidéo la plus longue. Tu pourras changer chaque jour ensuite.": "For each day: one second from the middle of the longest video. You can change any day afterwards.",
+ "Oui, remplir": "Yes, fill",
+ "Pas maintenant": "Not now",
+ "Non, masquer ce bouton (il reste dans Réglages → Projet)": "No, hide this button (it stays in Settings → Project)",
+ "Remplir les jours vides avec ma galerie": "Fill empty days from my gallery",
+ "Bouton dans l'agenda": "Button in the calendar",
+ "Affiché sous le mois en cours quand des jours vides peuvent être remplis.": "Shown below the current month when empty days can be filled."
 }

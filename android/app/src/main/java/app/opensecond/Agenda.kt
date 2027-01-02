@@ -59,6 +59,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -109,7 +110,6 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     var sheetDay by remember { mutableStateOf<LocalDate?>(null) }
     var viewing by remember { mutableStateOf<DayEntry?>(null) }
     var deleting by remember { mutableStateOf<DayEntry?>(null) }
-    var quickFill by remember { mutableStateOf(false) }
     var galleryOk by remember { mutableStateOf(Gallery.allowed(context)) }
     var message by remember { mutableStateOf<String?>(null) }
 
@@ -118,6 +118,13 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     val pv = Projects.version
     val projects = remember(pv) { Projects.load(context) }
     val project = remember(pv) { Projects.active(context) }
+    var qfAsk by remember { mutableStateOf(false) }
+    var qfItems by remember { mutableStateOf<List<GalleryItem>?>(null) }
+    var qfHidden by remember(project.id) { mutableStateOf(QuickFill.hidden(context, project.id)) }
+    LaunchedEffect(qfAsk, project.id) {
+        qfItems = null
+        if (qfAsk) qfItems = QuickFill.candidates(context, journal, project.start, minOf(today, project.end), photos = false)
+    }
     val todayDone by produceState(false, refresh, journal) { value = withContext(Dispatchers.IO) { journal.load(today) != null } }
     // Tous les mois depuis la première seconde (au moins 2 ans), le mois en cours en bas.
     // Tout est chargé en une fois (journal et galerie), puis chaque mois pioche dedans : le défilement reste fluide.
@@ -135,6 +142,10 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
     }
     val allMedia by produceState(emptySet<LocalDate>(), months, galleryOk, refresh) {
         value = if (galleryOk) Gallery.daysBetween(context, months.last().atDay(1), today) else emptySet()
+    }
+    // jours vides du projet qui ont au moins une vidéo ou une photo dans la galerie
+    val fillable = remember(allEntries, allMedia, project) {
+        allMedia.count { it !in allEntries && !it.isBefore(project.start) && !it.isAfter(minOf(today, project.end)) }
     }
 
     var pickFor by remember { mutableStateOf(today) }
@@ -188,8 +199,36 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
             LazyColumn(Modifier.weight(1f).padding(horizontal = 16.dp), reverseLayout = true) {
                 item {
                     Column(Modifier.padding(top = 6.dp, bottom = 96.dp)) {
-                        if (galleryOk) OutlinedButton(onClick = { quickFill = true }, Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
-                            Text(tr("⚡ Remplir les jours vides avec ma galerie"))
+                        if (galleryOk && !qfHidden && fillable > 0) {
+                            if (!qfAsk) OutlinedButton(onClick = { qfAsk = true }, Modifier.fillMaxWidth().padding(bottom = 10.dp)) {
+                                Text(tr("⚡ Remplir les jours vides avec ma galerie"))
+                            } else Card(Modifier.fillMaxWidth().padding(bottom = 10.dp), shape = RoundedCornerShape(16.dp)) {
+                                // le bouton devient une question : remplir, ou masquer le bouton pour ce projet
+                                Column(Modifier.padding(14.dp)) {
+                                    val items = qfItems
+                                    Text(when {
+                                        items == null -> tr("Je cherche dans ta galerie…")
+                                        items.isEmpty() -> tr("Aucun jour vide de « {1} » n'a de vidéo dans ta galerie.", project.name)
+                                        else -> tr("Remplir {1} jours vides de « {2} » avec tes vidéos ?", items.size, project.name)
+                                    }, fontWeight = FontWeight.SemiBold)
+                                    Text(tr("Pour chaque jour : une seconde prise au milieu de la vidéo la plus longue. Tu pourras changer chaque jour ensuite."),
+                                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Spacer(Modifier.height(8.dp))
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Button(enabled = !items.isNullOrEmpty(), onClick = {
+                                            val list = items!!
+                                            QuickFill.run(context, journal, prefs, list) { _, _ -> }
+                                            message = tr("Remplissage de {1} jours en cours… Tu peux continuer à utiliser l'appli.", list.size)
+                                            qfAsk = false
+                                        }) { Text(tr("Oui, remplir")) }
+                                        Spacer(Modifier.width(6.dp))
+                                        TextButton(onClick = { qfAsk = false }) { Text(tr("Pas maintenant")) }
+                                    }
+                                    TextButton(onClick = { QuickFill.setHidden(context, project.id, true); qfHidden = true; qfAsk = false }) {
+                                        Text(tr("Non, masquer ce bouton (il reste dans Réglages → Projet)"), style = MaterialTheme.typography.bodySmall)
+                                    }
+                                }
+                            }
                         }
                         Legend(galleryOk)
                         if (!galleryOk) GalleryInvite { askGallery.launch(Gallery.permissions) }
@@ -238,9 +277,6 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                 }
             },
         )
-    }
-    if (quickFill) QuickFillDialog(journal, prefs, project, today, onDismiss = { quickFill = false }) { msg ->
-        quickFill = false; message = msg
     }
     deleting?.let { e ->
         AlertDialog(

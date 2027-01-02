@@ -441,5 +441,15 @@
  "OpenSecond {1} est sortie (tu as la {2}). Télécharge-la et ouvre le fichier : elle s'installe par-dessus, sans rien perdre. Tu découvriras les nouveautés au prochain lancement.": "OpenSecond {1} ya está disponible (tienes la {2}). Descárgala y abre el archivo: se instala encima, sin perder nada. Verás las novedades al volver a abrirla.",
  "Télécharger": "Descargar",
  "Me prévenir des nouvelles versions": "Avisarme de nuevas versiones",
- "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Una vez al día, la app pregunta a GitHub el número de la última versión. No se envía ningún dato. No hace falta si usas F-Droid, Play Store u Obtainium."
+ "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Una vez al día, la app pregunta a GitHub el número de la última versión. No se envía ningún dato. No hace falta si usas F-Droid, Play Store u Obtainium.",
+ "Je cherche dans ta galerie…": "Buscando en tu galería…",
+ "Aucun jour vide de « {1} » n'a de vidéo dans ta galerie.": "Ningún día vacío de «{1}» tiene vídeo en tu galería.",
+ "Remplir {1} jours vides de « {2} » avec tes vidéos ?": "¿Rellenar {1} días vacíos de «{2}» con tus vídeos?",
+ "Pour chaque jour : une seconde prise au milieu de la vidéo la plus longue. Tu pourras changer chaque jour ensuite.": "Para cada día: un segundo del centro del vídeo más largo. Después podrás cambiar cada día.",
+ "Oui, remplir": "Sí, rellenar",
+ "Pas maintenant": "Ahora no",
+ "Non, masquer ce bouton (il reste dans Réglages → Projet)": "No, ocultar este botón (sigue en Ajustes → Proyecto)",
+ "Remplir les jours vides avec ma galerie": "Rellenar los días vacíos con mi galería",
+ "Bouton dans l'agenda": "Botón en la agenda",
+ "Affiché sous le mois en cours quand des jours vides peuvent être remplis.": "Se muestra bajo el mes actual cuando se pueden rellenar días vacíos."
 }

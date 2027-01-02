@@ -441,5 +441,15 @@
  "OpenSecond {1} est sortie (tu as la {2}). Télécharge-la et ouvre le fichier : elle s'installe par-dessus, sans rien perdre. Tu découvriras les nouveautés au prochain lancement.": "O OpenSecond {1} já saiu (tens a {2}). Descarrega-a e abre o ficheiro: instala-se por cima, sem perder nada. Vais ver as novidades na próxima abertura.",
  "Télécharger": "Descarregar",
  "Me prévenir des nouvelles versions": "Avisar-me de novas versões",
- "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Uma vez por dia, a app pergunta ao GitHub o número da última versão. Nenhum dado é enviado. Não é preciso se usares F-Droid, a Play Store ou o Obtainium."
+ "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Uma vez por dia, a app pergunta ao GitHub o número da última versão. Nenhum dado é enviado. Não é preciso se usares F-Droid, a Play Store ou o Obtainium.",
+ "Je cherche dans ta galerie…": "A procurar na tua galeria…",
+ "Aucun jour vide de « {1} » n'a de vidéo dans ta galerie.": "Nenhum dia vazio de «{1}» tem vídeo na tua galeria.",
+ "Remplir {1} jours vides de « {2} » avec tes vidéos ?": "Preencher {1} dias vazios de «{2}» com os teus vídeos?",
+ "Pour chaque jour : une seconde prise au milieu de la vidéo la plus longue. Tu pourras changer chaque jour ensuite.": "Para cada dia: um segundo do meio do vídeo mais longo. Depois podes mudar cada dia.",
+ "Oui, remplir": "Sim, preencher",
+ "Pas maintenant": "Agora não",
+ "Non, masquer ce bouton (il reste dans Réglages → Projet)": "Não, esconder este botão (fica em Definições → Projeto)",
+ "Remplir les jours vides avec ma galerie": "Preencher os dias vazios com a minha galeria",
+ "Bouton dans l'agenda": "Botão na agenda",
+ "Affiché sous le mois en cours quand des jours vides peuvent être remplis.": "Aparece por baixo do mês atual quando há dias vazios para preencher."
 }

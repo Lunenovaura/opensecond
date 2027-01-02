@@ -159,6 +159,16 @@ fun SettingsScreen(
                 Note(if (project.keepInCloud) tr("Plus lourd, mais tu pourras rechoisir le moment même sur un nouveau téléphone.")
                     else tr("Très léger. Idéal si tes vidéos sont déjà sauvegardées (Google Photos…)."))
                 if (BackupMethod.get(context) == "serveur" && project.keepInCloud) Note(tr("Le serveur Docker reçoit pour l'instant les secondes seulement ; les vidéos entières vont sur Google Drive et le NAS."))
+                Label(tr("⚡ Remplissage rapide"))
+                var qfOpen by remember { mutableStateOf(false) }
+                var qfShown by remember(project.id) { mutableStateOf(!QuickFill.hidden(context, project.id)) }
+                OutlinedButton(onClick = { qfOpen = true }) { Text(tr("Remplir les jours vides avec ma galerie")) }
+                ToggleRow(tr("Bouton dans l'agenda"), tr("Affiché sous le mois en cours quand des jours vides peuvent être remplis."), qfShown) {
+                    QuickFill.setHidden(context, project.id, !it); qfShown = it
+                }
+                if (qfOpen) QuickFillDialog(journal, prefs, project, java.time.LocalDate.now(), onDismiss = { qfOpen = false }) { msg ->
+                    qfOpen = false; android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_LONG).show()
+                }
                 }
             }
             projectSheet?.let { ProjectSheet(journal, 0, onDismiss = { projectSheet = null }, startWith = it) }

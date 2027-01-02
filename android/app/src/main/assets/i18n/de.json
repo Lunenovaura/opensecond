@@ -441,5 +441,15 @@
  "OpenSecond {1} est sortie (tu as la {2}). Télécharge-la et ouvre le fichier : elle s'installe par-dessus, sans rien perdre. Tu découvriras les nouveautés au prochain lancement.": "OpenSecond {1} ist da (du hast {2}). Lade sie herunter und öffne die Datei: Sie wird darüber installiert, ohne dass etwas verloren geht. Die Neuerungen siehst du beim nächsten Start.",
  "Télécharger": "Herunterladen",
  "Me prévenir des nouvelles versions": "Über neue Versionen informieren",
- "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Einmal am Tag fragt die App bei GitHub die neueste Versionsnummer ab. Es werden keine Daten gesendet. Nicht nötig mit F-Droid, dem Play Store oder Obtainium."
+ "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Einmal am Tag fragt die App bei GitHub die neueste Versionsnummer ab. Es werden keine Daten gesendet. Nicht nötig mit F-Droid, dem Play Store oder Obtainium.",
+ "Je cherche dans ta galerie…": "Ich suche in deiner Galerie …",
+ "Aucun jour vide de « {1} » n'a de vidéo dans ta galerie.": "Kein leerer Tag von „{1}“ hat ein Video in deiner Galerie.",
+ "Remplir {1} jours vides de « {2} » avec tes vidéos ?": "{1} leere Tage von „{2}“ mit deinen Videos füllen?",
+ "Pour chaque jour : une seconde prise au milieu de la vidéo la plus longue. Tu pourras changer chaque jour ensuite.": "Für jeden Tag: eine Sekunde aus der Mitte des längsten Videos. Du kannst jeden Tag danach ändern.",
+ "Oui, remplir": "Ja, füllen",
+ "Pas maintenant": "Nicht jetzt",
+ "Non, masquer ce bouton (il reste dans Réglages → Projet)": "Nein, diese Schaltfläche ausblenden (bleibt unter Einstellungen → Projekt)",
+ "Remplir les jours vides avec ma galerie": "Leere Tage aus meiner Galerie füllen",
+ "Bouton dans l'agenda": "Schaltfläche im Kalender",
+ "Affiché sous le mois en cours quand des jours vides peuvent être remplis.": "Wird unter dem aktuellen Monat angezeigt, wenn leere Tage gefüllt werden können."
 }
