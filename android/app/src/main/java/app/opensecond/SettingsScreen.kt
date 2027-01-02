@@ -283,6 +283,9 @@ fun SettingsScreen(
 
             Section(tr("ℹ️ À propos")) {
                 Text(tr("OpenSecond {1} — libre (AGPL-3.0)", appVersion(context)))
+                if (!BuildConfig.IS_TEST) ToggleRow(tr("Me prévenir des nouvelles versions"),
+                    tr("Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium."),
+                    prefs.updateCheck) { update(prefs.copy(updateCheck = it)) }
                 TextButton(onClick = { open(GITHUB) }) { Text(tr("Le projet sur GitHub")) }
             }
             Spacer(Modifier.height(24.dp))

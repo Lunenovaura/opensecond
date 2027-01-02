@@ -436,5 +436,10 @@
  "⚡ Remplir les jours vides avec ma galerie": "⚡ Leere Tage aus meiner Galerie füllen",
  "🎉 Nouveautés de la version {1}": "🎉 Neu in Version {1}",
  "Avant": "Davor",
- "Super !": "Super!"
+ "Super !": "Super!",
+ "⬆️ Nouvelle version disponible": "⬆️ Neue Version verfügbar",
+ "OpenSecond {1} est sortie (tu as la {2}). Télécharge-la et ouvre le fichier : elle s'installe par-dessus, sans rien perdre. Tu découvriras les nouveautés au prochain lancement.": "OpenSecond {1} ist da (du hast {2}). Lade sie herunter und öffne die Datei: Sie wird darüber installiert, ohne dass etwas verloren geht. Die Neuerungen siehst du beim nächsten Start.",
+ "Télécharger": "Herunterladen",
+ "Me prévenir des nouvelles versions": "Über neue Versionen informieren",
+ "Une fois par jour, l'appli demande à GitHub le numéro de la dernière version. Aucune donnée n'est envoyée. Inutile si tu passes par F-Droid, le Play Store ou Obtainium.": "Einmal am Tag fragt die App bei GitHub die neueste Versionsnummer ab. Es werden keine Daten gesendet. Nicht nötig mit F-Droid, dem Play Store oder Obtainium."
 }

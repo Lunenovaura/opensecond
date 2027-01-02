@@ -1,2 +1,3 @@
 - ⚡ Quick fill: the project's empty days fill themselves with videos from your gallery (button at the bottom of the calendar).
 - 🎉 A "What's new" window like this one appears after each update.
+- ⬆️ If you installed the app from GitHub, it tells you when a new version is out (can be turned off in Settings → About).

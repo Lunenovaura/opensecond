@@ -165,6 +165,7 @@ private fun Root() {
         } else {
             MainScreens(journal, effective, ::update, onReplayGuide = { guide = true })
             WhatsNewDialog(onboarded = prefs.onboarded)
+            UpdateDialog(effective)
         }
     }
 }

@@ -35,7 +35,8 @@ data class Prefs(
     val duckLevel: Int = 25,            // % du volume de la musique sur les secondes au son mis en avant
     val dynamicIcon: Boolean = false,   // icône de l'appli qui suit le projet
     val iconProject: String = "",       // projet suivi par l'icône (vide = celui qui est choisi dans l'Agenda)
-    val agendaColumns: Int = 7,         // 7 = calendrier par semaine ; 1 à 6 = grandes miniatures à la suite
+    val agendaColumns: Int = 7,
+    val updateCheck: Boolean = true,    // prévenir d'une nouvelle version (APK installé depuis GitHub)         // 7 = calendrier par semaine ; 1 à 6 = grandes miniatures à la suite
 ) {
     /** Les réglages propres à un projet (format, durée, texte, musique…), en JSON. */
     fun filmJson(): String = org.json.JSONObject()
@@ -101,6 +102,7 @@ data class Prefs(
                 dynamicIcon = p.getBoolean("icone_projet", false),
                 iconProject = p.getString("icone_projet_id", "") ?: "",
                 agendaColumns = p.getInt("agenda_colonnes", 7).coerceIn(1, 7),
+                updateCheck = p.getBoolean("verifier_maj", true),
             )
         }
 
@@ -136,6 +138,7 @@ data class Prefs(
                 .putBoolean("icone_projet", v.dynamicIcon)
                 .putString("icone_projet_id", v.iconProject)
                 .putInt("agenda_colonnes", v.agendaColumns)
+                .putBoolean("verifier_maj", v.updateCheck)
                 .apply()
             Restore.exportSettings(c)
         }
