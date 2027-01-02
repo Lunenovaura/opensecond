@@ -420,5 +420,8 @@
  "Supprimer la seconde du {1} ?": "Die Sekunde vom {1} löschen?",
  "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "Sie landet im Papierkorb der App (30 Tage aufbewahrt) und wird auch aus deiner Sicherung entfernt. Dein Originalvideo in der Galerie bleibt unberührt.",
  "Seconde supprimée": "Sekunde gelöscht",
- "Ta flamme · tous projets": "Deine Flamme · alle Projekte"
+ "Ta flamme · tous projets": "Deine Flamme · alle Projekte",
+ "Colonnes de l'agenda : {1}": "Spalten im Kalender: {1}",
+ "7 : le calendrier classique, une ligne par semaine.": "7: der klassische Kalender, eine Zeile pro Woche.",
+ "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Große Vorschaubilder, die Tage hintereinander. Weniger Spalten = größere Bilder."
 }

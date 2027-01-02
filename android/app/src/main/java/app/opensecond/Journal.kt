@@ -197,7 +197,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         val tmp = File(json.parentFile, json.name + ".partiel")
         tmp.writeText(day.toString(2))
         if (!tmp.renameTo(json)) { json.delete(); if (!tmp.renameTo(json)) { tmp.delete(); error(tr("Impossible d'écrire la fiche du jour dans {1}", root.path)) } }
-        File(cacheDir(), "$date.jpg").delete()
+        File(cacheDir(), "$date.jpg").delete(); File(cacheDir(), "$date.m.jpg").delete()
     }
 
     /**
@@ -213,7 +213,7 @@ class Journal(context: Context, val root: File = appRoot(context)) {
         val tmp = File(json.parentFile, json.name + ".partiel")
         tmp.writeText(o.toString(2))
         if (!tmp.renameTo(json)) { json.delete(); tmp.renameTo(json) }
-        File(cacheDir(), "$date.jpg").delete()
+        File(cacheDir(), "$date.jpg").delete(); File(cacheDir(), "$date.m.jpg").delete()
     }
 
     /** Jours supprimés à la main (avec la date de suppression), pour les retirer aussi des sauvegardes. */

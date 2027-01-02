@@ -420,5 +420,8 @@
  "Supprimer la seconde du {1} ?": "Delete the second for {1}?",
  "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "It goes to the app's bin (kept for 30 days) and will also be removed from your backup. Your original video in the gallery isn't touched.",
  "Seconde supprimée": "Second deleted",
- "Ta flamme · tous projets": "Your flame · all projects"
+ "Ta flamme · tous projets": "Your flame · all projects",
+ "Colonnes de l'agenda : {1}": "Calendar columns: {1}",
+ "7 : le calendrier classique, une ligne par semaine.": "7: the classic calendar, one row per week.",
+ "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Large thumbnails, days one after another. Fewer columns = bigger pictures."
 }

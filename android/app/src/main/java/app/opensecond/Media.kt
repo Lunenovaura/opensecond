@@ -170,15 +170,16 @@ object Media {
 
     /** Miniature d'un jour pour l'agenda (mise en cache). */
     suspend fun thumbnail(journal: Journal, entry: DayEntry): Bitmap? = withContext(Dispatchers.IO) {
-        val cached = File(journal.cacheDir(), "${entry.date}.jpg")
+        // miniature assez grande pour l'agenda en 1 ou 2 colonnes
+        val cached = File(journal.cacheDir(), "${entry.date}.m.jpg")
         if (cached.exists()) return@withContext BitmapFactory.decodeFile(cached.absolutePath)
         val bmp: Bitmap? = runCatching {
             if (entry.type == "photo") {
-                BitmapFactory.decodeFile(entry.file.absolutePath, BitmapFactory.Options().apply { inSampleSize = 8 })
+                BitmapFactory.decodeFile(entry.file.absolutePath, BitmapFactory.Options().apply { inSampleSize = 4 })
             } else {
                 MediaMetadataRetriever().use { r ->
                     r.setDataSource(entry.file.absolutePath)
-                    r.getScaledFrameAtTime(300_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 240, 320)
+                    r.getScaledFrameAtTime(300_000, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, 540, 720)
                 }
             }
         }.getOrNull()

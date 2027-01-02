@@ -191,7 +191,10 @@ fun Agenda(journal: Journal, prefs: Prefs, refresh: Int, modifier: Modifier, onC
                     }
                 }
                 items(months, key = { it.toString() }, contentType = { "mois" }) { ym ->
-                    MonthBlock(journal, ym, today, allEntries, allMedia, project, onEmpty = { sheetDay = it }, onFilled = { viewing = it })
+                    MonthBlock(journal, ym, today, allEntries, allMedia, project, onEmpty = { sheetDay = it }, onFilled = { viewing = it },
+                        columns = prefs.agendaColumns,
+                        // 1 ou 2 colonnes : la forme du film ; 3 à 6 : des cases un peu hautes, comme des vignettes
+                        ratio = if (prefs.agendaColumns <= 2) prefs.aspectRatio.coerceIn(0.8f, 1.78f) else 0.8f)
                 }
             }
         }
@@ -286,6 +289,7 @@ private fun GalleryInvite(onAllow: () -> Unit) {
 private fun MonthBlock(
     journal: Journal, ym: YearMonth, today: LocalDate, allEntries: Map<LocalDate, DayEntry>, withMedia: Set<LocalDate>,
     project: Project, onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
+    columns: Int = 7, ratio: Float = 0.75f,
 ) {
     val days = remember(allEntries, ym) { allEntries.filterKeys { YearMonth.from(it) == ym } }
     Column(Modifier.padding(top = 18.dp)) {
@@ -295,28 +299,51 @@ private fun MonthBlock(
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth()) {
-            java.time.DayOfWeek.entries.map { d -> d.getDisplayName(TextStyle.NARROW_STANDALONE, FR) }.forEach {
-                Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (columns >= 7) {
+            // calendrier classique : une ligne par semaine
+            Row(Modifier.fillMaxWidth()) {
+                java.time.DayOfWeek.entries.map { d -> d.getDisplayName(TextStyle.NARROW_STANDALONE, FR) }.forEach {
+                    Text(it, Modifier.weight(1f), textAlign = TextAlign.Center, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-        }
-        Spacer(Modifier.height(6.dp))
-        val offset = ym.atDay(1).dayOfWeek.value - 1
-        val cells = offset + ym.lengthOfMonth()
-        for (week in 0 until (cells + 6) / 7) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                for (col in 0 until 7) {
-                    val n = week * 7 + col - offset + 1
-                    Box(Modifier.weight(1f).aspectRatio(0.75f)) {
-                        if (n in 1..ym.lengthOfMonth()) {
-                            val date = ym.atDay(n)
-                            DayCell(journal, date, days[date], date in withMedia, date == today, date > today,
-                                date.isBefore(project.start) || date.isAfter(project.end), onEmpty, onFilled)
+            Spacer(Modifier.height(6.dp))
+            val offset = ym.atDay(1).dayOfWeek.value - 1
+            val cells = offset + ym.lengthOfMonth()
+            for (week in 0 until (cells + 6) / 7) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    for (col in 0 until 7) {
+                        val n = week * 7 + col - offset + 1
+                        Box(Modifier.weight(1f).aspectRatio(0.75f)) {
+                            if (n in 1..ym.lengthOfMonth()) {
+                                val date = ym.atDay(n)
+                                DayCell(journal, date, days[date], date in withMedia, date == today, date > today,
+                                    date.isBefore(project.start) || date.isAfter(project.end), onEmpty, onFilled)
+                            }
                         }
                     }
                 }
+                Spacer(Modifier.height(5.dp))
             }
-            Spacer(Modifier.height(5.dp))
+        } else {
+            // grandes miniatures : les jours à la suite, avec le jour de la semaine sur chaque case
+            val gap = if (columns <= 2) 8.dp else 6.dp
+            val last = if (ym == YearMonth.from(today)) today.dayOfMonth else ym.lengthOfMonth()
+            val n = if (ym.isAfter(YearMonth.from(today))) 0 else last
+            for (row in 0 until (n + columns - 1) / columns) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+                    for (col in 0 until columns) {
+                        val d = row * columns + col + 1
+                        Box(Modifier.weight(1f).aspectRatio(ratio)) {
+                            if (d <= n) {
+                                val date = ym.atDay(d)
+                                DayCell(journal, date, days[date], date in withMedia, date == today, false,
+                                    date.isBefore(project.start) || date.isAfter(project.end), onEmpty, onFilled, big = true, columns = columns)
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(gap))
+            }
         }
     }
 }
@@ -511,8 +538,9 @@ private fun StreakCard(
 private fun DayCell(
     journal: Journal, date: LocalDate, entry: DayEntry?, hasMedia: Boolean, isToday: Boolean, future: Boolean,
     outside: Boolean, onEmpty: (LocalDate) -> Unit, onFilled: (DayEntry) -> Unit,
+    big: Boolean = false, columns: Int = 7,
 ) {
-    val shape = RoundedCornerShape(10.dp)
+    val shape = RoundedCornerShape(if (columns <= 2) 14.dp else 10.dp)
     var m = Modifier.fillMaxSize().clip(shape).background(MaterialTheme.colorScheme.surfaceVariant)
     if (isToday) m = m.border(2.dp, MaterialTheme.colorScheme.primary, shape)
     if (outside && !future) m = m.alpha(0.35f)   // hors de la période du projet
@@ -531,7 +559,9 @@ private fun DayCell(
         }
         val label = if (entry != null) Modifier.padding(3.dp).clip(RoundedCornerShape(5.dp)).background(Color(0x8C000000)).padding(horizontal = 4.dp)
         else Modifier.padding(4.dp)
-        Text("${date.dayOfMonth}", label, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+        val text = if (big) date.dayOfWeek.getDisplayName(TextStyle.SHORT_STANDALONE, FR).replaceFirstChar { it.titlecase(FR) } + " ${date.dayOfMonth}"
+            else "${date.dayOfMonth}"
+        Text(text, label, fontSize = if (!big) 11.sp else if (columns <= 2) 15.sp else 12.sp, fontWeight = FontWeight.Bold,
             color = if (entry != null) Color.White else MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -571,7 +601,10 @@ private fun YearBanner(projects: List<Project>, active: Project, today: LocalDat
 }
 
 /** Miniatures déjà décodées, gardées en mémoire : pas de rechargement en faisant défiler. */
-private val thumbCache = android.util.LruCache<String, ImageBitmap>(240)
+/** Miniatures en mémoire, limitées à 1/6 de la mémoire de l'appli (elles sont plus grandes en 1 ou 2 colonnes). */
+private val thumbCache = object : android.util.LruCache<String, ImageBitmap>((Runtime.getRuntime().maxMemory() / 6).toInt()) {
+    override fun sizeOf(key: String, value: ImageBitmap) = value.width * value.height * 4
+}
 
 @Composable
 fun Thumb(journal: Journal, entry: DayEntry, modifier: Modifier) {

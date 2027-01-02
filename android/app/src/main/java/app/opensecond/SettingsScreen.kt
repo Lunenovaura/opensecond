@@ -40,6 +40,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import kotlin.math.roundToInt
+import androidx.compose.material3.Slider
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -252,6 +254,12 @@ fun SettingsScreen(
                     }
                 }
                 Note(tr("« Automatique » suit le réglage du téléphone."))
+                Spacer(Modifier.height(8.dp))
+                Text(tr("Colonnes de l'agenda : {1}", prefs.agendaColumns), fontWeight = FontWeight.SemiBold)
+                Slider(value = prefs.agendaColumns.toFloat(), onValueChange = { update(prefs.copy(agendaColumns = it.roundToInt())) },
+                    valueRange = 1f..7f, steps = 5)
+                Note(if (prefs.agendaColumns >= 7) tr("7 : le calendrier classique, une ligne par semaine.")
+                     else tr("De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes."))
                 TextButton(onClick = onReplayGuide) { Text(tr("Revoir le guide de démarrage")) }
             }
 

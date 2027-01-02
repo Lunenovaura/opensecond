@@ -420,5 +420,8 @@
  "Supprimer la seconde du {1} ?": "Eliminare il secondo del {1}?",
  "Elle part dans la corbeille de l'appli (gardée 30 jours) et sera aussi retirée de ta sauvegarde. Ta vidéo d'origine, dans la galerie, n'est pas touchée.": "Finisce nel cestino dell'app (conservato 30 giorni) e verrà tolto anche dal tuo backup. Il video originale nella galleria non viene toccato.",
  "Seconde supprimée": "Secondo eliminato",
- "Ta flamme · tous projets": "La tua fiamma · tutti i progetti"
+ "Ta flamme · tous projets": "La tua fiamma · tutti i progetti",
+ "Colonnes de l'agenda : {1}": "Colonne dell'agenda: {1}",
+ "7 : le calendrier classique, une ligne par semaine.": "7: il calendario classico, una riga per settimana.",
+ "De grandes miniatures, les jours à la suite. Moins de colonnes = des images plus grandes.": "Miniature grandi, i giorni uno dopo l'altro. Meno colonne = immagini più grandi."
 }

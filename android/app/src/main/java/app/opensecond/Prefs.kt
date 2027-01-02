@@ -35,6 +35,7 @@ data class Prefs(
     val duckLevel: Int = 25,            // % du volume de la musique sur les secondes au son mis en avant
     val dynamicIcon: Boolean = false,   // icône de l'appli qui suit le projet
     val iconProject: String = "",       // projet suivi par l'icône (vide = celui qui est choisi dans l'Agenda)
+    val agendaColumns: Int = 7,         // 7 = calendrier par semaine ; 1 à 6 = grandes miniatures à la suite
 ) {
     /** Les réglages propres à un projet (format, durée, texte, musique…), en JSON. */
     fun filmJson(): String = org.json.JSONObject()
@@ -99,6 +100,7 @@ data class Prefs(
                 duckLevel = p.getInt("duck", 25),
                 dynamicIcon = p.getBoolean("icone_projet", false),
                 iconProject = p.getString("icone_projet_id", "") ?: "",
+                agendaColumns = p.getInt("agenda_colonnes", 7).coerceIn(1, 7),
             )
         }
 
@@ -133,6 +135,7 @@ data class Prefs(
                 .putInt("duck", v.duckLevel)
                 .putBoolean("icone_projet", v.dynamicIcon)
                 .putString("icone_projet_id", v.iconProject)
+                .putInt("agenda_colonnes", v.agendaColumns)
                 .apply()
             Restore.exportSettings(c)
         }
