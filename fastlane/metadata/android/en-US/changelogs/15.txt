@@ -1,0 +1,2 @@
+- Choose how many columns the calendar shows (Settings → Appearance): 7 for the classic calendar, or 6 down to 1 for large thumbnails, days one after another.
+- Sharper thumbnails in the calendar.

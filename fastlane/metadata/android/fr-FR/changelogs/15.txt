@@ -1,0 +1,2 @@
+- Choisis le nombre de colonnes de l'agenda (Réglages → Apparence) : 7 pour le calendrier classique, ou de 6 à 1 pour de grandes miniatures, les jours à la suite.
+- Miniatures plus nettes dans l'agenda.
